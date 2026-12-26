@@ -1,3 +1,4 @@
+import { withoutHidden } from '../edit';
 import { FLAG_HEIGHT, flagBox } from '../geometry';
 import type { Box } from '../path';
 import { listParts } from '../parts';
@@ -136,6 +137,7 @@ function place(points: number[], unit: number, size: (text: string) => number, g
 
 /** The measurements of a flag, in whole flag units where possible, with every label already placed. */
 export function constructionSheet(doc: FlagDoc, { fontSize = 10 }: ConstructionOptions = {}): ConstructionSheet {
+  doc = withoutHidden(doc);
   const flag = flagBox(doc);
   const points = breakpoints(doc);
   const { units, exact } = unitsPerHeight([...points.ys, ...points.xs, ...points.thicknesses.map((t) => t.size)]);

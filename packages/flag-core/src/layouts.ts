@@ -1,4 +1,4 @@
-import { normalizePalette } from './edit';
+import { normalizePalette, withoutHidden } from './edit';
 import { getSwatch, type SwatchId } from './palette';
 import { listParts, type Part } from './parts';
 import { CURRENT_VERSION, type Charge, type Field, type FlagDoc, type Overlay } from './schema';
@@ -410,6 +410,7 @@ export const createFromLayout = (id: LayoutId, colors?: readonly string[], optio
  * structure only. Null when it combines overlays in a way that no single layout covers.
  */
 export function detectLayout(doc: FlagDoc): LayoutId | null {
+  doc = withoutHidden(doc);
   const { field } = doc;
   const overlays = doc.overlays.filter((o) => o.type === 'canton' || o.region === undefined);
   const types = new Set(overlays.map((o) => o.type));

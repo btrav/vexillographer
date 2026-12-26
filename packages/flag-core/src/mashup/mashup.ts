@@ -1,4 +1,4 @@
-import { normalizePalette } from '../edit';
+import { normalizePalette, withoutHidden } from '../edit';
 import { hexToOklab, PALETTE } from '../palette';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
@@ -28,6 +28,8 @@ const GRID = ['00', '55', 'AA', 'FF'].flatMap((r, _, v) => v.flatMap((g) => v.ma
  * The result has no name, because it is neither flag.
  */
 export function mashup(layoutDoc: FlagDoc, colorDoc: FlagDoc): FlagDoc {
+  layoutDoc = withoutHidden(layoutDoc);
+  colorDoc = withoutHidden(colorDoc);
   const parts = listParts(layoutDoc);
   const neighbors = new Map(parts.map((p) => [p.layerId, new Set<string>()]));
   for (const [a, b] of touchingParts(layoutDoc)) {

@@ -1,3 +1,4 @@
+import { withoutHidden } from '../edit';
 import { flagBox } from '../geometry';
 import type { Box, Pt } from '../path';
 import { shapes } from '../render';
@@ -92,6 +93,7 @@ function fieldPairs(field: Field): Array<[number, number]> {
  * An overlay with edging touches only the edging. Errs on the side of reporting a pair.
  */
 export function touchingParts(doc: FlagDoc): Array<[string, string]> {
+  doc = withoutHidden(doc);
   const flag = flagBox(doc);
   const pairs = new Map<string, [string, string]>();
   const add = (a: string, b: string) => pairs.set([a, b].sort().join(' '), [a, b]);

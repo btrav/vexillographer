@@ -14,6 +14,8 @@ export interface Part {
   explanation: string;
   /** Current color, #RRGGBB. */
   hex: string;
+  /** Set when the part is kept but not drawn. */
+  hidden?: true;
 }
 
 interface Info {
@@ -111,24 +113,26 @@ const overlayInfo = (o: Overlay): Info => {
 /** Every selectable part of any document, in paint order. The one source of part names. */
 export function listParts(doc: FlagDoc): Part[] {
   const parts: Part[] = [];
-  const add = (layerId: string, kind: PartKind, { term, explanation }: Info, ref: number) =>
-    parts.push({ layerId, kind, term, explanation, hex: doc.palette[ref]! });
+  const out = new Set(doc.overlays.filter((o) => o.hidden).map((o) => o.id));
+  const add = (layerId: string, kind: PartKind, { term, explanation }: Info, ref: number, hidden = false) =>
+    parts.push({ layerId, kind, term, explanation, hex: doc.palette[ref]!, ...(hidden ? { hidden: true } : {}) });
 
   const names = fieldInfo(doc.field);
   doc.field.colors.forEach((ref, i) => add(`field.${i}`, 'field', names[i]!, ref));
   for (const o of doc.overlays) {
     const name = overlayInfo(o);
+    const hidden = out.has(o.id) || (o.type !== 'canton' && o.region !== undefined && out.has(o.region));
     if (o.fimbriation) {
       const edging = info(`${name.term} fimbriation`, 'A thin edging in another color.');
-      add(`${o.id}.fimbriation`, 'fimbriation', edging, o.fimbriation.color);
+      add(`${o.id}.fimbriation`, 'fimbriation', edging, o.fimbriation.color, hidden);
     }
-    add(o.id, 'overlay', name, o.color);
+    add(o.id, 'overlay', name, o.color, hidden);
   }
   for (const c of doc.charges) {
     const def = getCharge(c.charge)!;
     c.colors.forEach((ref, i) => {
       const slot = c.colors.length > 1 ? info(`${def.term}: ${def.slots[i]!.name.toLowerCase()}`, def.explanation) : def;
-      add(i ? `${c.id}.${i}` : c.id, 'charge', slot, ref);
+      add(i ? `${c.id}.${i}` : c.id, 'charge', slot, ref, c.hidden);
     });
   }
 

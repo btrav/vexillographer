@@ -20,6 +20,8 @@ export interface ShareCardOptions {
    * fonts of the page, so the app passes the font in as data. Trusted text only.
    */
   fontCss?: string;
+  /** The small line in the upper left corner. */
+  siteName?: string;
 }
 
 const MARGIN = 36;
@@ -94,7 +96,7 @@ interface TextStyle {
 }
 
 /** The picture for a shared link: the flat flag on a wall with a small museum placard. A 1200 by 630 SVG. */
-export function renderShareCard({ doc, name, verdict, description, dryLine, fontCss }: ShareCardOptions): string {
+export function renderShareCard({ doc, name, verdict, description, dryLine, fontCss, siteName = 'flag maker' }: ShareCardOptions): string {
   const { width: W, height: H } = SHARE_CARD;
   const box = flagBox(doc);
   const scale = Math.min(FLAG_MAX.w / box.w, FLAG_MAX.h / box.h);
@@ -142,7 +144,7 @@ export function renderShareCard({ doc, name, verdict, description, dryLine, font
     `<svg x="${fx}" y="${fy}" width="${fw}" height="${fh}" viewBox="0 0 ${num(box.w)} ${num(box.h)}" preserveAspectRatio="none" overflow="hidden">${flag}</svg>`,
     `<rect x="${fx - 0.5}" y="${fy - 0.5}" width="${fw + 1}" height="${fh + 1}" fill="none" stroke="#767676"/>`,
     `<g font-family="${FONT}">`,
-    `<text x="${MARGIN}" y="${MARGIN + 14}" font-size="17" fill="${GRAY}">flag maker</text>`,
+    `<text x="${MARGIN}" y="${MARGIN + 14}" font-size="17" fill="${GRAY}">${escapeXml(siteName)}</text>`,
     `<g transform="translate(${MARGIN} ${num(py)})">`,
     `<rect x="0.5" y="0.5" width="${placardW - 1}" height="${num(placardH - 1)}" fill="#FFFFFF" stroke="#CFCFCF"/>`,
     ...text,

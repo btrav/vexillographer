@@ -1,3 +1,4 @@
+import { withoutHidden } from '../edit';
 import { getCharge } from '../charges';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
@@ -179,6 +180,7 @@ function thumbnailTip(doc: FlagDoc): Tip | undefined {
 
 /** Suggestions about the design, most useful first. Never empty. */
 export function tips(doc: FlagDoc): Tip[] {
+  doc = withoutHidden(doc);
   const found = contrast(doc);
   const all = [
     contrastTip(doc, 'invisible', undefined, found),

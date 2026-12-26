@@ -1,4 +1,4 @@
-import { setFimbriation } from '../edit';
+import { setFimbriation, withoutHidden } from '../edit';
 import { getSwatch } from '../palette';
 import { listParts, type Part } from '../parts';
 import type { FlagDoc } from '../schema';
@@ -91,6 +91,7 @@ export function outlineFix(doc: FlagDoc, overlayIds: readonly string[], metal: b
  * heraldry, and an outline of the opposite kind satisfies it.
  */
 export function contrast(doc: FlagDoc): ContrastFinding[] {
+  doc = withoutHidden(doc);
   const cov = coverage(doc);
   const parts = new Map(listParts(doc).map((p) => [p.layerId, p]));
   const out: ContrastFinding[] = [];

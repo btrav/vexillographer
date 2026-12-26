@@ -1,3 +1,4 @@
+import { withoutHidden } from '../edit';
 import { flagBox } from '../geometry';
 import { hexToOklab } from '../palette';
 import { chargePlacements, shapes } from '../render';
@@ -115,6 +116,7 @@ function paintRef(ref: FlagDoc, ratio: FlagDoc['ratio']): Raster {
 
 /** Which entry a flag matches, or null. Internal: for tests and maintenance, never for the interface. */
 export function findBlocked(doc: FlagDoc): string | null {
+  doc = withoutHidden(doc);
   if (hasHookedCross(doc)) return 'hooked-cross';
   const parts = structure(doc);
   let grid: Raster | undefined;

@@ -1,7 +1,7 @@
 import {
   constructionSheet, constructionSvg, createFromLayout, exportConstructionSvg, FIXTURES, getFixture, LAYOUTS,
   type ConstructionSheet, type FlagDoc,
-} from '@flag-maker/flag-core';
+} from '..';
 import { describe, expect, it } from 'vitest';
 
 const spans = (points: number[]) => points.slice(1).map((p, i) => p - points[i]!);

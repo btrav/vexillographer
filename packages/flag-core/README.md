@@ -31,7 +31,8 @@ straight into undo history.
 }
 ```
 
-Every color is an **index into `palette`**. Limits are in `LIMITS`. Unknown keys are rejected.
+Every color is an **index into `palette`**. Limits are in `LIMITS`; the least and greatest value of each
+measurement are in `RANGES` and, by overlay type, `OVERLAY_RANGES`. Unknown keys are rejected.
 
 ### Units
 
@@ -57,7 +58,7 @@ Every color is an **index into `palette`**. Limits are in `LIMITS`. Unknown keys
 
 ### `overlays[]`
 
-All have `id`, `type`, `color`, optional `fimbriation: { color, width }`, and (except `canton`) optional
+All have `id`, `type`, `color`, optional `fimbriation: { color, width }`, optional `hidden: true`, and (except `canton`) optional
 `region`: the id of an **earlier canton** to draw inside, as in Greece or the United Kingdom's ensigns.
 
 | `type` | Properties |
@@ -79,7 +80,7 @@ All have `id`, `type`, `color`, optional `fimbriation: { color, width }`, and (e
 
 ### `charges[]`
 
-`{ id, charge, x, y, size, rotation, arrangement, colors }`. `charge` is an id from `CHARGES`; `x`, `y` is
+`{ id, charge, x, y, size, rotation, arrangement, colors, hidden? }`. `charge` is an id from `CHARGES`; `x`, `y` is
 the center of the group; `size` 0.6 makes a disc 60% of the flag's height across. `colors` has one entry
 (paints the whole charge) or, for a charge with two slots, two. `arrangement` is one of:
 
@@ -145,6 +146,9 @@ function to the next version), and test it. Version 0 is a toy that was never re
 | --- | --- |
 | `setLayerColor(doc, layerId, hex)` | Recolors one part only, even if others share its color. Returns the **same object** when nothing changes. |
 | `setFimbriation(doc, overlayId, { hex, width? } \| null)` | Adds, changes or removes edging. Without `width`, keeps the current one or uses `DEFAULT_FIMBRIATION_WIDTH`. |
+| `setHidden(doc, layerId, hide)` | Hides or shows an overlay or charge. It keeps its place and settings. |
+| `withoutHidden(doc)` | The flag as it looks. Drawing, words, similarity and safety already use it. Hiding a canton hides what is drawn inside it. |
+| `applyVariant(doc, variant)`, `currentVariant(doc, layout)` | Changes or names the variant of the flag's layout. |
 | `normalizePalette(doc)` | Merges duplicate colors and drops unused ones. The two above already do this. |
 | `uniqueLayerId(doc, base)` | A free id. |
 
@@ -153,7 +157,7 @@ anything else, copy the document and change the property.
 
 ## Parts
 
-`listParts(doc): Part[]` with `Part = { layerId, kind, term, explanation, hex }`. It works for any
+`listParts(doc): Part[]` with `Part = { layerId, kind, term, explanation, hex, hidden? }`. Hidden parts are listed. It works for any
 document and is the only source of part names. Terms are distinct within a flag ("Saltire", "Saltire 2").
 `OVERLAY_INFO` has the term and explanation for each overlay type.
 

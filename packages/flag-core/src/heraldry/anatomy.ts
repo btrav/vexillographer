@@ -2,6 +2,7 @@
  * Reads a document the way a herald would: a field, the large shapes on it (with whatever lies on
  * them) and the loose symbols. The blazon and the plain description are both written from this.
  */
+import { withoutHidden } from '../edit';
 import { getCharge } from '../charges';
 import { flagBox, overlayBox } from '../geometry';
 import { chargePlacements } from '../render';
@@ -770,4 +771,4 @@ class Reader {
 
 const fromFieldIds = (doc: FlagDoc) => new Set(doc.field.colors.map((_, i) => `field.${i}`));
 
-export const readFlag = (doc: FlagDoc): Anatomy => new Reader(doc).read();
+export const readFlag = (doc: FlagDoc): Anatomy => new Reader(withoutHidden(doc)).read();

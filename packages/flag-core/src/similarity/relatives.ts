@@ -1,3 +1,4 @@
+import { withoutHidden } from '../edit';
 import { REFERENCE_FLAGS, type ReferenceFlag } from '../reference';
 import type { FlagDoc } from '../schema';
 import { gridDistance, signature, turned, type Signature } from './raster';
@@ -329,6 +330,7 @@ function relate(query: Query, entry: Entry): Relative | null {
 const cache = new WeakMap<FlagDoc, readonly Relative[]>();
 
 function allRelatives(doc: FlagDoc): readonly Relative[] {
+  doc = withoutHidden(doc);
   const known = cache.get(doc);
   if (known) return known;
   const own = look(doc);

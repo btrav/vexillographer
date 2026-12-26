@@ -1,3 +1,4 @@
+import { withoutHidden } from './edit';
 import { getCharge } from './charges';
 import { fieldPaths, flagBox, overlayBox, overlayPath } from './geometry';
 import { num, transformPath, type Pt } from './path';
@@ -81,6 +82,7 @@ function chargeShapes(doc: FlagDoc, charge: Charge): Shape[] {
 
 /** The flag as a flat list of filled shapes in paint order. One shape per selectable part. */
 export function shapes(doc: FlagDoc): Shape[] {
+  doc = withoutHidden(doc);
   const box = flagBox(doc);
   const color = (ref: number) => doc.palette[ref]!;
   const out: Shape[] = fieldPaths(doc.field, box).map((d, i) => ({

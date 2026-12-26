@@ -13,6 +13,8 @@ export const KEYS: Readonly<Record<string, string>> = {
   depth: 'D', base: 'B', from: 'F', length: 'L', serration: 'S', teeth: 'T',
   charge: 'C', size: 's', rotation: 'R', arrangement: 'A', spacing: 'P', angle: 'G',
   radius: 'Q', start: 'U', orient: 'O', to: 'E',
+  // Added after the first links.
+  hidden: 'H',
 };
 
 /** Fixed words that appear as values of `CODED_KEYS`. */

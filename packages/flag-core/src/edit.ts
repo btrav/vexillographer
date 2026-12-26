@@ -70,3 +70,40 @@ export function uniqueLayerId(doc: FlagDoc, base: string): string {
   while (used.has(`${base}-${n}`)) n++;
   return `${base}-${n}`;
 }
+
+/** The overlay or charge a layer id belongs to: "saltire.fimbriation" gives "saltire". */
+const owner = (layerId: string): string => layerId.split('.')[0]!;
+
+/** Hide or show an overlay or charge. Unknown ids and field parts leave the document as it is. */
+export function setHidden(doc: FlagDoc, layerId: string, hide: boolean): FlagDoc {
+  const id = owner(layerId);
+  const part = [...doc.overlays, ...doc.charges].find((x) => x.id === id);
+  if (!part || Boolean(part.hidden) === hide) return doc;
+  const change = <T extends { id: string; hidden?: true | undefined }>(x: T): T => {
+    if (x.id !== id) return x;
+    const { hidden: _, ...rest } = x;
+    return (hide ? { ...rest, hidden: true } : rest) as T;
+  };
+  return { ...doc, overlays: doc.overlays.map(change), charges: doc.charges.map(change) };
+}
+
+const shown = new WeakMap<FlagDoc, FlagDoc>();
+
+/**
+ * The flag as it is seen: without hidden parts, and without what is drawn inside a hidden canton.
+ * The same document always gives the same result, and one with nothing hidden is returned as it is.
+ */
+export function withoutHidden(doc: FlagDoc): FlagDoc {
+  const known = shown.get(doc);
+  if (known) return known;
+  const gone = new Set([...doc.overlays, ...doc.charges].filter((x) => x.hidden).map((x) => x.id));
+  const seen = gone.size
+    ? normalizePalette({
+        ...doc,
+        overlays: doc.overlays.filter((o) => !gone.has(o.id) && !(o.type !== 'canton' && o.region !== undefined && gone.has(o.region))),
+        charges: doc.charges.filter((c) => !c.hidden),
+      })
+    : doc;
+  shown.set(doc, seen);
+  return seen;
+}

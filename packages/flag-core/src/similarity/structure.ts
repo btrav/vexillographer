@@ -1,5 +1,6 @@
 import { flagBox } from '../geometry';
 import { detectLayout, type LayoutId } from '../layouts';
+import { tinctureOf } from '../heraldry/tinctures';
 import { hexToOklab, nearestSwatch } from '../palette';
 import { chargePlacements } from '../render';
 import type { Field, FlagDoc, Overlay } from '../schema';
@@ -172,16 +173,19 @@ function tone(hex: string): Tone {
     // Free color picking can produce any number of colors in one visit.
     if (tones.size > 4000) tones.clear();
     const swatch = nearestSwatch(hex);
-    t = { lab: hexToOklab(hex), family: swatch.family, name: swatch.name.toLowerCase() };
+    t = { lab: hexToOklab(hex), family: swatch.family, name: tinctureOf(hex).colorName };
     tones.set(hex, t);
   }
   return t;
 }
 
-/** Everyday name of the nearest swatch: "light blue". */
+/** Everyday name, the same one the rest of the interface uses: "light blue", "gray". */
 export const colorName = (hex: string): string => tone(hex).name;
-/** Broad name: "blue" for any blue. */
-export const colorFamily = (hex: string): string => tone(hex).family;
+/** Broad name: "blue" for any blue. Colors outside the palette's families (gray, pink, brown, tan) keep their own. */
+export const colorFamily = (hex: string): string => {
+  const { name, family } = tone(hex);
+  return /gray|pink|brown|tan$/.test(name) ? name : family;
+};
 
 export type ColorMatch = 'same' | 'shade' | 'far-shade' | 'different';
 

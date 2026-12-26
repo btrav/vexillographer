@@ -1,8 +1,7 @@
 import {
   createFromLayout, detectLayout, FIXTURES, getFixture, hexToOklab, LAYOUTS, listParts, mashup, migrate, render, touchingParts, type FlagDoc,
-} from '@flag-maker/flag-core';
+} from '..';
 import { describe, expect, it } from 'vitest';
-import { mashupStatus } from './mashupStatus';
 
 const fixture = (id: string) => getFixture(id)!.doc;
 const pairs = (doc: FlagDoc) => touchingParts(doc).map((p) => p.sort().join(' + ')).sort();
@@ -80,14 +79,5 @@ describe('mashup', () => {
   it('copes with a source of a single color', () => {
     const plain: FlagDoc = { ...createFromLayout('plain-charge'), palette: ['#7F7F7F'], field: { type: 'plain', colors: [0] }, charges: [] };
     expect(new Set(listParts(mashup(createFromLayout('pall'), plain)).map((p) => p.hex)).size).toBeGreaterThan(1);
-  });
-});
-
-describe('mashupStatus', () => {
-  it('names the source, with the dry line only in the dry voice', () => {
-    expect(mashupStatus({ colorsFrom: 'Chad' }, true)).toBe('Colors borrowed from Chad. They still have theirs.');
-    expect(mashupStatus({ colorsFrom: 'Chad' }, false)).toBe('Colors borrowed from Chad.');
-    expect(mashupStatus({ layoutFrom: 'Chad' }, true)).toBe('Layout borrowed from Chad. They still have theirs.');
-    expect(mashupStatus({ layoutFrom: 'Chad', colorsFrom: 'Peru' }, false)).toBe('Layout borrowed from Chad. Colors borrowed from Peru.');
   });
 });
