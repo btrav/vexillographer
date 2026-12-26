@@ -14,7 +14,7 @@ import { later, LOST, whenIdle } from './ui/later';
 import { LayoutPicker } from './ui/LayoutPicker';
 import { PartsPanel } from './ui/PartsPanel';
 import { Stage } from './ui/Stage';
-import { PHONE, useMedia } from './ui/useMedia';
+import { PHONE, TWO_COLUMNS, useMedia } from './ui/useMedia';
 import styles from './App.module.css';
 
 const lost = () => {
@@ -75,17 +75,20 @@ export function App() {
 function Editor() {
   useUndoKeys();
   const phone = useMedia(PHONE);
+  // Beneath the flag it would push the panels away, and over them it would cover the flag.
+  const noteBesideFlag = useMedia(TWO_COLUMNS);
   const shared = useEditor((s) => s.arrival?.kind === 'shared');
   const steps = (
     <div key="steps" className={styles.steps}>
       <LayoutPicker />
       <PartsPanel />
+      {noteBesideFlag && <LearnCard />}
     </div>
   );
   const stage = (
     <main key="stage" className={styles.stage}>
       <Stage />
-      <LearnCard />
+      {!noteBesideFlag && <LearnCard />}
     </main>
   );
   return (

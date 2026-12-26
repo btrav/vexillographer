@@ -3,6 +3,9 @@ import { useSyncExternalStore } from 'react';
 /** Below this width the columns stack, flag first. Matches the breakpoints in the CSS modules. */
 export const PHONE = '(max-width: 860px)';
 
+/** Between a phone and three columns: the panels sit beneath the flag. */
+export const TWO_COLUMNS = '(min-width: 861px) and (max-width: 1100px)';
+
 export function useMedia(query: string): boolean {
   return useSyncExternalStore(
     (notify) => {

@@ -267,6 +267,22 @@ test('shows a note once, and stops when asked to', DESKTOP, async (page) => {
   await button(page, 'Show short notes on flag terms').waitFor();
 });
 
+test('keeps a note off the flag at every width', DESKTOP, async (page) => {
+  await open(page);
+  await layout(page, 'Chevron').click();
+  const note = page.locator('[data-card]');
+  await note.waitFor();
+  for (const [width, height] of [[1440, 900], [1101, 800], [1100, 800], [1000, 700], [861, 700], [860, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(100);
+    const [a, b] = [await note.boundingBox(), await page.locator('#flag').boundingBox()];
+    const apart = a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
+    assert.ok(apart, `the note covers the flag at ${width}x${height}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the page scrolls sideways at ${width}`);
+    if (width <= 1100) assert.ok(a.y + a.height <= height, `the note is out of sight at ${width}`);
+  }
+});
+
 test('says so when a part of the page does not arrive', DESKTOP, async (page) => {
   await page.route(/assets\/(compare|MeasurementsView|ShareThisFlag)-/, (route) => route.fulfill({ status: 404, body: '' }));
   await page.goto(url);

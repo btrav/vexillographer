@@ -30,8 +30,26 @@
   text-underline-offset: 3px;
 }
 
-/* Where the panels sit beneath the flag, a card between them would push them away under the pointer. */
-@media (max-width: 1100px) {
+/* Beneath the steps, in the left column. It stays in sight at the bottom of the window. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .card {
+    position: sticky;
+    bottom: 12px;
+    margin: 12px;
+    padding: 10px 12px 2px;
+    font-size: 13px;
+    border-color: var(--control-border);
+  }
+  .title {
+    font-size: 16px;
+  }
+  :global(html):has(.card) {
+    scroll-padding-bottom: 260px;
+  }
+}
+
+/* On a phone the panels sit beneath the flag, and a card between them would push them away under the finger. */
+@media (max-width: 860px) {
   .card {
     position: fixed;
     z-index: 5;
