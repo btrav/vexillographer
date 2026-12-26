@@ -1,0 +1,415 @@
+/**
+ * End-to-end check of the production build, served with the headers of public/_headers.
+ * Run `npm run build` first, then `npm run e2e`. Options: a word to match test names against.
+ */
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { launch, serve } from './serve.mjs';
+
+const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const DESKTOP = { viewport: { width: 1440, height: 960 } };
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const OPENING = 'Very close to Romania and Chad.';
+
+const { url, close } = await serve();
+const browser = await launch();
+const tests = [];
+const test = (name, options, body) => tests.push({ name, options, body });
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const verdict = (page) => page.locator('section[aria-label="Verdict"] [aria-live]');
+const canvas = (page) => page.locator('#flag svg[role="img"]').first();
+/** The flag's shapes and colors, without the selection mark. */
+const drawing = (page) => page.locator('#flag [data-layer]').evaluateAll((ps) => ps.map((p) => `${p.dataset.layer} ${p.getAttribute('fill')} ${p.getAttribute('d')}`).join('\n'));
+const layouts = (page) => page.getByRole('toolbar', { name: 'Layouts' }).getByRole('button');
+const layout = (page, name) => layouts(page).filter({ has: page.getByText(name, { exact: true }) });
+const open = async (page, address = url) => {
+  await page.goto(address);
+  await verdict(page).filter({ hasNotText: 'Comparing' }).waitFor();
+};
+
+test('opens on a flag that is taken, and follows a change of color', DESKTOP, async (page) => {
+  await open(page);
+  assert.equal(await verdict(page).textContent(), OPENING);
+  await page.getByText('They have already discussed this.').waitFor();
+  assert.match(await canvas(page).getAttribute('aria-label'), /vertical triband.*blue, yellow and red/i);
+  await page.locator('[data-layer="field.1"]').click();
+  await page.getByText('Middle stripe is yellow').waitFor();
+  await page.getByRole('toolbar', { name: /^Color of/ }).getByRole('button', { name: 'White' }).click();
+  await verdict(page).filter({ hasText: 'France' }).waitFor();
+  assert.match(await canvas(page).getAttribute('aria-label'), /blue, white and red/);
+});
+
+test('draws all 27 layouts, and keeps the chosen one in sight', DESKTOP, async (page) => {
+  await open(page);
+  const count = await layouts(page).count();
+  assert.equal(count, 27);
+  const seen = new Set();
+  for (let i = 0; i < count; i++) {
+    const card = layouts(page).nth(i);
+    if ((await card.getAttribute('aria-pressed')) !== 'true') await card.click();
+    assert.equal(await card.getAttribute('aria-pressed'), 'true');
+    const shapes = await drawing(page);
+    assert.ok(shapes.length > 20, `layout ${i} is empty`);
+    seen.add(shapes);
+    const box = await canvas(page).boundingBox();
+    assert.ok(box.width > 300 && box.height > 200);
+    const words = await page.locator('section[aria-labelledby="in-words"]').textContent();
+    assert.doesNotMatch(words, /undefined|NaN|\[object/);
+    const inView = await card.evaluate((el) => {
+      const a = el.getBoundingClientRect();
+      const b = el.closest('[role="toolbar"]').getBoundingClientRect();
+      return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+    });
+    assert.ok(inView, `layout ${i} is out of sight`);
+  }
+  assert.equal(seen.size, 27);
+});
+
+test('shows every view', DESKTOP, async (page) => {
+  await open(page);
+  await button(page, 'Waving').click();
+  await page.locator('#flag canvas').waitFor({ state: 'visible' });
+  await button(page, 'Pause').click();
+  assert.equal(await page.getByText('cannot show the 3D version').count(), 0);
+  await button(page, 'No wind').click();
+  await page.getByText('Hanging limp').waitFor();
+  const inked = () =>
+    page.locator('#flag canvas').evaluate((c) => {
+      const copy = Object.assign(document.createElement('canvas'), { width: 100, height: 100 }).getContext('2d', { willReadFrequently: true });
+      copy.drawImage(c, 0, 0, 100, 100);
+      const { data } = copy.getImageData(0, 0, 100, 100);
+      let n = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) n++;
+      return n / (data.length / 4);
+    });
+  await assert.doesNotReject(async () => {
+    for (let i = 0; i < 40 && (await inked()) < 0.1; i++) await page.waitForTimeout(100);
+    assert.ok((await inked()) >= 0.1, 'the hanging flag is empty');
+  });
+  await button(page, 'Measurements').click();
+  await page.getByText('Measured in flag units').waitFor();
+  assert.ok((await page.locator('#flag svg text').count()) >= 4);
+  await button(page, 'Flat').click();
+  assert.ok(await drawing(page));
+});
+
+test('explains a word of the blazon', DESKTOP, async (page) => {
+  await open(page);
+  await button(page, 'Azure').click();
+  await page.getByText('The heraldic name for blue, in any shade.').waitFor();
+});
+
+test('a tip adds fimbriation, which can be hidden, shown and undone', DESKTOP, async (page) => {
+  await open(page);
+  await layout(page, 'Saltire').click();
+  const parts = page.getByRole('toolbar', { name: /^Parts/ });
+  await parts.getByRole('button', { name: /^Saltire/ }).click();
+  await button(page, 'Red').click();
+  await page.getByRole('tab', { name: 'Tips' }).click();
+  await page.getByText('Flags are rarely inspected up close.').waitFor();
+  await page.getByRole('button', { name: /^Add fimbriation/ }).click();
+  assert.match(await drawing(page), /saltire\.fimbriation #FFFFFF/);
+  await button(page, 'Hide').click();
+  assert.doesNotMatch(await drawing(page), /^saltire/m);
+  await parts.getByRole('button', { name: /^Saltire \(hidden\)/ }).waitFor();
+  await button(page, 'Show').click();
+  assert.match(await drawing(page), /^saltire /m);
+  await button(page, 'Undo').click();
+  assert.doesNotMatch(await drawing(page), /^saltire/m);
+});
+
+test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
+  await open(page);
+  const strip = page.locator('#status');
+  const start = await drawing(page);
+  await button(page, 'Surprise me').click();
+  assert.equal(await strip.textContent(), 'Here is a random flag. Change anything you like. Nobody asked for it.');
+  const random = await drawing(page);
+  assert.notEqual(random, start);
+
+  await button(page, 'Mashup').click();
+  const dialog = page.getByRole('dialog');
+  const names = await dialog.getByLabel('Colors from').locator('option').allTextContents();
+  assert.ok(names.length > 200);
+  assert.ok(!names.includes('Saudi Arabia'));
+  await dialog.getByLabel('Layout from').selectOption({ label: 'Sweden' });
+  await dialog.getByLabel('Colors from').selectOption({ label: 'Jamaica' });
+  await button(dialog, 'Use this flag').click();
+  await dialog.waitFor({ state: 'detached' });
+  assert.equal(await strip.textContent(), 'Layout borrowed from Sweden. Colors borrowed from Jamaica. They still have theirs.');
+  await button(page, 'Voice: Dry').click();
+  assert.equal(await strip.textContent(), 'Layout borrowed from Sweden. Colors borrowed from Jamaica.');
+  assert.equal(await page.locator('section[aria-label="Verdict"] p').count(), 1);
+  const mixed = await drawing(page);
+
+  await button(page, 'Undo').click();
+  assert.equal(await drawing(page), random);
+  await page.keyboard.press('Control+z');
+  assert.equal(await drawing(page), start);
+  await button(page, 'Redo').click();
+  await button(page, 'Redo').click();
+  assert.equal(await drawing(page), mixed);
+  // The address follows a moment after the last edit.
+  await page.waitForTimeout(500);
+  await page.reload();
+  await button(page, 'Voice: Plain').waitFor();
+  assert.equal(await drawing(page), mixed);
+});
+
+test('a copied link opens the same flag elsewhere', DESKTOP, async (page, context) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await layout(page, 'Pall').click();
+  await page.getByLabel('Flag name').fill('Tea & <toast>');
+  await button(page, 'Share').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('img').waitFor();
+  await button(dialog, 'Copy link').click();
+  await dialog.getByText('Link copied.').waitFor();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const [picture] = await Promise.all([page.waitForEvent('download'), button(dialog, 'Download picture').click()]);
+  assert.equal((await readFile(await picture.path())).subarray(1, 4).toString(), 'PNG');
+  await button(dialog, 'Close').click();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Share');
+
+  const other = await context.newPage();
+  await open(other, link);
+  await other.getByText('Someone sent you this flag.').waitFor();
+  assert.equal(await other.getByLabel('Flag name').inputValue(), 'Tea & <toast>');
+  assert.equal(await drawing(other), await drawing(page));
+  await button(other, 'Make your own').click();
+  await other.getByText('Someone sent you this flag.').waitFor({ state: 'detached' });
+  await verdict(other).filter({ hasText: OPENING }).waitFor();
+
+  // Pasting a link over the address of an open tab changes only the fragment.
+  await other.evaluate((hash) => (window.location.hash = hash), new URL(link).hash);
+  await other.getByText('Someone sent you this flag.').waitFor();
+  assert.equal(await drawing(other), await drawing(page));
+});
+
+test('a damaged link says so and offers a new flag', DESKTOP, async (page) => {
+  await page.goto(`${url}#1.I0opJBI`);
+  await page.getByRole('heading', { name: 'This link does not hold a complete flag' }).waitFor();
+  await button(page, 'Start a new flag').click();
+  await verdict(page).filter({ hasText: OPENING }).waitFor();
+});
+
+test('refuses an unfit name', DESKTOP, async (page) => {
+  await open(page);
+  await page.getByLabel('Flag name').fill('white power');
+  await page.getByText('That name cannot be used on a flag.').waitFor();
+  assert.doesNotMatch(await canvas(page).getAttribute('aria-label'), /power/);
+  await button(page, 'Share').click();
+  assert.doesNotMatch(await page.getByRole('dialog').getByRole('img').getAttribute('alt'), /power/);
+});
+
+test('makes no card and no jokes for a blocked design', DESKTOP, async (page) => {
+  await open(page, `${url}#1.I8o8Z2dQZKFEHGHvEJNwgTThhAvLl7A8gtUkQukWAA`);
+  assert.equal(await page.locator('section[aria-label="Verdict"] p').count(), 1);
+  await button(page, 'Share').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  assert.equal(await dialog.getByRole('img').count(), 0);
+  assert.equal(await button(dialog, 'Download picture').count(), 0);
+});
+
+test('exports SVG and PNG', DESKTOP, async (page) => {
+  await open(page);
+  await page.getByLabel('Flag name').fill('My flag');
+  const save = async (name) => {
+    await button(page, 'Export').click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
+    return { name: file.suggestedFilename(), data: await readFile(await file.path()) };
+  };
+  const svg = await save(/^SVG/);
+  assert.equal(svg.name, 'my-flag.svg');
+  const root = await page.evaluate((text) => {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    return { error: doc.querySelector('parsererror')?.textContent, name: doc.documentElement.localName, paths: doc.querySelectorAll('path').length };
+  }, svg.data.toString());
+  assert.deepEqual(root, { error: undefined, name: 'svg', paths: 3 });
+  const png = await save(/^PNG, small/);
+  assert.equal(png.data.readUInt32BE(16), 900);
+  assert.equal(png.data.readUInt32BE(20), 600);
+});
+
+test('previews color blindness on the canvas and nowhere else', DESKTOP, async (page) => {
+  await open(page);
+  await page.getByLabel('Color vision preview').selectOption('deuteranopia');
+  assert.equal(await page.locator('#flag g[filter="url(#color-vision)"]').count(), 1);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    button(page, 'Export').click().then(() => page.getByRole('button', { name: /^SVG/ }).click()),
+  ]);
+  const svg = (await readFile(await file.path())).toString();
+  assert.doesNotMatch(svg, /filter/);
+  assert.match(svg, /#0039A6/);
+});
+
+test('shows a note once, and stops when asked to', DESKTOP, async (page) => {
+  await open(page);
+  await layout(page, 'Chevron').click();
+  const note = page.locator('[data-card="recognize"]');
+  await note.waitFor();
+  await button(note, 'Got it').click();
+  await note.waitFor({ state: 'detached' });
+  await page.waitForTimeout(6100);
+  await layout(page, 'Pile').click();
+  await page.locator('[data-card="diagonals"]').waitFor();
+  await page.getByRole('button', { name: /show tips like this/ }).click();
+  await page.waitForTimeout(6100);
+  await layout(page, 'Saltire').click();
+  assert.equal(await page.locator('[data-card]').count(), 0);
+  await button(page, 'Show short notes on flag terms').waitFor();
+});
+
+test('works by keyboard alone, with focus always visible', DESKTOP, async (page) => {
+  await open(page);
+  const stops = [];
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') ?? el.textContent.slice(0, 40), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2, seen: r.width > 0 && r.bottom > 0 && r.top < innerHeight };
+    });
+    if (!stop) break;
+    assert.ok(stop.ring && stop.seen, `focus does not show on "${stop.name}"`);
+    stops.push(stop.name);
+  }
+  assert.equal(stops[0], 'Skip to the flag');
+  assert.ok(stops.some((s) => s.startsWith('Report an error')), stops.join(' | '));
+
+  await layouts(page).first().focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  assert.equal(await layout(page, 'Gyronny').getAttribute('aria-pressed'), 'true');
+  await page.getByRole('tab', { name: 'Similar flags' }).focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByRole('tab', { name: 'Tips' }).getAttribute('aria-selected'), 'true');
+});
+
+test('puts the flag and the verdict first on a phone', PHONE, async (page) => {
+  await open(page);
+  const tops = [];
+  for (const place of [canvas(page), verdict(page), page.locator('#step-layout'), page.locator('#step-part'), page.locator('#step-color'), page.locator('#in-words')]) {
+    tops.push((await place.boundingBox()).y);
+  }
+  assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
+  assert.ok(tops[1] < 844, 'the verdict is below the first screen');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+});
+
+test('stays still when reduced motion is asked for', { ...DESKTOP, reducedMotion: 'reduce' }, async (page) => {
+  await open(page);
+  await button(page, 'Waving').click();
+  await page.locator('#flag canvas').waitFor({ state: 'visible' });
+  await page.getByText('the flag stays still').waitFor();
+  const shot = () => page.locator('#flag [role="img"]').first().screenshot();
+  await page.waitForTimeout(300);
+  const before = await shot();
+  await page.waitForTimeout(500);
+  assert.ok(before.equals(await shot()));
+});
+
+test('has a privacy page', DESKTOP, async (page) => {
+  await open(page);
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await page.getByRole('heading', { name: 'Privacy' }).waitFor();
+  assert.doesNotMatch(await page.content(), /%[A-Z_]+%/);
+  await page.getByRole('link', { name: 'Back to the flag maker' }).click();
+  await verdict(page).waitFor();
+});
+
+/** axe, and the 44-pixel rule for everything but links and words inside text. */
+async function audit(page, where, skip = []) {
+  await page.evaluate(axeSource);
+  const problems = await page.evaluate(async (skipped) => {
+    const { violations } = await window.axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+      rules: Object.fromEntries(skipped.map((id) => [id, { enabled: false }])),
+    });
+    const small = [...document.querySelectorAll('button, select, input, summary, a')]
+      .filter((el) => el.checkVisibility() && !el.closest('p') && !el.disabled)
+      .map((el) => [el, (el.type === 'checkbox' ? el.closest('label') : el).getBoundingClientRect()])
+      .filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5))
+      .map(([el, r]) => `small target: ${el.getAttribute('aria-label') ?? el.textContent.slice(0, 30)} ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
+    return [...violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary.split('\n')[1] ?? ''}`)), ...small];
+  }, skip);
+  assert.deepEqual(problems, [], where);
+}
+for (const [device, base] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  for (const colorScheme of ['light', 'dark']) {
+    test(`accessibility, ${device}, ${colorScheme}`, { ...base, colorScheme, reducedMotion: 'reduce' }, async (page) => {
+      await open(page);
+      await audit(page, 'opening flag');
+      await layout(page, 'Saltire').click();
+      await page.locator('[data-card]').waitFor();
+      await page.getByRole('toolbar', { name: /^Parts/ }).getByRole('button', { name: /^Saltire/ }).click();
+      await page.getByText('Size and place', { exact: true }).click();
+      await button(page, 'Add a charge (a symbol)').click();
+      await button(page, 'Show color codes and heraldic name').click();
+      await button(page, 'saltire').click();
+      for (const tab of ['Tips', 'About']) {
+        await page.getByRole('tab', { name: tab }).click();
+        await audit(page, tab);
+      }
+      for (const view of ['Waving', 'No wind', 'Measurements']) {
+        await button(page, view).click();
+        await audit(page, view);
+      }
+      await button(page, 'Export').click();
+      // While it is open, the menu covers part of the buttons behind it.
+      await audit(page, 'export menu', ['target-size']);
+      await page.keyboard.press('Escape');
+      for (const name of ['Share', 'Mashup']) {
+        await button(page, name).click();
+        await page.getByRole('dialog').waitFor();
+        await audit(page, name);
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'detached' });
+      }
+      await page.goto(`${url}privacy.html`);
+      await audit(page, 'privacy page');
+      await page.goto(`${url}#1.broken`);
+      await page.getByText('does not hold a complete flag').waitFor();
+      await audit(page, 'broken link');
+    });
+  }
+}
+
+const wanted = process.argv[2] ?? '';
+let failed = 0;
+let ran = 0;
+for (const { name, options, body } of tests.filter((t) => t.name.includes(wanted))) {
+  ran++;
+  const context = await browser.newContext(options);
+  context.setDefaultTimeout(10_000);
+  const complaints = [];
+  context.on('page', (page) => {
+    page.on('pageerror', (e) => complaints.push(e.message));
+    page.on('console', (m) => {
+      // The software renderer used here warns about its own speed.
+      if (m.type() === 'error' || (m.type() === 'warning' && !m.text().includes('GL Driver Message'))) complaints.push(m.text());
+    });
+  });
+  try {
+    await body(await context.newPage(), context);
+    assert.deepEqual(complaints, [], 'console');
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    failed++;
+    console.log(`FAIL  ${name}\n${String(error.message).replace(/^/gm, '      ')}`);
+    if (complaints.length) console.log(`      console: ${complaints.join('\n      ')}`);
+  } finally {
+    await context.close();
+  }
+}
+console.log(`\n${ran - failed} of ${ran} passed`);
+await browser.close();
+await close();
+process.exit(failed || !ran ? 1 : 0);

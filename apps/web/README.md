@@ -5,10 +5,15 @@ The editor. `npm run dev` from the repository root starts it. It draws flags wit
 | Path | Contents |
 | --- | --- |
 | `src/store.ts` | The Zustand store: the flag, selection, history, voice, view |
-| `src/slots.tsx` | Where features built in `src/features/` are plugged in |
+| `src/session.ts` | Opening a share link, keeping the address in step with the flag |
+| `src/config.ts` | Site name and feedback address. Both are placeholders. |
+| `src/features/` | Verdict and similar flags, blazon and tips, views, share and export, learning cards |
 | `src/lib/` | Pure functions: switching layouts, sizes of a part, colors, number expressions |
 | `src/ui/` | The editor's components |
-| `src/tokens.css` | Colors, fonts and sizes as CSS variables, light and dark |
+| `src/tokens.css` | Colors, fonts and sizes as CSS variables, light and dark; the focus ring |
+| `privacy.html` | The privacy page |
+| `public/_headers` | Security headers, in the format of Cloudflare Pages and Netlify |
+| `e2e/` | The browser check, run with `npm run e2e` after a build |
 
 ## Store
 
@@ -25,11 +30,15 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `selectedLayerId` | Always a layer id that exists in `doc`. |
 | `dry` | `true` for the Dry voice, `false` for Plain. Remembered in `localStorage`. |
 | `view`, `tab` | `flat`, `waving`, `no-wind`, `measurements`; `similar`, `tips`, `about`. Set with `setView`, `setTab`. |
-| `status` | Text in the strip under the header. Empty shows the start prompt. |
+| `status` | `{ fact, dryLine? }` for the strip under the header, or `null` for the start prompt. A joke goes in `dryLine`, never in `fact`. |
+| `dialog` | `share`, `mashup` or `null`. Set with `setDialog`. |
+| `arrival` | How the visitor came: by a shared link, by a broken one, or `null`. |
+| `blocked` | The design is too close to one on the blocklist. Kept up to date by `watchDesign`. |
 | `locked` | Parts protected from clicks and edits in the editor. `setDoc` does not enforce it. Not saved in the flag. |
 | `past`, `future` | History, up to 200 steps. |
-| `setDoc(doc, { coalesceKey?, select? })` | Replace the flag and add an undo step. Clears `status`, so call `setStatus` afterwards. Passing the same object does nothing. It does not validate; run `migrate` on anything from outside. |
-| `select(id)`, `undo()`, `redo()`, `setStatus(text)`, `setDry(dry)`, `toggleLock(id)` | As named. |
+| `setDoc(doc, { coalesceKey?, select? })` | Replace the flag and add an undo step. Clears `status`, so call `setStatus` afterwards. Passing the same object does nothing. It refuses a flag with too many symbols and says so; otherwise it does not validate. Run `migrate` on anything from outside. |
+| `load(doc, arrival?, status?)` | Start over with a flag from outside. Clears the history. |
+| `select(id)`, `undo()`, `redo()`, `setStatus(fact, dryLine?)`, `setDry(dry)`, `toggleLock(id)` | As named. |
 | `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. |
 | `surprise()` | A random layout in random colors. |
 
@@ -38,8 +47,15 @@ Edits in a row with the same `coalesceKey` become one undo step if each follows 
 
 An input that holds unfinished text sets `data-native-undo`, so that Ctrl+Z edits the text and not the flag.
 
-## Slots
+Show a dry line only when `useDry()` is true: it is false in the Plain voice and for a blocked design.
 
-`src/slots.tsx` exports placeholders that are already rendered in their final places. Replace a body (or
-re-export the real component under the same name) to wire a feature in. The verdict's "See why" button can
-call `setTab('similar')`. `mashup(doc)` returns the same object when it has nothing to offer.
+## Learning cards
+
+`src/features/learn/cards.ts` holds the cards and decides which subjects a flag touches. Each card appears
+once, the first time its subject is used, and at least 6 seconds after the last one was closed. What has
+been seen is kept in `localStorage`.
+
+## Content Security Policy
+
+The policy allows no inline scripts and no inline styles in markup. Styles set from React work, because
+they go through the DOM. `npm run e2e` applies the policy and fails on any violation.

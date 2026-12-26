@@ -12,7 +12,8 @@
     "build": "npm run typecheck && npm run build -w @flag-maker/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "npm run e2e -w @flag-maker/web --"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
