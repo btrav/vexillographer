@@ -3,7 +3,7 @@ import { detectLayout, type LayoutId } from '../layouts';
 import { tinctureOf } from '../heraldry/tinctures';
 import { hexToOklab, nearestSwatch } from '../palette';
 import { chargePlacements } from '../render';
-import type { Field, FlagDoc, Overlay } from '../schema';
+import type { Charge, Field, FlagDoc, Overlay } from '../schema';
 
 /** Copies of one symbol, whichever groups they come from. */
 export interface SymbolTally {
@@ -86,10 +86,21 @@ function overlayKey(o: Overlay): string {
 
 const fieldKey = (field: Field) => (field.type === 'diagonal' ? `diagonal:${field.direction}` : field.type);
 
+/** The ready-made pair of moon and star counts as a moon and a star, as when they are placed one by one. */
+function separate(c: Charge, box: { w: number; h: number }): Charge[] {
+  if (c.charge !== 'crescent-star') return [c];
+  const turn = (c.rotation * Math.PI) / 180;
+  const at = (offset: number) => ({ x: c.x + (Math.cos(turn) * offset * c.size * box.h) / box.w, y: c.y + Math.sin(turn) * offset * c.size });
+  return [
+    { ...c, ...at(-0.04), charge: 'crescent', size: c.size * 0.92, colors: [c.colors[0]!] },
+    { ...c, ...at(0.27), charge: 'star-5', size: c.size * 0.42, colors: [c.colors[1] ?? c.colors[0]!] },
+  ];
+}
+
 function tally(doc: FlagDoc): SymbolTally[] {
   const box = flagBox(doc);
   const byKind = new Map<string, SymbolTally & { weight: number }>();
-  for (const c of doc.charges) {
+  for (const c of doc.charges.flatMap((charge) => separate(charge, box))) {
     if (c.id.startsWith('part-')) continue;
     const copies = chargePlacements(c, box);
     const x = copies.reduce((sum, p) => sum + p.x / box.w, 0);

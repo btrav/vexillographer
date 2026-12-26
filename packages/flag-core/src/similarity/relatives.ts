@@ -59,10 +59,34 @@ const SYMBOL_NAMES: Record<string, [one: string, many: string]> = {
   triangle: ['small triangle', 'small triangles'],
   diamond: ['diamond', 'diamonds'],
   square: ['square', 'squares'],
+  'star-8': ['eight-pointed star', 'eight-pointed stars'],
+  'star-12': ['twelve-pointed star', 'twelve-pointed stars'],
+  'rising-sun': ['rising sun', 'rising suns'],
+  'maple-leaf': ['maple leaf', 'maple leaves'],
+  trefoil: ['clover leaf', 'clover leaves'],
+  'fleur-de-lis': ['fleur-de-lis', 'fleurs-de-lis'],
+  conifer: ['fir tree', 'fir trees'],
+  tree: ['tree', 'trees'],
+  'wheat-ear': ['ear of wheat', 'ears of wheat'],
+  eagle: ['eagle', 'eagles'],
+  bird: ['bird', 'birds'],
+  fish: ['fish', 'fish'],
+  scallop: ['shell', 'shells'],
+  mountain: ['mountain', 'mountains'],
+  waves: ['set of waves', 'sets of waves'],
+  ship: ['sailboat', 'sailboats'],
+  anchor: ['anchor', 'anchors'],
+  tower: ['tower', 'towers'],
+  crown: ['crown', 'crowns'],
+  key: ['key', 'keys'],
+  sword: ['sword', 'swords'],
+  cog: ['cogwheel', 'cogwheels'],
+  wheel: ['wheel', 'wheels'],
+  heart: ['heart', 'hearts'],
 };
 const symbolName = (s: SymbolTally): string => {
   const [one, many] = SYMBOL_NAMES[s.kind] ?? ['symbol', 'symbols'];
-  return s.count === 1 ? `a ${one}` : `${s.count} ${many}`;
+  return s.count === 1 ? `${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}` : `${s.count} ${many}`;
 };
 const listed = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const symbolList = (symbols: SymbolTally[]) => listed(symbols.map(symbolName));

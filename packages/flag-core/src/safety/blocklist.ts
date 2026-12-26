@@ -98,6 +98,35 @@ const wheel = (onDisc: boolean) =>
     ),
   );
 
+/** An eagle on a disc, upright. The size of an eagle is a share of the disc's. */
+const eagleOnDisc = DISC_SIZES.flatMap((disc) =>
+  DISC_X.flatMap((x) => [0.65, 0.9].map((part) => doc(3, plain, [], [at('disc', 'disc', x, disc, 1), at('eagle', 'eagle', x, disc * part, 2)]))),
+);
+
+/** An eagle that holds a roundel or a wreath with a cross in it. */
+const eagleWithCross = DISC_X.flatMap((x) =>
+  [0.45, 0.6].flatMap((eagle) =>
+    ['disc', 'ring'].flatMap((round) =>
+      [0, 45].map((turn) => {
+        const low = 0.4 + eagle * 0.4 + 0.12;
+        const [frame, mark] = [at('frame', round, x, 0.3, round === 'ring' ? 2 : 1), at('cross', 'cross', x, 0.18, 2, turn)];
+        return doc(3, plain, [], [{ ...at('eagle', 'eagle', x, eagle, 2), y: 0.4 }, { ...frame, y: low }, { ...mark, y: low }]);
+      }),
+    ),
+  ),
+);
+
+/** A cross in the middle of a cogwheel, on a disc. */
+const cogAndCross = [0.7, 0.85].flatMap((disc) =>
+  DISC_X.flatMap((x) =>
+    [0, 45].flatMap((turn) =>
+      [0.4, 0.6].map((part) =>
+        doc(3, plain, [], [at('disc', 'disc', x, disc, 1), at('cog', 'cog', x, disc * 0.85, 2), at('cross', 'cross', x, disc * part, 1, turn)]),
+      ),
+    ),
+  ),
+);
+
 /** Two rows of seven stars along the arms of a saltire, in a box given in fractions of a 3:5 flag. */
 const starredArms = (w: number, h: number): Charge[] => {
   const [bw, bh] = [w * 5, h * 3];
@@ -198,6 +227,27 @@ export const BLOCKLIST: readonly BlockedDesign[] = [
       ),
     ),
     areas: { 0: 0.35, 1: 0.6, 2: 0.4 },
+    colors: (c) => c[0]!.red && c[1]!.light && c[2]!.black,
+  },
+  {
+    // The national eagle as a party badge: black on white on red. An eagle on a disc in other colors is fine.
+    id: 'eagle-on-disc',
+    refs: eagleOnDisc,
+    areas: { 0: 0.6, 1: 0.35, 2: 0.4 },
+    colors: (c) => c[0]!.red && c[1]!.light && c[2]!.black,
+  },
+  {
+    // The same eagle with the emblem in its claws. The library's plain cross is the nearest thing to it.
+    id: 'eagle-with-cross',
+    refs: eagleWithCross,
+    areas: { 0: 0.6, 2: 0.45 },
+    colors: (c) => c[2]!.black && (c[0]!.red || c[0]!.light),
+  },
+  {
+    // The labor organization of the same party.
+    id: 'cog-and-cross',
+    refs: cogAndCross,
+    areas: { 0: 0.6, 1: 0.3, 2: 0.4 },
     colors: (c) => c[0]!.red && c[1]!.light && c[2]!.black,
   },
 ];

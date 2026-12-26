@@ -143,6 +143,18 @@ describe('charges', () => {
     }
   });
 
+  it('are described and can be found by everyday words', () => {
+    for (const c of CHARGES) {
+      expect(c.term).toMatch(/^[A-Z]/);
+      expect(c.explanation).toMatch(/^[A-Z].*\.$/);
+      expect(c.keywords).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
+    }
+    const find = (word: string) => CHARGES.filter((c) => c.keywords.split(' ').includes(word)).map((c) => c.id);
+    expect(find('moon')).toEqual(['disc', 'crescent', 'crescent-star']);
+    expect(find('shamrock')).toEqual(['trefoil']);
+    expect(find('gear')).toEqual(['cog']);
+  });
+
   it('split into one layer per color', () => {
     const base = createFromLayout('plain-charge');
     const sun = (colors: number[]): FlagDoc => ({ ...base, charges: [{ ...base.charges[0]!, id: 'sun', charge: 'sun', colors }] });

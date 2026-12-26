@@ -10,7 +10,7 @@ import type { Charge, DiagonalDirection, FlagDoc, Overlay } from '../schema';
 import { coverage, type Coverage } from './coverage';
 import type { GlossaryKey } from './glossary';
 import { tinctureOf } from './tinctures';
-import { list, numberWord, unique } from './words';
+import { an, list, numberWord, unique } from './words';
 
 /** A color together with the part it belongs to. */
 export interface Paint {
@@ -508,15 +508,20 @@ class Reader {
       return undefined;
     };
 
+    /** For a figure with one right way up. `normal` is said only when it is that way. */
+    const figure = (what: string, normal?: Group['attitude']) => (is(360) ? normal : is(360, 180) ? inverted : tilt(what));
+
     switch (c.charge) {
       case 'star-5':
       case 'star-6':
-      case 'star-7': {
-        const points = Number(c.charge.slice(-1));
+      case 'star-7':
+      case 'star-8':
+      case 'star-12': {
+        const points = Number(c.charge.slice('star-'.length));
         const tail = points === 5 ? '' : ` of ${numberWord(points)} points`;
         const period = 360 / points;
         const attitude = is(period) ? undefined : points % 2 && is(period, 180) ? inverted : tilt('mullet');
-        return make(`mullet${tail}`, `mullets${tail}`, 'mullet', 'mullet', 'mullets', `a ${numberWord(points)}-pointed star`, attitude);
+        return make(`mullet${tail}`, `mullets${tail}`, 'mullet', 'mullet', 'mullets', `${an(numberWord(points))}-pointed star`, attitude);
       }
       case 'disc':
         return make('roundel', 'roundels', 'roundel', 'roundel', 'roundels', 'a filled circle');
@@ -533,6 +538,70 @@ class Reader {
       }
       case 'sun':
         return make('sun', 'suns', 'sun', 'sun', 'suns', 'a disc with rays', is(22.5) ? undefined : tilt('sun'));
+      case 'crescent-star': {
+        const [name, horns] =
+          is(360) ? (['decrescent', 'toward the free end'] as const)
+          : is(360, 180) ? (['increscent', 'toward the pole'] as const)
+          : (['crescent', is(360, 270) ? 'up' : 'at an angle'] as const);
+        if (!is(360)) this.rough('The star is turned along with the crescent, which the wording leaves out.');
+        if (name === 'crescent' && !is(360, 270)) tilt('crescent');
+        return make(
+          `${name} enclosing a mullet`, `${name}s each enclosing a mullet`, name, `${name} and star`, `${name}s with stars`,
+          `a crescent moon with its horns ${horns} and a star between them`,
+        );
+      }
+      case 'rising-sun':
+        return make('demi-sun', 'demi-suns', 'demi', 'rising sun', 'rising suns', 'the upper half of a sun with rays', figure('sun'));
+      case 'maple-leaf':
+        return make('maple leaf', 'maple leaves', 'maple-leaf', 'maple leaf', 'maple leaves', 'a leaf with eleven points', figure('leaf'));
+      case 'trefoil':
+        return make('trefoil slipped', 'trefoils slipped', 'trefoil', 'trefoil', 'trefoils', 'a clover leaf with a stem', figure('trefoil'));
+      case 'fleur-de-lis':
+        return make('fleur-de-lis', 'fleurs-de-lis', 'fleur-de-lis', 'fleur-de-lis', 'fleurs-de-lis', 'a stylized lily', figure('fleur-de-lis'));
+      case 'conifer':
+        return make('fir tree', 'fir trees', 'tree', 'fir tree', 'fir trees', 'a pointed evergreen', figure('tree'));
+      case 'tree':
+        this.rough('Blazon normally says what kind of tree it is, such as an oak. This one is no particular kind.');
+        return make('tree', 'trees', 'tree', 'tree', 'trees', 'a broad, rounded tree', figure('tree'));
+      case 'wheat-ear':
+        return make('ear of wheat', 'ears of wheat', 'ear-of-wheat', 'ear of wheat', 'ears of wheat', 'one stalk with its grains', figure('ear of wheat'));
+      case 'eagle':
+        return make('eagle displayed', 'eagles displayed', 'displayed', 'eagle displayed', 'eagles displayed', 'an eagle seen from the front with its wings spread', figure('eagle'));
+      case 'bird':
+        this.rough('Blazon normally says what kind of bird it is, such as a dove. This one is no particular kind.');
+        return make('bird volant', 'birds volant', 'volant', 'bird volant', 'birds volant', 'a bird in flight', figure('bird'));
+      case 'fish':
+        if (is(360, 90)) return make('fish hauriant', 'fishes hauriant', 'hauriant', 'fish hauriant', 'fish hauriant', 'a fish with its head up');
+        return make('fish naiant', 'fishes naiant', 'naiant', 'fish naiant', 'fish naiant', 'a fish swimming toward the pole', figure('fish'));
+      case 'scallop':
+        return make('escallop', 'escallops', 'escallop', 'escallop', 'escallops', 'a scallop shell', figure('escallop'));
+      case 'mountain':
+        this.rough('Heraldry has no fixed drawing of a mountain. This one has two peaks, which the wording leaves out.');
+        return make('mountain', 'mountains', 'mountain', 'mountain', 'mountains', 'two peaks', figure('mountain'));
+      case 'waves':
+        this.rough('Heraldry has no word for a short set of wavy bars that stays together, so “set” is plain English.');
+        return make('set of three bars wavy couped', 'sets of three bars wavy couped', 'wavy', 'set of bars wavy', 'sets of bars wavy', 'three wavy lines, for water', is(180) ? undefined : tilt('set of bars'));
+      case 'ship':
+        this.rough('The ships of classic heraldry are old galleys. For a modern sailboat there is no fixed wording.');
+        return make('sailboat', 'sailboats', 'sailboat', 'sailboat', 'sailboats', 'a boat with two sails', figure('boat'));
+      case 'anchor':
+        return make('anchor', 'anchors', 'anchor', 'anchor', 'anchors', 'a ship’s anchor', figure('anchor'));
+      case 'tower':
+        return make('tower', 'towers', 'tower', 'tower', 'towers', 'a stone tower with battlements', figure('tower'));
+      case 'crown':
+        this.rough('Heralds tell many kinds of crown apart. This is a plain one with three points, which the wording leaves out.');
+        return make('crown', 'crowns', 'crown', 'crown', 'crowns', 'a plain royal crown', figure('crown'));
+      case 'key':
+        this.rough('Blazon normally says which way the teeth of a key point, for which this wording has no room.');
+        return make('key', 'keys', 'key', 'key', 'keys', 'an upright key with its teeth at the bottom', figure('key', { text: 'palewise', term: 'palewise' }));
+      case 'sword':
+        return make('sword', 'swords', 'sword', 'sword', 'swords', 'a plain sword', figure('sword', { text: 'erect', term: 'erect' }));
+      case 'cog':
+        return make('cogwheel', 'cogwheels', 'cogwheel', 'cogwheel', 'cogwheels', 'a machine wheel with eight teeth', is(45) ? undefined : tilt('cogwheel'));
+      case 'wheel':
+        return make('wheel of eight spokes', 'wheels of eight spokes', 'wheel', 'wheel', 'wheels', 'a cart wheel with eight spokes', is(45) ? undefined : tilt('wheel'));
+      case 'heart':
+        return make('heart', 'hearts', 'heart', 'heart', 'hearts', 'the shape on a playing card', figure('heart'));
       case 'cross':
         if (is(90, 45)) return make('saltire couped', 'saltires couped', 'saltire', 'saltire couped', 'saltires couped', 'an X whose arms stop short of the edges');
         return make('cross couped', 'crosses couped', 'cross-couped', 'cross couped', 'crosses couped', 'a cross whose arms stop short of the edges', is(90) ? undefined : tilt('cross'));

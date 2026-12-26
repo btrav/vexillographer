@@ -191,12 +191,30 @@ that the two agree. They also expect exactly 27 layouts.
 
 ## Charges, fixtures and the license ledger
 
-`CHARGES` and `getCharge(id)`: `star-5`, `star-6`, `star-7`, `disc`, `ring`, `crescent`, `sun` (two slots:
-rays, disc), `cross`, `triangle`, `diamond`, `square`.
+`CHARGES` (36, in display order) and `getCharge(id)`:
 
-**To add a charge:** add a `ChargeDef` to `DEFS` in `src/charges.ts`, with one path per color slot (at most
-two). Draw it on a grid from -0.5 to 0.5 centered on 0,0, y down, using only absolute `M`, `L`, `C`, `Z`
-and the nonzero fill rule (run holes the other way around). Then add it to `src/ledger.ts`.
+- Plain shapes: `star-5`, `star-6`, `star-7`, `star-8`, `star-12`, `disc`, `ring`, `crescent`, `cross`, `triangle`, `diamond`, `square`,
+  `heart`
+- Sky: `crescent-star` (two slots: crescent, star), `sun` and `rising-sun` (two slots: rays, disc)
+- Plants: `maple-leaf`, `trefoil`, `fleur-de-lis`, `conifer`, `tree`, `wheat-ear`
+- Animals, facing the hoist: `eagle`, `bird`, `fish`, `scallop`
+- Land, sea and made things: `mountain` (two slots: rock, snowcap), `waves`, `ship`, `anchor`, `tower`, `crown`, `key`, `sword`,
+  `cog`, `wheel`
+
+Each has a proper `term`, a plain `explanation` and everyday `keywords` for search.
+
+**To add a charge:**
+
+1. Draw it in `src/drawings.ts` in the house style described there, and look at it 24 pixels high.
+2. Add a `ChargeDef` to `DEFS` in `src/charges.ts`, with one path per color slot (at most two), on a grid from -0.5 to 0.5
+   centered on 0,0, y down, using only absolute `M`, `L`, `C`, `Z` and the nonzero fill rule (run holes the other way around).
+3. Add it to `src/ledger.ts`.
+4. Give it its heraldic wording in `naming()` in `src/heraldry/anatomy.ts`, any new term an entry in `glossary.ts`, and an everyday
+   name in `SYMBOL_NAMES` in `src/similarity/relatives.ts`.
+5. Think about what it makes possible next to the other charges, and extend `src/safety/blocklist.ts` if needed.
+
+Left out on purpose: lightning bolts and runes, skulls, hammers and sickles, crosses pattée, arrows (four make an arrow cross),
+weapons other than one plain sword, letters and religious script.
 
 `FIXTURES` and `getFixture(id)`: real flags as documents, `{ id, name, doc, colors, simplified, note? }`.
 All colors are marked `approximate`, and no fixture has been checked against an official source yet.

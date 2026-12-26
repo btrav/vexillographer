@@ -1,4 +1,5 @@
 import { describe as suite, expect, it, test } from 'vitest';
+import { CHARGES } from '../charges';
 import { createFromLayout, LAYOUTS } from '../layouts';
 import { FIXTURES } from '../fixtures';
 import { migrate } from '../migrate';
@@ -91,6 +92,35 @@ const FIXTURE_BLAZONS: Golden = {
   'united-kingdom': ['Azure, on a saltire Argent another Gules, overall a cross Gules fimbriated Argent.', false],
 };
 
+/** Symbols beyond the plain shapes, on blue, in yellow with any second color white. */
+const CHARGE_BLAZONS: Golden = {
+  'star-8': ['a mullet of eight points Or', false],
+  'star-12': ['a mullet of twelve points Or', false],
+  'crescent-star': ['a decrescent enclosing a mullet Or, the star Argent', false],
+  'rising-sun': ['a demi-sun Or, the disc Argent', false],
+  'maple-leaf': ['a maple leaf Or', false],
+  'trefoil': ['a trefoil slipped Or', false],
+  'fleur-de-lis': ['a fleur-de-lis Or', false],
+  'conifer': ['a fir tree Or', false],
+  'tree': ['a tree Or', true],
+  'wheat-ear': ['an ear of wheat Or', false],
+  'eagle': ['an eagle displayed Or', false],
+  'bird': ['a bird volant Or', true],
+  'fish': ['a fish naiant Or', false],
+  'scallop': ['an escallop Or', false],
+  'mountain': ['a mountain Or, the snowcap Argent', true],
+  'waves': ['a set of three bars wavy couped Or', true],
+  'ship': ['a sailboat Or', true],
+  'anchor': ['an anchor Or', false],
+  'tower': ['a tower Or', false],
+  'crown': ['a crown Or', true],
+  'key': ['a key palewise Or', true],
+  'sword': ['a sword erect Or', false],
+  'cog': ['a cogwheel Or', false],
+  'wheel': ['a wheel of eight spokes Or', false],
+  'heart': ['a heart Or', false],
+};
+
 const text = (doc: FlagDoc) => blazonText(blazon(doc));
 /** A valid document from the parts that matter. */
 const flag = (content: object): FlagDoc => {
@@ -119,7 +149,26 @@ suite('golden blazons', () => {
     expect(Object.fromEntries(FIXTURES.map((f) => [f.id, [text(f.doc), blazon(f.doc).approximate]]))).toEqual(FIXTURE_BLAZONS);
   });
 
+  test('every symbol that is more than a plain shape', () => {
+    const PLAIN = ['star-5', 'star-6', 'star-7', 'disc', 'ring', 'crescent', 'sun', 'cross', 'triangle', 'diamond', 'square'];
+    const actual: Golden = {};
+    for (const { id, slots } of CHARGES) {
+      for (const rotation of [0, 17, 90, 180, 270]) {
+        const doc = flag({ palette: [B, Y, W].slice(0, slots.length + 1), field: plain, charges: [symbol(id, 0.5, 0.5, 1, { colors: slots.map((_, i) => i + 1), rotation })] });
+        const { gaps, segments } = blazon(doc);
+        // The fallback for a symbol without wording of its own.
+        expect(gaps.join(' ')).not.toMatch(/has not been checked/);
+        for (const s of segments) if (s.term) expect(GLOSSARY).toHaveProperty(s.term);
+        if (!rotation && !PLAIN.includes(id)) actual[id] = [text(doc).slice('Azure, '.length, -1), blazon(doc).approximate];
+      }
+    }
+    expect(actual).toEqual(CHARGE_BLAZONS);
+  });
+
   test.each<[string, object, string]>([
+    ['a fish with its head up', { palette: [B, Y], field: plain, charges: [symbol('fish', 0.5, 0.5, 1, { rotation: 90 })] }, 'Azure, a fish hauriant Or.'],
+    ['a sword pointing down', { palette: [B, Y], field: plain, charges: [symbol('sword', 0.5, 0.5, 1, { rotation: 180 })] }, 'Azure, a sword inverted Or.'],
+    ['several lilies', { palette: [B, Y], field: plain, charges: [symbol('fleur-de-lis', 0.5, 0.5, 1, { arrangement: { type: 'row', count: 3, spacing: 0.3, angle: 0 } })] }, 'Azure, three fleurs-de-lis in fess Or.'],
     ['even stripes are barry', { palette: [R, W], field: { type: 'stripes', orientation: 'horizontal', count: 6, colors: [0, 1] } }, 'Barry of six Gules and Argent.'],
     ['even upright stripes are paly', { palette: [R, W], field: { type: 'stripes', orientation: 'vertical', count: 6, colors: [0, 1] } }, 'Paly of six Gules and Argent.'],
     ['a short top stripe is a chief', { palette: [R, W], field: { type: 'stripes', orientation: 'horizontal', count: 2, weights: [1, 2], colors: [0, 1] } }, 'Argent, a chief Gules.'],

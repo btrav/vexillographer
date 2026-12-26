@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { setLayerColor } from '../edit';
 import { FIXTURES, getFixture } from '../fixtures';
+import { CHARGES } from '../charges';
 import { createFromLayout, LAYOUTS } from '../layouts';
 import { PALETTE } from '../palette';
+import { REFERENCE_FLAGS } from '../reference';
 import { FlagDocSchema, LIMITS, type Charge, type FlagDoc, type Overlay } from '../schema';
 import { checkCharges, checkDesign, checkName } from '.';
 import { BLOCKLIST } from './blocklist';
@@ -92,6 +94,25 @@ describe('checkDesign leaves ordinary flags alone', () => {
     }
   });
 
+  it('every reference flag', () => {
+    expect(REFERENCE_FLAGS.filter((f) => findBlocked(f.doc)).map((f) => f.id)).toEqual([]);
+  });
+
+  it('every symbol on a plain field, and all but two on a white disc on red', () => {
+    const blocked: string[] = [];
+    for (const { id } of CHARGES) {
+      for (const palette of [[WHITE, BLACK], [RED, WHITE], [RED, BLACK], [BLACK, WHITE], [WHITE, RED]]) {
+        for (const size of [0.4, 0.8]) expect([id, findBlocked(flag(palette, { charges: [charge('a', id, { size })] }))]).toEqual([id, null]);
+      }
+      for (const size of [0.3, 0.45, 0.6]) {
+        const doc = flag([RED, WHITE, BLACK], { charges: [charge('d', 'disc', { size: 0.7 }), charge('a', id, { size, colors: [2] })] });
+        if (findBlocked(doc)) blocked.push(id);
+      }
+    }
+    // An eagle or a cross, in black. The same in other colors is fine, as the next cases show.
+    expect([...new Set(blocked)].sort()).toEqual(['cross', 'eagle']);
+  });
+
   it('fixtures and layouts in random colors', () => {
     let seed = 7;
     const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -124,6 +145,14 @@ describe('checkDesign leaves ordinary flags alone', () => {
     ['red cross on a white disc on blue', flag([BLUE, WHITE, RED], { charges: [charge('d', 'disc'), charge('c', 'cross', { size: 0.4, colors: [2] })] })],
     ['green cross on a white disc on green', flag([GREEN, WHITE], { charges: [charge('d', 'disc'), charge('c', 'cross', { size: 0.4, colors: [0] })] })],
     ['white sun cross on blue', flag([BLUE, WHITE], { charges: [charge('r', 'ring'), charge('c', 'cross')] })],
+    ['white eagle on red', flag([RED, WHITE], { charges: [charge('e', 'eagle')] })],
+    ['gold eagle on a white disc on red', flag([RED, WHITE, YELLOW], { charges: [charge('d', 'disc'), charge('e', 'eagle', { size: 0.5, colors: [2] })] })],
+    ['black eagle on a yellow disc on blue', flag([BLUE, YELLOW, BLACK], { charges: [charge('d', 'disc'), charge('e', 'eagle', { size: 0.5, colors: [2] })] })],
+    ['black eagle on red, white and black', { ...createFromLayout('horizontal-triband', [RED, WHITE, BLACK]), charges: [charge('e', 'eagle', { size: 0.3, colors: [2] })] }],
+    ['black eagle over a red star', flag([WHITE, BLACK, RED], { charges: [charge('e', 'eagle', { y: 0.4, size: 0.5 }), charge('s', 'star-5', { y: 0.8, size: 0.2, colors: [2] })] })],
+    ['black cog on a white disc on red', flag([RED, WHITE, BLACK], { charges: [charge('d', 'disc'), charge('c', 'cog', { size: 0.5, colors: [2] })] })],
+    ['white cross on a red cog', flag([WHITE, RED], { charges: [charge('c', 'cog'), charge('x', 'cross', { size: 0.3, colors: [0] })] })],
+    ['blue wheel on white', flag([WHITE, BLUE], { charges: [charge('w', 'wheel')] })],
     ['twelve stars', flag([BLUE, YELLOW], { charges: [starRing] })],
     ['blue saltire edged white on red', flag([RED, BLUE, WHITE], { overlays: [{ id: 's', type: 'saltire', width: 0.2, color: 1, fimbriation: { color: 2, width: 0.04 } }] })],
     ['one star on a saltire', flag([RED, BLUE, WHITE], { overlays: [{ id: 's', type: 'saltire', width: 0.2, color: 1 }], charges: [charge('st', 'star-5', { size: 0.2, colors: [2] })] })],
@@ -175,6 +204,17 @@ describe('checkDesign stops', () => {
   it('a black cross on a white disc on black', () => {
     expect(findBlocked(emblem(BLACK, WHITE, '#1A1A1A'))).toBe('cross-through-disc');
   });
+
+  it.each<[string, FlagDoc]>([
+    ['eagle-on-disc', flag([RED, WHITE, BLACK], { charges: [charge('d', 'disc', { size: 0.7 }), charge('e', 'eagle', { size: 0.5, colors: [2] })] })],
+    ['eagle-on-disc', flag(['#B22234', '#F0EDE0', '#2A2A2A'], { ratio: { h: 1, w: 2 }, charges: [charge('d', 'disc', { size: 0.6 }), charge('e', 'eagle', { size: 0.45, colors: [2] })] })],
+    ['eagle-with-cross', flag([WHITE, BLACK], {
+      charges: [charge('e', 'eagle', { y: 0.4, size: 0.5 }), charge('r', 'ring', { y: 0.72, size: 0.3 }), charge('c', 'cross', { y: 0.72, size: 0.18, rotation: 45 })],
+    })],
+    ['cog-and-cross', flag([RED, WHITE, BLACK], {
+      charges: [charge('d', 'disc', { size: 0.8 }), charge('w', 'cog', { size: 0.65, colors: [2] }), charge('c', 'cross', { size: 0.4, rotation: 45 })],
+    })],
+  ])('%s, made with the larger library', (id, doc) => expect(findBlocked(doc)).toBe(id));
 
   const starred = (palette: string[], kind = 'star-5') => {
     const angle = (Math.atan2(3, 5) * 180) / Math.PI;

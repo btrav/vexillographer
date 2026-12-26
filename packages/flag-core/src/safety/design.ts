@@ -14,7 +14,8 @@ const SAME_SHADE = 0.06;
 /** Share of the refs' repeated charges that must be present. */
 const ENOUGH = 0.55;
 
-const chargeKind = (id: string): string => (id.startsWith('star-') ? 'star' : id);
+/** A toothed or spoked wheel does the work of a ring around a cross. */
+const chargeKind = (id: string): string => (id.startsWith('star-') ? 'star' : id === 'cog' || id === 'wheel' ? 'ring' : id);
 const overlayKind = (o: Overlay): string => {
   const kind = o.type === 'nordic-cross' ? 'cross' : o.type;
   return 'region' in o && o.region ? `canton/${kind}` : kind;

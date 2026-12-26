@@ -91,7 +91,7 @@ class Speaker {
     const attitude = g.attitude?.text === 'inverted' ? ', upside down' : '';
     const second = g.second ? ` with ${an(color(g.second))} ${g.second.slot}` : '';
     const words = counted(g.count, g, g.plain.one, g.plain.many);
-    const gloss = this.gloss(g.plain.one, g.plain.gloss.startsWith('a ') && g.count > 1 ? `each ${g.plain.gloss}` : g.plain.gloss);
+    const gloss = this.gloss(g.plain.one, /^an? /.test(g.plain.gloss) && g.count > 1 ? `each ${g.plain.gloss}` : g.plain.gloss);
     const placed = [g.arrangement?.plain, g.position?.plain].filter((x) => x !== undefined).join(' ');
     const rows = g.rows ? ` in ${numberWord(g.rows.length)} rows` : '';
     return `${words}${gloss}${second}${attitude}${rows}${placed ? ` ${placed}` : ''}`;

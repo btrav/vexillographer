@@ -48,6 +48,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;
+  max-height: 420px;
+  /* Room for the focus ring, as in the list of parts. */
+  margin: -5px;
+  padding: 5px;
+  overflow-y: auto;
 }
 .symbol {
   display: flex;

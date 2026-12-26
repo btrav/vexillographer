@@ -93,7 +93,7 @@ function ChargeBrowser() {
   const [query, setQuery] = useState('');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = CHARGES.filter((c) => {
-    const text = `${c.term} ${c.explanation} ${c.id}`.toLowerCase();
+    const text = `${c.term} ${c.explanation} ${c.keywords}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
   const room = canAddCharge(doc);
@@ -109,7 +109,7 @@ function ChargeBrowser() {
             type="search"
             className={`${ui.input} ${styles.search}`}
             aria-label="Search symbols"
-            placeholder="Search: star, moon, sun"
+            placeholder="Search: star, tree, boat"
             value={query}
             data-native-undo=""
             onChange={(e) => setQuery(e.target.value)}
