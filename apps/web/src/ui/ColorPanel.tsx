@@ -1,4 +1,4 @@
-import { listParts, nearestSwatch, PALETTE, setLayerColor } from '@flag-maker/flag-core';
+import { getSwatch, listParts, PALETTE, setLayerColor, tinctureOf } from '@flag-maker/flag-core';
 import { useId, useState } from 'react';
 import { describeColor, parseHex, toRgb } from '../lib/colors';
 import { ownerId } from '../lib/editing';
@@ -13,7 +13,8 @@ export function ColorPanel() {
   const [details, setDetails] = useState(false);
   const part = listParts(doc).find((p) => p.layerId === selectedLayerId)!;
   const isLocked = locked.includes(ownerId(selectedLayerId));
-  const near = nearestSwatch(part.hex);
+  const tincture = tinctureOf(part.hex);
+  const near = getSwatch(tincture.swatchId);
   const exact = near.hex === part.hex;
   const paint = (hex: string, coalesceKey?: string) => setDoc(setLayerColor(doc, selectedLayerId, hex), coalesceKey ? { coalesceKey } : {});
 
@@ -52,12 +53,12 @@ export function ColorPanel() {
           <dd className={styles.mono}>{toRgb(part.hex)}</dd>
           <dt>Heraldic name</dt>
           <dd>
-            <span className={styles.serif}>{near.tincture}</span>
+            <span className={styles.serif}>{tincture.tincture}</span>
             {!exact && ' (the nearest)'}
-            {near.note && <span className={ui.explanation}>{near.note}</span>}
+            {tincture.note && <span className={ui.explanation}>{tincture.note}</span>}
           </dd>
           <dt>Group</dt>
-          <dd>{near.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
+          <dd>{tincture.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
         </dl>
       )}
     </section>

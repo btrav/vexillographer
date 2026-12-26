@@ -1,7 +1,7 @@
 import {
-  createFromLayout, detectLayout, getCharge, getLayout, hexToOklab, LAYOUTS, LIMITS, listParts, normalizePalette,
+  checkCharges, checkDesign, createFromLayout, detectLayout, getCharge, getLayout, hexToOklab, LAYOUTS, listParts, normalizePalette,
   PALETTE, uniqueLayerId,
-  type Charge, type FlagDoc, type Layout, type LayoutId, type Overlay,
+  type Charge, type FlagDoc, type LayoutId,
 } from '@flag-maker/flag-core';
 
 /** The layout picker's sections. Every layout appears exactly once. */
@@ -60,34 +60,17 @@ function insertCharge(doc: FlagDoc, charge: Charge, hexes: string[]): FlagDoc {
   });
 }
 
-/** Turn the current layout another way without losing sizes, colors or symbols. */
-export function applyVariant(doc: FlagDoc, variant: string): FlagDoc {
-  let { field } = doc;
-  if (field.type === 'stripes' && (variant === 'horizontal' || variant === 'vertical')) field = { ...field, orientation: variant };
-  if (field.type === 'diagonal' && (variant === 'bend' || variant === 'bend-sinister')) field = { ...field, direction: variant };
-  if (field.type === 'gyronny' && (variant === '8' || variant === '16')) field = { ...field, rays: Number(variant) };
-  const overlays = doc.overlays.map((o): Overlay => {
-    if (o.type === 'bend' && (variant === 'bend' || variant === 'bend-sinister')) return { ...o, direction: variant };
-    if (o.type === 'pile' && (variant === 'hoist' || variant === 'fly')) return { ...o, from: variant };
-    // The two directions run along different sides, so the reach starts from the layout's own value.
-    if (o.type === 'chevron' && (variant === 'hoist' || variant === 'bottom') && o.from !== variant) {
-      return { ...o, from: variant, depth: variant === 'bottom' ? 0.75 : 0.55 };
-    }
-    return o;
-  });
-  return { ...doc, field, overlays };
-}
-
-/** Which of a layout's variants the document shows, if any. */
-export function currentVariant(doc: FlagDoc, layout: Layout): string | null {
-  const shape = (d: FlagDoc) => JSON.stringify([d.field, d.overlays]);
-  return layout.variants.find((v) => shape(applyVariant(doc, v.id)) === shape(doc))?.id ?? null;
-}
-
 const pick = <T,>(items: readonly T[], random: () => number): T => items[Math.floor(random() * items.length)]!;
 
 /** A random layout in colors from different families, so that every part can be told apart. */
 export function surprise(doc: FlagDoc, random: () => number = Math.random): FlagDoc {
+  let next = randomFlag(doc, random);
+  // Chance should never hand anyone a design the tool would not make a picture of.
+  for (let i = 0; i < 10 && checkDesign(next).blocked; i++) next = randomFlag(doc, random);
+  return next;
+}
+
+function randomFlag(doc: FlagDoc, random: () => number): FlagDoc {
   const layout = pick(LAYOUTS, random);
   const pool = [...PALETTE];
   const colors = layout.parts.map(() => {
@@ -110,9 +93,10 @@ function contrasting(hexes: readonly string[]): string {
   return options.reduce((best, hex) => (distance(hex) > distance(best) + 1e-6 ? hex : best));
 }
 
-const copies = (c: Charge) => (c.arrangement.type === 'single' ? 1 : c.arrangement.count);
-export const canAddCharge = (doc: FlagDoc): boolean =>
-  doc.charges.length < LIMITS.chargeGroups && doc.charges.reduce((n, c) => n + copies(c), 0) < LIMITS.chargeTotal;
+export const canAddCharge = (doc: FlagDoc): boolean => {
+  const { symbolsLeft, groupsLeft } = checkCharges(doc);
+  return symbolsLeft > 0 && groupsLeft > 0;
+};
 
 /** Put a symbol in the center. Returns the new document and the id of the symbol. */
 export function addCharge(doc: FlagDoc, charge: string): { doc: FlagDoc; id: string } {

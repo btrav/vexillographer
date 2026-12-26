@@ -1,7 +1,7 @@
 .swatches {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   max-width: 340px;
 }
 .swatch {

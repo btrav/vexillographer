@@ -24,13 +24,15 @@ export interface MashupDialogProps {
 }
 
 const OWN = 'own-design:';
+/** Reference names carry their article for use in a sentence: "the Netherlands". */
+const listed = (name: string) => name.replace(/^the /, '');
 
 /** Render it to open it; it closes itself through `onClose`. */
 export function MashupDialog({ doc, candidates = FIXTURES, onPick, onClose }: MashupDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const offered = useMemo(
-    () => candidates.filter((c) => !c.excludeFromMashup).sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    () => candidates.filter((c) => !c.excludeFromMashup).sort((a, b) => listed(a.name).localeCompare(listed(b.name), 'en')),
     [candidates],
   );
   const [layoutFrom, setLayoutFrom] = useState(OWN);
@@ -63,7 +65,7 @@ export function MashupDialog({ doc, candidates = FIXTURES, onPick, onClose }: Ma
         <option value={OWN}>Your design</option>
         {offered.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.name}
+            {listed(c.name)}
           </option>
         ))}
       </select>

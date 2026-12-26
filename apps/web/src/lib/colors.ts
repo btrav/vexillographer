@@ -1,9 +1,9 @@
-import { nearestSwatch, PALETTE } from '@flag-maker/flag-core';
+import { PALETTE, tinctureOf } from '@flag-maker/flag-core';
 
 const swatchOf = (hex: string) => PALETTE.find((s) => s.hex === hex.toUpperCase());
 
-/** Everyday name in lower case: "dark green". Custom colors take the name of the nearest swatch. */
-export const colorName = (hex: string): string => nearestSwatch(hex).name.toLowerCase();
+/** Everyday name in lower case: "dark green". Custom colors get the nearest everyday name, "gray" and "pink" included. */
+export const colorName = (hex: string): string => tinctureOf(hex).colorName;
 /** "blue", or "a custom color close to blue". */
 export const describeColor = (hex: string): string =>
   swatchOf(hex) ? colorName(hex) : `a custom color close to ${colorName(hex)}`;

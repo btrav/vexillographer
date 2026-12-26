@@ -1,6 +1,8 @@
 import { listParts, setLayerColor } from '@flag-maker/flag-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BURST_MS, openingFlag, useEditor } from './store';
+import { addCharge } from './lib/editing';
+import { setArrangement } from './lib/dimensions';
+import { BURST_MS, openingFlag, useEditor, watchDesign } from './store';
 
 const s = () => useEditor.getState();
 const paint = (hex: string, coalesceKey?: string) => s().setDoc(setLayerColor(s().doc, 'field.0', hex), coalesceKey ? { coalesceKey } : {});
@@ -8,7 +10,7 @@ const paint = (hex: string, coalesceKey?: string) => s().setDoc(setLayerColor(s(
 beforeEach(() => {
   vi.useFakeTimers();
   s().select('field.0');
-  useEditor.setState({ doc: openingFlag(), past: [], future: [], locked: [], status: '', dry: true });
+  useEditor.setState({ doc: openingFlag(), past: [], future: [], locked: [], status: null, blocked: false, dry: true });
 });
 
 describe('undo and redo', () => {
@@ -82,13 +84,44 @@ describe('layouts', () => {
     expect(s().selectedLayerId).toBe('field.0');
   });
 
-  it('speaks in the chosen voice', () => {
+  it('keeps the joke apart from the fact', () => {
     s().surprise();
-    expect(s().status).toBe('A flag nobody asked for. Change anything you like.');
-    s().setDry(false);
-    s().surprise();
-    expect(s().status).toBe('Here is a random flag. Change anything you like.');
+    expect(s().status).toEqual({ fact: 'Here is a random flag. Change anything you like.', dryLine: 'Nobody asked for it.' });
     paint('#123456');
-    expect(s().status).toBe('');
+    expect(s().status).toBeNull();
+  });
+});
+
+describe('safety', () => {
+  it('refuses more symbols than a flag holds', () => {
+    let doc = s().doc;
+    for (const type of ['ring', 'ring', 'ring'] as const) {
+      const added = addCharge(doc, 'star-5');
+      doc = setArrangement(added.doc, added.id, type);
+    }
+    const crowded = { ...doc, charges: doc.charges.map((c) => ({ ...c, arrangement: { ...c.arrangement, count: 50 } })) } as typeof doc;
+    const before = s().doc;
+    s().setDoc(crowded);
+    expect(s().doc).toBe(before);
+    expect(s().status?.fact).toMatch(/up to 100 symbols/);
+  });
+
+  it('notices a blocked design a moment after the edit, and when it is loaded', () => {
+    const symbol = (id: string, charge: string, size: number, color: number) =>
+      ({ id, charge, x: 0.5, y: 0.5, size, rotation: 45, arrangement: { type: 'single' as const }, colors: [color] });
+    const bad = {
+      ...openingFlag(), palette: ['#CE1126', '#FFFFFF', '#000000'], field: { type: 'plain' as const, colors: [0] as [number] },
+      charges: [symbol('a', 'disc', 0.7, 1), symbol('b', 'cross', 0.5, 2)],
+    };
+    const stop = watchDesign();
+    s().setDoc(bad);
+    vi.advanceTimersByTime(200);
+    expect(s().blocked).toBe(true);
+    s().undo();
+    vi.advanceTimersByTime(200);
+    expect(s().blocked).toBe(false);
+    s().load(bad);
+    expect(s().blocked).toBe(true);
+    stop();
   });
 });

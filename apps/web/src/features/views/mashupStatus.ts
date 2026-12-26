@@ -5,12 +5,11 @@ export interface MashupSources {
   colorsFrom?: string;
 }
 
-/** Status line after a mashup: the plain fact, then the joke if the voice is dry. */
-export function mashupStatus({ layoutFrom, colorsFrom }: MashupSources, dry: boolean): string {
+/** Status line after a mashup. The joke is for the dry voice only. */
+export function mashupStatus({ layoutFrom, colorsFrom }: MashupSources): { fact: string; dryLine: string } {
   const facts = [
     ...(layoutFrom ? [`Layout borrowed from ${layoutFrom}.`] : []),
     ...(colorsFrom ? [`Colors borrowed from ${colorsFrom}.`] : []),
   ];
-  if (facts.length === 0) return '';
-  return facts.join(' ') + (dry ? ' They still have theirs.' : '');
+  return { fact: facts.join(' '), dryLine: facts.length ? 'They still have theirs.' : '' };
 }

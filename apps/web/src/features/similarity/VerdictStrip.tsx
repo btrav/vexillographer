@@ -16,7 +16,7 @@ export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
   const answer = useRelatives(doc, 1)?.verdict;
   return (
     <div className={styles.strip}>
-      <div className={styles.answer} aria-live="polite" aria-atomic="true">
+      <div className={styles.answer}>
         {answer && answer.flags.length > 0 && (
           <div className={styles.flags}>
             {answer.flags.map((r) => (
@@ -25,7 +25,8 @@ export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
           </div>
         )}
         <div className={styles.words}>
-          <p className={styles.fact}>{answer?.fact ?? 'Comparing with real flags.'}</p>
+          {/* Only the fact is announced, and only when its words change. */}
+          <p className={styles.fact} aria-live="polite" aria-atomic="true">{answer?.fact ?? 'Comparing with real flags.'}</p>
           {dry && answer && <p className={styles.dry}>{answer.dryLine}</p>}
         </div>
       </div>

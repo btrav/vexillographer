@@ -1,6 +1,6 @@
-import { detectLayout, getLayout, LAYOUTS } from '@flag-maker/flag-core';
+import { applyVariant, currentVariant, detectLayout, getLayout, LAYOUTS } from '@flag-maker/flag-core';
 import { useEffect, useRef } from 'react';
-import { applyVariant, currentVariant, LAYOUT_GROUPS } from '../lib/editing';
+import { LAYOUT_GROUPS } from '../lib/editing';
 import { useEditor } from '../store';
 import { FlagThumb } from './FlagSvg';
 import { onRovingKeys } from './roving';

@@ -61,11 +61,6 @@
   font: inherit;
   cursor: pointer;
 }
-.button:focus-visible {
-  outline: 3px solid var(--accent, #a3006b);
-  outline-offset: 2px;
-}
-
 .panel {
   display: flex;
   flex-direction: column;
@@ -136,4 +131,27 @@
 .footer {
   padding-top: 12px;
   border-top: 1px solid var(--divider, #cfcfcf);
+}
+
+/* Flags and button share a row, so that the verdict and the layouts beneath it stay in view. */
+@media (max-width: 860px) {
+  .strip {
+    gap: 8px 12px;
+  }
+  .answer {
+    display: contents;
+  }
+  .flags {
+    flex: 1;
+  }
+  .verdictFlag {
+    height: 40px;
+  }
+  .words {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .fact {
+    font-size: 22px;
+  }
 }

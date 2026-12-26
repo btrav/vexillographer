@@ -27,7 +27,7 @@ async function drawSvg(svg: string, width: number, height: number): Promise<Canv
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('This browser could not draw the picture.');
     context.drawImage(image, 0, 0, width, height);
     return context;

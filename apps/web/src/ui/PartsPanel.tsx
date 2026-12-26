@@ -1,4 +1,4 @@
-import { CHARGES, listParts } from '@flag-maker/flag-core';
+import { CHARGES, listParts, setHidden } from '@flag-maker/flag-core';
 import { useId, useRef, useState } from 'react';
 import { colorName } from '../lib/colors';
 import { addCharge, canAddCharge, moveLayer, ownerId, removeLayer } from '../lib/editing';
@@ -14,6 +14,7 @@ export function PartsPanel() {
   const selected = parts.find((p) => p.layerId === selectedLayerId)!;
   const isLocked = locked.includes(ownerId(selectedLayerId));
   const movable = selected.kind !== 'field';
+  const ownHidden = Boolean([...doc.overlays, ...doc.charges].find((x) => x.id === ownerId(selectedLayerId))?.hidden);
   const back = movable ? moveLayer(doc, selectedLayerId, -1) : null;
   const forward = movable ? moveLayer(doc, selectedLayerId, 1) : null;
 
@@ -26,6 +27,7 @@ export function PartsPanel() {
             key={p.layerId}
             type="button"
             className={styles.part}
+            data-hidden={p.hidden}
             aria-pressed={p.layerId === selectedLayerId}
             tabIndex={p.layerId === selectedLayerId ? 0 : -1}
             onClick={() => select(p.layerId)}
@@ -35,6 +37,7 @@ export function PartsPanel() {
               <span className={ui.term}>
                 {p.term}
                 {locked.includes(ownerId(p.layerId)) && ' (locked)'}
+                {p.hidden && ' (hidden)'}
               </span>
               <span className={ui.explanation}>{p.explanation}</span>
               <span className={ui.srOnly}>, {colorName(p.hex)}</span>
@@ -57,6 +60,17 @@ export function PartsPanel() {
         <button type="button" className={ui.button} onClick={() => toggleLock(selectedLayerId)}>
           {isLocked ? 'Unlock' : 'Lock'}
         </button>
+        {movable && (
+          <button
+            type="button"
+            className={ui.button}
+            disabled={isLocked || (selected.hidden && !ownHidden)}
+            title={selected.hidden && !ownHidden ? 'It is drawn in a canton that is hidden. Show the canton first.' : undefined}
+            onClick={() => setDoc(setHidden(doc, selectedLayerId, !ownHidden))}
+          >
+            {selected.hidden ? 'Show' : 'Hide'}
+          </button>
+        )}
         {movable && (
           <button type="button" className={ui.button} disabled={isLocked} onClick={() => {
               setDoc(removeLayer(doc, selectedLayerId));

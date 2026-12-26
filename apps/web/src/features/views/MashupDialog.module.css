@@ -17,7 +17,7 @@
 
 .dialog h2 {
   margin: 0 0 4px;
-  font-size: 20px;
+  font: 500 24px/1.25 var(--font-serif, Georgia, serif);
 }
 
 .sources {
@@ -92,7 +92,14 @@
   flex: 1;
 }
 
-.select:focus-visible {
-  outline: 3px solid var(--accent, #a3006b);
-  outline-offset: 2px;
+@media (max-width: 480px) {
+  .spacer {
+    display: none;
+  }
+  .actions button {
+    flex: 1;
+  }
+  .actions button:last-child {
+    flex-basis: 100%;
+  }
 }

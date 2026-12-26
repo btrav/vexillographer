@@ -1,8 +1,9 @@
-import { flagBox, SEAM_STROKE, shapes } from '@flag-maker/flag-core';
-import { useRef, type PointerEvent } from 'react';
+import { describe, flagBox, SEAM_STROKE, shapes } from '@flag-maker/flag-core';
+import { useMemo, useRef, type PointerEvent } from 'react';
 import { patchCharge } from '../lib/dimensions';
 import { findCharge, ownerId } from '../lib/editing';
 import { useEditor } from '../store';
+import { VISIONS, type Vision } from './colorVision';
 import styles from './Stage.module.css';
 
 const MARGIN = 6;
@@ -15,9 +16,12 @@ let drags = 0;
  * The editable flag. Clicking a part selects it and dragging a symbol moves it. Both have keyboard
  * equivalents elsewhere (the parts list, the Across and Down fields), so the drawing itself is an image.
  */
-export function FlagCanvas() {
+export function FlagCanvas({ vision }: { vision: Vision }) {
   const { doc, selectedLayerId, locked, select, setDoc } = useEditor();
   const box = flagBox(doc);
+  const words = useMemo(() => describe(doc), [doc]);
+  const matrix = VISIONS.find((v) => v.id === vision)?.matrix;
+  const filter = matrix ? 'url(#color-vision)' : undefined;
   const drawn = shapes(doc);
   const chosen = drawn.find((s) => s.layerId === selectedLayerId);
   const outline = chosen?.d;
@@ -52,11 +56,17 @@ export function FlagCanvas() {
     <svg
       viewBox={`${-MARGIN} ${-MARGIN} ${box.w + 2 * MARGIN} ${box.h + 2 * MARGIN}`}
       role="img"
-      aria-label={doc.name ? `Your flag, ${doc.name}` : 'Your flag'}
+      aria-label={`${doc.name || 'Your flag'}: ${words}`}
       className={styles.flag}
     >
+      {matrix && (
+        <filter id="color-vision" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="linearRGB">
+          <feColorMatrix type="matrix" values={matrix} />
+        </filter>
+      )}
       {/* The inner svg trims symbols that stick out of the flag. */}
       <svg x="0" y="0" width={box.w} height={box.h}>
+        <g filter={filter}>
         {drawn.map((s) => {
           const isLocked = locked.includes(ownerId(s.layerId));
           return (
@@ -75,6 +85,7 @@ export function FlagCanvas() {
             />
           );
         })}
+        </g>
       </svg>
       <g fill="none" pointerEvents="none" strokeLinejoin="round">
         <rect x="0" y="0" width={box.w} height={box.h} stroke="var(--flag-edge)" vectorEffect="non-scaling-stroke" />
@@ -85,7 +96,7 @@ export function FlagCanvas() {
       {/* Symbols can be finer than the outline. Drawing them again leaves only its outer half showing. */}
       {chosen?.role === 'charge' && (
         <svg x="0" y="0" width={box.w} height={box.h} pointerEvents="none">
-          <path d={chosen.d} fill={chosen.fill} />
+          <path d={chosen.d} fill={chosen.fill} filter={filter} />
         </svg>
       )}
     </svg>

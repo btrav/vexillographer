@@ -22,16 +22,6 @@
   color: var(--text, #1a1a1a);
   white-space: nowrap;
 }
-.primary:focus-visible,
-.secondary:focus-visible,
-.menuItem:focus-visible,
-.link:focus-visible,
-.text:focus-visible,
-.check input:focus-visible {
-  outline: 2px solid var(--accent, #a3006b);
-  outline-offset: 2px;
-}
-
 .muted {
   color: var(--muted, #5e5e5e);
   font-size: 14px;
@@ -115,7 +105,7 @@
 }
 .title {
   margin: 0;
-  font-family: Newsreader, Georgia, serif;
+  font-family: var(--font-serif, 'Newsreader Variable', Georgia, serif);
   font-size: 24px;
   font-weight: 500;
   line-height: 1.25;
@@ -153,12 +143,12 @@
 }
 .link {
   flex: 1 1 240px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono, monospace);
   text-overflow: ellipsis;
 }
 .text {
   width: 100%;
-  font-family: Newsreader, Georgia, serif;
+  font-family: var(--font-serif, 'Newsreader Variable', Georgia, serif);
 }
 .status:empty {
   display: none;
@@ -210,4 +200,16 @@
   padding: 12px 16px;
   border: 1px solid var(--border, #767676);
   border-radius: 4px;
+}
+
+@media (max-width: 860px) {
+  /* Hangs from the whole row of buttons, wherever the Export button wraps to. */
+  .menu {
+    position: static;
+  }
+  .menuPanel {
+    top: 100%;
+    right: 0;
+    max-width: 100%;
+  }
 }

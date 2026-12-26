@@ -59,13 +59,6 @@
   opacity: 0.6;
   color: var(--panel, #ffffff);
 }
-
-.button:focus-visible,
-.range:focus-visible {
-  outline: 3px solid var(--accent, #a3006b);
-  outline-offset: 2px;
-}
-
 .range {
   width: 200px;
   height: 44px;

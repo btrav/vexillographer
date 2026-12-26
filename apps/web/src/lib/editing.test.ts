@@ -1,8 +1,8 @@
-import { createFromLayout, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@flag-maker/flag-core';
+import { applyVariant, createFromLayout, currentVariant, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@flag-maker/flag-core';
 import { describe, expect, it } from 'vitest';
 import { dimensionsOf, setArrangement, setStripeCount } from './dimensions';
 import {
-  addCharge, applyVariant, canAddCharge, currentVariant, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, surprise, switchLayout,
+  addCharge, canAddCharge, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, surprise, switchLayout,
 } from './editing';
 
 const valid = (doc: unknown) => expect(migrate(doc)).toMatchObject({ ok: true });

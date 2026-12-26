@@ -53,17 +53,20 @@
     max-width: none;
   }
   .actions {
-    flex-wrap: nowrap;
+    position: relative;
     gap: 5px;
-    width: calc(100% + 24px);
-    margin: 0 -12px;
-    padding: 3px 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    width: 100%;
   }
-  .actions button {
+  .actions > * {
     flex: 1 0 auto;
+  }
+  .actions > button,
+  .actions > div > button {
+    width: 100%;
     padding: 0 6px;
     font-size: 13px;
+  }
+  .actions > button {
+    width: auto;
   }
 }

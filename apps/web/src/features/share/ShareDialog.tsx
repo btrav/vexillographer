@@ -1,5 +1,6 @@
 import { checkDesign, checkName, renderShareCard, type FlagDoc } from '@flag-maker/flag-core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SITE_NAME } from '../../config';
 import { cardFontCss, downloadBlob, fileName, shareCardPng } from './exportFlag';
 import { shareUrl } from './location';
 import { BlockedNotice } from './Notices';
@@ -56,6 +57,7 @@ export function ShareDialog({ doc, onClose, verdict = '', description = '', dryL
   }, [withheld]);
 
   const card = {
+    siteName: SITE_NAME,
     doc,
     name: nameOk ? doc.name : '',
     verdict,

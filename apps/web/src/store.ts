@@ -1,9 +1,19 @@
-import { createFromLayout, listParts, type FlagDoc, type LayoutId } from '@flag-maker/flag-core';
+import { checkCharges, checkDesign, createFromLayout, listParts, type FlagDoc, type LayoutId } from '@flag-maker/flag-core';
 import { create } from 'zustand';
 import { layoutColors, ownerId, surprise, switchLayout } from './lib/editing';
 
 export type View = 'flat' | 'waving' | 'no-wind' | 'measurements';
 export type Tab = 'similar' | 'tips' | 'about';
+
+export type Dialog = 'share' | 'mashup';
+
+/** A message for the strip under the header: a plain fact, and a joke that only the dry voice adds. */
+export interface Status {
+  fact: string;
+  dryLine?: string;
+}
+/** How the visitor got here, until they change something. */
+export type Arrival = { kind: 'shared' } | { kind: 'broken'; reason: string };
 
 export interface SetDocOptions {
   /**
@@ -23,19 +33,26 @@ export interface EditorState {
   dry: boolean;
   view: View;
   tab: Tab;
-  /** Message in the strip. Empty shows the start prompt. Cleared by the next change to the flag. */
-  status: string;
+  /** Message in the strip. Null shows the start prompt. Cleared by the next change to the flag. */
+  status: Status | null;
+  dialog: Dialog | null;
+  arrival: Arrival | null;
+  /** The design matches the blocklist: no share picture and no jokes. Kept up to date by `watchDesign`. */
+  blocked: boolean;
   /** Owner ids (see `ownerId`) of parts protected from clicks on the flag and from edits. */
   locked: readonly string[];
   past: readonly FlagDoc[];
   future: readonly FlagDoc[];
 
-  /** Replace the document. The only way to change the flag; adds an undo step. */
+  /** Replace the document. The only way to change the flag; adds an undo step. Refuses too many symbols. */
   setDoc(doc: FlagDoc, options?: SetDocOptions): void;
+  /** Start over from another flag, without history. */
+  load(doc: FlagDoc, arrival?: Arrival | null, status?: Status | null): void;
   select(layerId: string): void;
   undo(): void;
   redo(): void;
-  setStatus(text: string): void;
+  setStatus(fact: string, dryLine?: string): void;
+  setDialog(dialog: Dialog | null): void;
   setDry(dry: boolean): void;
   setView(view: View): void;
   setTab(tab: Tab): void;
@@ -77,7 +94,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     const ids = listParts(doc).map((p) => p.layerId);
     const owners = new Set(ids.map(ownerId));
     const selectedLayerId = [wanted, ownerId(wanted)].find((id) => ids.includes(id)) ?? ids[0]!;
-    return { doc, selectedLayerId, locked: get().locked.filter((id) => owners.has(id)), status: '' };
+    return { doc, selectedLayerId, locked: get().locked.filter((id) => owners.has(id)), status: null, arrival: null };
   };
 
   return {
@@ -86,7 +103,10 @@ export const useEditor = create<EditorState>()((set, get) => {
     dry: readDry(),
     view: 'flat',
     tab: 'similar',
-    status: '',
+    status: null,
+    dialog: null,
+    arrival: null,
+    blocked: false,
     locked: [],
     past: [],
     future: [],
@@ -94,6 +114,10 @@ export const useEditor = create<EditorState>()((set, get) => {
     setDoc(doc, { coalesceKey, select } = {}) {
       const s = get();
       if (doc === s.doc) return;
+      if (!checkCharges(doc).ok) {
+        set({ status: { fact: 'A flag holds up to 100 symbols in 16 groups. Remove some to add more.' } });
+        return;
+      }
       const now = Date.now();
       const merge =
         coalesceKey !== undefined && burst?.key === coalesceKey && (coalesceKey.startsWith('drag:') || now - burst.at < BURST_MS);
@@ -103,6 +127,11 @@ export const useEditor = create<EditorState>()((set, get) => {
         past: merge ? s.past : [...s.past.slice(1 - HISTORY), s.doc],
         future: [],
       });
+    },
+    load(doc, arrival = null, status = null) {
+      burst = null;
+      colorMemory = [];
+      set({ ...settle(doc, 'field.0'), locked: [], past: [], future: [], blocked: checkDesign(doc).blocked, arrival, status });
     },
     select(layerId) {
       burst = null;
@@ -122,10 +151,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       burst = null;
       set({ ...settle(next, selectedLayerId), past: [...past, doc], future: rest });
     },
-    setStatus: (status) => set({ status }),
+    setStatus: (fact, dryLine) => set({ status: dryLine ? { fact, dryLine } : { fact } }),
+    setDialog: (dialog) => set({ dialog }),
     setDry(dry) {
       saveDry(dry);
-      set({ dry, status: '' });
+      set({ dry });
     },
     setView: (view) => set({ view }),
     setTab: (tab) => set({ tab }),
@@ -142,11 +172,34 @@ export const useEditor = create<EditorState>()((set, get) => {
       setDoc(switchLayout(doc, id, colorMemory), { select: 'field.0' });
     },
     surprise() {
-      const { doc, dry, setDoc } = get();
+      const { doc, setDoc, setStatus } = get();
       colorMemory = [];
       set({ locked: [] });
       setDoc(surprise(doc), { select: 'field.0' });
-      set({ status: `${dry ? 'A flag nobody asked for.' : 'Here is a random flag.'} Change anything you like.` });
+      setStatus('Here is a random flag. Change anything you like.', 'Nobody asked for it.');
     },
   };
 });
+
+/** Whether to show jokes right now: the visitor's choice, unless the design is blocked. */
+export const useDry = (): boolean => useEditor((s) => s.dry && !s.blocked);
+
+/** Shorter than the wait before a new verdict, so that a joke never appears under a blocked design. */
+const CHECK_MS = 120;
+
+/** Keep `blocked` in step with the flag. Returns a function that stops. */
+export function watchDesign(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = useEditor.subscribe((s, before) => {
+    if (s.doc === before.doc) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const { blocked } = checkDesign(useEditor.getState().doc);
+      if (blocked !== useEditor.getState().blocked) useEditor.setState({ blocked });
+    }, CHECK_MS);
+  });
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
+}

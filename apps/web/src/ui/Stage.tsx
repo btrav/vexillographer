@@ -1,6 +1,8 @@
 import { useState, type CSSProperties } from 'react';
-import { MeasurementsView, NoWindView, VerdictStrip, WavingView } from '../slots';
-import { useEditor, type View } from '../store';
+import { VerdictStrip } from '../features/similarity';
+import { MeasurementsView, NoWindView, WavingView } from '../features/views';
+import { useDry, useEditor, type View } from '../store';
+import { VISIONS, type Vision } from './colorVision';
 import { FlagCanvas } from './FlagCanvas';
 import { RatioField } from './RatioField';
 import { PHONE, useMedia } from './useMedia';
@@ -21,11 +23,19 @@ const BACKDROPS = [
 
 /** Center column: views, the flag on its mat, and the verdict. */
 export function Stage() {
-  const { doc, dry, view, setView, undo, redo } = useEditor();
+  const { doc, view, setView, setTab, undo, redo } = useEditor();
+  const dry = useDry();
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number][0]>('gray');
+  const [vision, setVision] = useState<Vision>('full');
   const phone = useMedia(PHONE);
+
+  // On a phone the tabs are far below the button, so the page goes there too.
+  const seeWhy = () => {
+    setTab('similar');
+    requestAnimationFrame(() => document.getElementById('tab-similar')?.focus());
+  };
 
   return (
     <>
@@ -43,33 +53,48 @@ export function Stage() {
         </div>
         {!phone && <RatioField />}
       </div>
-      <div className={`${styles.mat} ${view === 'flat' ? styles.sticky : ''}`} data-backdrop={backdrop}>
-        {view === 'flat' && <FlagCanvas />}
+      <h2 className={ui.srOnly}>Your flag</h2>
+      {/* The other views bring their own mat. */}
+      <div id="flag" tabIndex={-1} className={view === 'flat' ? `${styles.mat} ${styles.sticky}` : styles.view} data-backdrop={backdrop}>
+        {view === 'flat' && <FlagCanvas vision={vision} />}
         {view === 'waving' && <WavingView doc={doc} />}
         {view === 'no-wind' && <NoWindView doc={doc} dry={dry} />}
         {view === 'measurements' && <MeasurementsView doc={doc} />}
       </div>
       {view === 'flat' && (
         <div className={`${styles.mat} ${styles.edges}`} data-backdrop={backdrop}>
-          <span>← Hoist (the pole side)</span>
-          <div role="group" aria-label="Background behind the flag" className={styles.backdrop}>
-            {BACKDROPS.map(([id, name, dot]) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={name}
-                title={`${name} background`}
-                aria-pressed={backdrop === id}
-                style={{ '--dot': dot } as CSSProperties}
-                onClick={() => setBackdrop(id)}
-              />
-            ))}
-          </div>
+          <span className={styles.hoist}>← Hoist (the pole side)</span>
           <span className={styles.fly}>Fly (the free end){'\u00a0'}→</span>
+          <div className={styles.looks}>
+            <div role="group" aria-label="Background behind the flag" className={styles.backdrop}>
+              {BACKDROPS.map(([id, name, dot]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={name}
+                  title={`${name} background`}
+                  aria-pressed={backdrop === id}
+                  style={{ '--dot': dot } as CSSProperties}
+                  onClick={() => setBackdrop(id)}
+                />
+              ))}
+            </div>
+            <select
+              className={ui.select}
+              aria-label="Color vision preview"
+              title="See the flag roughly as people with color blindness do. This does not change the flag."
+              value={vision}
+              onChange={(e) => setVision(e.target.value as Vision)}
+            >
+              {VISIONS.map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
       )}
-      <section aria-label="Verdict" aria-live="polite" className={styles.verdict}>
-        <VerdictStrip doc={doc} dry={dry} />
+      <section aria-label="Verdict" className={styles.verdict}>
+        <VerdictStrip doc={doc} dry={dry} onSeeWhy={seeWhy} />
       </section>
       {phone && <RatioField />}
     </>

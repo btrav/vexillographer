@@ -31,9 +31,8 @@ export function NoWindView({ doc, dry }: { doc: FlagDoc; dry: boolean }) {
       </div>
       <div className={shared.footer}>
         <p className={shared.serif}>
-          {dry
-            ? 'Most flags spend their lives like this. A good one is still recognizable.'
-            : 'A good flag is still recognizable with no wind, very small, or faded.'}
+          A good flag is still recognizable with no wind, very small, or faded.
+          {dry && ' Most flags spend their lives like this.'}
         </p>
       </div>
     </div>
