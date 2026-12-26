@@ -1,0 +1,65 @@
+# Flag maker: build spec (condensed from the PRD)
+
+Free, no-login, client-side web tool. Build a flag from fundamental layouts; the tool names the real
+flags it resembles, describes it in plain words and heraldic blazon, and shows it waving.
+American English everywhere (color, center, gray, recognize). Suitable for all ages.
+
+## Stack
+- npm workspaces monorepo. `packages/flag-core` (framework-free TypeScript, no DOM) and `apps/web` (Vite + React + TS).
+- Zod for the schema, Zustand for app state + undo, Vitest for tests, CSS variables + CSS Modules.
+- Static site, no backend. three.js only for the waving view, lazy-loaded.
+
+## Flag document (versioned JSON, schema v1)
+- `v`, `name`, `ratio` {h, w} (integers, typed value kept), `palette` (hex list), layers refer to palette indices.
+- `field`: plain | stripes (horizontal/vertical, count, optional weights) | quartered | per-saltire | diagonal | checky | gyronny ...
+- `overlays[]` (ordered): canton, cross, nordic cross, saltire, pall, hoist triangle, chevron, pile, bend, border,
+  hoist band (optionally serrated), lozenge, fess/pale band. Each may have `fimbriation` {color, width}.
+- `charges[]`: id from a curated library, position (fractions of the flag), size, rotation, count, arrangement (single,row,ring,arc), 1-2 colors.
+- Geometry in flag-height units / fractions so a ratio change keeps the design.
+- Migration harness from day one: `migrate(doc)` upgrades old versions; invalid docs rejected with a reason.
+- Pure `render(doc, opts) -> SVG string`, plus a structured form (list of shapes each tagged with its layer id) so the UI can make parts clickable and outline a selected part as ONE shape (a cross is one path).
+
+## 27 layouts (presets of the layer model). Proper term first, plain explanation beneath.
+Original 15: horizontal triband, vertical triband, bicolor (horizontal or vertical), plain field with charge, canton,
+Nordic cross, centered cross, saltire, hoist triangle, multi-stripe, quartered, diagonal division (per bend), bend, pall, border.
+Added 12: Spanish fess (level triband 1:2:1), Canadian pale (upright triband 1:2:1), hoist band (upright bar at the pole),
+per saltire (four triangles), diagonal triband (bend between two colors), chevron, pile (long triangle from the hoist to the fly),
+lozenge (diamond), serrated hoist band (zigzag edge), checky (checkerboard), gyronny (rays from the center), stripes with canton.
+Each preset: id, term, plain explanation, part names (term + explanation, e.g. "Hoist: the pole side"), default colors, two real example flags.
+
+## Palette and heraldry
+12 swatches: White/Argent(metal), Yellow/Or(metal), Orange/"Orange"(no classic name), Red/Gules, Green/Vert, Dark green/Vert,
+Light blue/Bleu celeste(modern), Blue/Azure, Navy/Azure, Black/Sable, Purple/Purpure, Maroon/Murrey(approximate). Free hex too; nearest tincture is inferred.
+Contrast check = rule of tincture (shape ON another, not stripes side by side) + luminance ratio. Shape same color as its field = "cannot be seen".
+Tips: observation, reason, famous exception, one-tap fix (add fimbriation). Never block, no score.
+Blazon generated from structure. Plain description first ("A white saltire (a diagonal cross) on a blue background."), blazon beneath.
+Matching outer bands blazon as "Gules, a pale Argent"/"a fess". Unsupported => label "Approximate blazon" and name the gap. Never invent terms.
+Every heraldic word has a one-sentence definition (see DEF in docs/mockup.dc.html).
+
+## Similar flags
+Reference set ~250 national/territorial flags encoded as flag documents (source, license, ratio, review date, `simplified` flag if drawn without emblem/edging).
+Two comparisons, in the browser: color-grid signature (OKLab, ~24x16 from the structured render) + structural (layout, color order, fimbriation, charges, ratio). Mirrored/inverted/swapped variants too.
+Word bands: Twin, Close cousin, Distant relative, Same layout, each with reasons. "Twin" only for complete designs (simplified refs capped at Close cousin). Never say "unique".
+Launch-blocking tests: Chad/Romania, Indonesia/Monaco, Ireland/Cote d'Ivoire surface as top matches.
+Verdict strip under the flag: fact line large ("Very close to Romania and Chad."), dry line beneath ("They have already discussed this." only for that pair).
+
+## Voice
+Dry by default (deadpan museum curator), Plain toggle remembered. Every dry line follows a plain fact; Plain = same copy minus the joke.
+Jokes about the design only, never a person, nation or culture.
+
+## UI ("Construction Sheet")
+See docs/mockup.dc.html for the intended screen, copy and behavior (it is a mock-up in a template format, not code to reuse verbatim).
+Tokens light: bg #F3F3F3, panel #FFFFFF, text #1A1A1A, muted #5E5E5E, divider #CFCFCF, control border #767676, accent #A3006B, canvas mat #BEBEBE.
+Dark: bg #161616, panel #222222, text #EDEDED, accent #F07CC4, mat #6E6E6E. Neutral gray chrome; the flag is the only saturated thing; magenta only for focus/selection/dimension lines.
+Fonts: IBM Plex Sans, IBM Plex Sans Condensed (section labels), IBM Plex Mono (values), Newsreader (header line, verdict, blazon, dry lines). Self-host via @fontsource.
+Layout: header (one-line pitch h1, flag name, Surprise me, Mashup, Voice, Share, Export); prompt strip; left 240px (1. Pick a layout, 2. Pick a part);
+center (views Flat / Waving / No wind / Measurements, flag on mat, hoist/fly labels, verdict strip); right 320px (3. Choose its color; In words; tabs Similar flags / Tips / About).
+Mobile: flag + verdict first, then layouts, parts, color. Targets >= 44px. Everything by keyboard, visible focus, nothing needs dragging. Colors always named in text.
+
+## Safety
+No image upload, no freehand drawing, no text on the flag, curated charges, charge cap. Flag name is the only free text (filtered).
+Blocklist check on the rendered flag against a private set of hate-symbol flags (tolerating recolor/mirror): a match withholds share card + dry lines, plain message.
+No accounts, no personal data, cookieless analytics.
+
+## Out of scope (later phases)
+Accounts, sign-in, submissions, gallery, voting, comments, tutorials, modes.

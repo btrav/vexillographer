@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flag maker editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+a{color:#A3006B}a:hover{color:#7A0050}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,path:focus-visible{outline:3px solid #1A1A1A;outline-offset:3px}
+.rl{order:-1}
+@media (max-width:860px){.rl{order:0}}
+@keyframes fw1{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}
+@keyframes fw2{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes fw3{0%,100%{transform:translateY(-4.5px)}50%{transform:translateY(4.5px)}}
+@keyframes fw4{0%,100%{transform:translateY(-6px)}50%{transform:translateY(6px)}}
+@keyframes fw5{0%,100%{transform:translateY(-7.5px)}50%{transform:translateY(7.5px)}}
+@keyframes fw6{0%,100%{transform:translateY(-9px)}50%{transform:translateY(9px)}}
+@keyframes fw7{0%,100%{transform:translateY(-10.5px)}50%{transform:translateY(10.5px)}}
+@keyframes fw8{0%,100%{transform:translateY(-12px)}50%{transform:translateY(12px)}}
+.wv{animation:fw1 2s ease-in-out infinite}
+.w2{animation-name:fw2}.w3{animation-name:fw3}.w4{animation-name:fw4}.w5{animation-name:fw5}.w6{animation-name:fw6}.w7{animation-name:fw7}.w8{animation-name:fw8}
+@media (prefers-reduced-motion: reduce){.wv{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-direction: column; background: #F3F3F3; color: #1A1A1A; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.4">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; background: #FFFFFF; border-bottom: 1px solid #CFCFCF">
+<h1 style="margin: 0; flex: 1 1 260px; font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 20px; line-height: 1.25">Make a flag. See which real flags it resembles.</h1>
+<label for="flag-name" style="font-size: 13px; color: #5E5E5E">Flag name</label>
+<input id="flag-name" value="{{name}}" onChange="{{setName}}" placeholder="A street, a pet or a sandwich will do" style="flex: 1 1 200px; min-width: 0; max-width: 300px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">
+<button onClick="{{surprise}}" style="height: 44px; padding: 0 14px; border: 1px solid #A3006B; border-radius: 4px; background: #FFFFFF; color: #A3006B; font-weight: 500">Surprise me</button>
+<button onClick="{{mashup}}" style="height: 44px; padding: 0 14px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">Mashup</button>
+<button onClick="{{toggleDry}}" style="height: 44px; padding: 0 14px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">Voice: {{voiceLabel}}</button>
+<button onClick="{{notWired}}" style="height: 44px; padding: 0 14px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">Share</button>
+<button onClick="{{notWired}}" style="height: 44px; padding: 0 16px; border: 1px solid #1A1A1A; border-radius: 4px; background: #1A1A1A; color: #FFFFFF; font-weight: 500">Export</button>
+</header>
+<div aria-live="polite" style="padding: 10px 16px; background: #F6D9EA; border-bottom: 1px solid #CFCFCF; font-size: 14px">{{strip}}</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #CFCFCF">
+<div role="group" aria-label="View" style="display: flex; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="4">
+<button onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" style="height: 44px; padding: 0 14px; border: 1px solid {{v.bc}}; border-radius: 4px; background: {{v.bg}}; color: {{v.fg}}; font-weight: 500">{{v.name}}</button>
+</sc-for>
+</div>
+<span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5E5E5E">Height : length 2 : 3</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 28px 24px; background: #BEBEBE">
+<sc-if value="{{isDrawn}}" hint-placeholder-val="{{true}}">
+<svg viewBox="{{vb}}" role="img" aria-label="{{flagAlt}}" style="display: block; width: 100%; max-width: 720px; margin: 0 auto">
+<sc-for list="{{shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}" fill-opacity="{{fillOpacity}}" stroke="{{shapeStroke}}" stroke-width="1" vector-effect="non-scaling-stroke" onClick="{{s.pick}}" style="cursor: pointer"></path></sc-for>
+<path d="M0 0H300V200H0Z" fill="none" stroke="#6E6E6E" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"></path>
+<path d="{{selD}}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"></path>
+<path d="{{selD}}" fill="none" stroke="#A3006B" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"></path>
+<path d="{{dimD}}" fill="none" stroke="#A3006B" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"></path>
+<sc-for list="{{dimT}}" as="t" hint-placeholder-count="0"><text x="{{t.x}}" y="{{t.y}}" text-anchor="{{t.a}}" font-size="9" font-family="IBM Plex Mono, monospace" fill="#7A0050">{{t.s}}</text></sc-for>
+</svg>
+</sc-if>
+<sc-if value="{{isFlat}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; justify-content: space-between; gap: 16px; width: 100%; max-width: 700px; margin: 0 auto; font-size: 13px">
+<span>&larr; Hoist (the pole side)</span><span style="text-align: right">Fly (the free end) &rarr;</span>
+</div>
+</sc-if>
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px">Measured in flag units, the way official flag specifications are drawn. {{sheetColors}}</p>
+</sc-if>
+<sc-if value="{{isWave}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: flex-start; width: 100%; max-width: 600px; margin: 0 auto">
+<div style="flex: none; width: 8px; align-self: stretch; min-height: 300px; background: #2B2B2B; border-radius: 4px"></div>
+<div style="flex: 1; min-width: 0; aspect-ratio: 3 / 2; display: flex; margin: 16px 0 60px">
+<sc-for list="{{strips}}" as="st" hint-placeholder-count="0">
+<div class="{{st.cls}}" style="flex: 1; min-width: 0; overflow: hidden; animation-duration: {{waveDur}}; animation-delay: {{st.delay}}; animation-play-state: {{playState}}">
+<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true" style="display: block; height: 100%; width: 2400%; margin-left: {{st.ml}}"><sc-for list="{{st.shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px">
+<button onClick="{{togglePause}}" style="height: 44px; padding: 0 14px; border: 1px solid #1A1A1A; border-radius: 4px; background: #FFFFFF">{{pauseLabel}}</button>
+<label for="wind" style="font-weight: 500">Wind</label>
+<input id="wind" type="range" min="1" max="10" value="{{wind}}" onChange="{{setWind}}" style="width: 200px; height: 44px; accent-color: #A3006B">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{wind}} of 10</span>
+</div>
+<p style="margin: 0; text-align: center; font-size: 13px">{{motionNote}}</p>
+</sc-if>
+<sc-if value="{{isNoWind}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 40px">
+<figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="display: flex; align-items: flex-start"><div style="width: 6px; height: 280px; background: #2B2B2B; border-radius: 3px"></div>
+<div style="position: relative; width: 84px; height: 236px; margin-top: 10px; overflow: hidden">
+<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true" style="display: block; width: 100%; height: 100%"><sc-for list="{{shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+<div style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0 7px, rgba(255,255,255,0.14) 7px 16px, rgba(0,0,0,0.1) 16px 26px)"></div>
+</div></div>
+<figcaption style="font-size: 13px; font-weight: 500">Hanging limp</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<svg viewBox="0 0 300 200" aria-hidden="true" style="display: block; height: 24px; width: 36px; outline: 1px solid #6E6E6E"><sc-for list="{{shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+<figcaption style="font-size: 13px; font-weight: 500">Tiny. Can you still recognize it?</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<svg viewBox="0 0 300 200" aria-hidden="true" style="display: block; width: 240px; max-width: 100%; outline: 1px solid #6E6E6E; filter: saturate(0.4) brightness(1.12) contrast(0.85)"><sc-for list="{{shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+<figcaption style="font-size: 13px; font-weight: 500">Sun-faded (illustration)</figcaption>
+</figure>
+</div>
+<p style="margin: 0; text-align: center; font-family: 'Newsreader', Georgia, serif; font-size: 17px">{{noWindCaption}}</p>
+</sc-if>
+</div>
+
+<section aria-live="polite" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 20px; background: #FFFFFF; border-top: 1px solid #CFCFCF; border-bottom: 1px solid #CFCFCF">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{verdictFlags}}" as="r" hint-placeholder-count="2">
+<svg viewBox="0 0 300 200" role="img" aria-label="{{r.alt}}" style="flex: none; height: 48px; width: 72px; outline: 1px solid #6E6E6E"><sc-for list="{{r.shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+</sc-for>
+</div>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<p style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1.25">{{verdictFact}}</p>
+<p style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: 17px">{{verdictJoke}}</p>
+</div>
+<button onClick="{{showRel}}" style="height: 44px; padding: 0 14px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">See why</button>
+</section>
+</main>
+
+<aside class="rl" style="flex: 1 1 240px; max-width: 100%; box-sizing: border-box; padding: 16px; background: #FFFFFF; border-right: 1px solid #CFCFCF; display: flex; flex-direction: column; gap: 20px">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E">1. Pick a layout</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px">
+<sc-for list="{{layouts}}" as="lo" hint-placeholder-count="6">
+<button onClick="{{lo.pick}}" aria-pressed="{{lo.pressed}}" style="display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: left; background: #FFFFFF; border: 2px solid {{lo.bc}}; border-radius: 4px">
+<svg viewBox="0 0 300 200" aria-hidden="true" style="display: block; width: 100%; border: 1px solid #CFCFCF; box-sizing: border-box"><sc-for list="{{lo.shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+<span style="font-size: 13px; font-weight: 500; line-height: 1.25">{{lo.name}}</span>
+<span style="font-size: 12px; color: #5E5E5E; line-height: 1.25">{{lo.term}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E">2. Pick a part</h2>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="3">
+<button onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px; text-align: left; background: {{l.bg}}; border: 1px solid {{l.bc}}; border-radius: 4px">
+<span style="flex: none; width: 20px; height: 20px; border: 1px solid #6E6E6E; background: {{l.hex}}"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500">{{l.name}}</span><span style="font-size: 12px; color: #5E5E5E">{{l.term}}</span></span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5E5E5E">Or click the flag itself.</p>
+</section>
+</aside>
+
+<aside style="flex: 1 1 320px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-left: 1px solid #CFCFCF; display: flex; flex-direction: column">
+<section style="padding: 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #CFCFCF">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E">3. Choose its color</h2>
+<p style="margin: 0; font-size: 15px"><span style="font-weight: 600">{{selName}}</span> is {{selColorLower}}</p>
+<div role="group" aria-label="Color" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; max-width: 320px">
+<sc-for list="{{swatches}}" as="sw" hint-placeholder-count="12">
+<button onClick="{{sw.pick}}" aria-label="{{sw.name}}" aria-pressed="{{sw.pressed}}" title="{{sw.name}}" style="aspect-ratio: 1 / 1; min-height: 44px; padding: 0; background: {{sw.hex}}; border: 1px solid #6E6E6E; border-radius: 4px; box-shadow: {{sw.ring}}"></button>
+</sc-for>
+</div>
+<sc-if value="{{canFim}}" hint-placeholder-val="{{false}}">
+<label for="fim" style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input id="fim" type="checkbox" checked="{{fim}}" onChange="{{toggleFim}}" style="width: 20px; height: 20px; accent-color: #A3006B">Fimbriation (a white outline)</label>
+</sc-if>
+<button onClick="{{toggleDetails}}" aria-expanded="{{detailsOpen}}" style="align-self: flex-start; min-height: 44px; padding: 0 12px; border: 1px solid #767676; border-radius: 4px; background: #FFFFFF">{{detailsLabel}}</button>
+<sc-if value="{{showDetails}}" hint-placeholder-val="{{false}}">
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 13px">
+<dt style="color: #5E5E5E">Hex</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">{{selHex}}</dd>
+<dt style="color: #5E5E5E">RGB</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">{{selRgb}}</dd>
+<dt style="color: #5E5E5E">Heraldic name</dt><dd style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: 15px">{{selTincture}}</dd>
+<dt style="color: #5E5E5E">Group</dt><dd style="margin: 0">{{selGroup}}</dd>
+</dl>
+</sc-if>
+</section>
+
+<section style="padding: 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #CFCFCF">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E">In words</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.35">{{plainLine}}</p>
+<p style="margin: 4px 0 0; font-size: 12px; color: #5E5E5E">{{blazonLabel}}. Tap a word to see what it means.</p>
+<p style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: 19px; line-height: 1.5">
+<sc-for list="{{blazon}}" as="b" hint-placeholder-count="4"><sc-if value="{{b.isTerm}}" hint-placeholder-val="{{false}}"><button onClick="{{b.pick}}" style="padding: 2px 2px; background: {{b.bg}}; border: 0; border-bottom: 1px dotted #1A1A1A">{{b.t}}</button></sc-if><sc-if value="{{b.isText}}" hint-placeholder-val="{{true}}"><span>{{b.t}}</span></sc-if></sc-for>
+</p>
+<sc-if value="{{hasDef}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0; padding: 10px 12px; background: #F3F3F3; border-left: 3px solid #A3006B; font-size: 14px"><span style="font-family: 'Newsreader', Georgia, serif; font-size: 16px; font-weight: 500">{{defTerm}}</span> &middot; {{defText}}</p>
+</sc-if>
+<p style="margin: 0; font-size: 12px; color: #5E5E5E">{{blazonGap}}</p>
+</section>
+
+<section style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div role="group" aria-label="More about this flag" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #CFCFCF">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+<button aria-pressed="{{tb.pressed}}" onClick="{{tb.pick}}" style="min-height: 44px; padding: 0 12px; background: none; border: 0; border-bottom: 3px solid {{tb.bc}}; font-weight: {{tb.fw}}">{{tb.name}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isRel}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{noRels}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 14px">This sample set has no real flags with this layout yet.</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{relatives}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<svg viewBox="0 0 300 200" role="img" aria-label="{{r.alt}}" style="flex: none; height: 48px; width: 72px; outline: 1px solid #6E6E6E"><sc-for list="{{r.shapes}}" as="s" hint-placeholder-count="3"><path d="{{s.d}}" fill="{{s.fill}}"></path></sc-for></svg>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-weight: 600">{{r.name}}</span><span style="padding: 1px 8px; border: 1px solid #1A1A1A; border-radius: 999px; font-size: 12px; font-weight: 500; background: {{r.pillBg}}; color: {{r.pillFg}}">{{r.band}}</span></div>
+<span style="font-size: 13px; color: #5E5E5E">{{r.reason}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5E5E5E">Compared with {{refCount}} sample flags, drawn with simplified shades and proportions. The real set will hold about 250 national and territorial flags. A match means the flags look alike, not that they share a history.</p>
+</sc-if>
+
+<sc-if value="{{isCoach}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{coaching}}" as="c" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid #CFCFCF; border-radius: 4px">
+<p style="margin: 0; font-size: 15px; line-height: 1.4">{{c.plain}}</p>
+<p style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: 16px; color: #1A1A1A">{{c.joke}}</p>
+<sc-if value="{{c.hasFix}}" hint-placeholder-val="{{false}}"><button onClick="{{c.fix}}" style="align-self: flex-start; min-height: 44px; padding: 0 12px; border: 1px solid #A3006B; border-radius: 4px; background: #FFFFFF; color: #A3006B; font-weight: 500">Add fimbriation (a white outline)</button></sc-if>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5E5E5E">Tips are suggestions, not rules. Plenty of well-loved flags ignore them.</p>
+</sc-if>
+
+<sc-if value="{{isLearn}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">{{learnName}}</span><span style="font-size: 12px; color: #5E5E5E">In plain words: {{learnTerm}}</span></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.45">{{learnBody}}</p>
+<p style="margin: 0; font-size: 12px; color: #5E5E5E">Sample text. It has not been fact-checked yet.</p>
+</div>
+</sc-if>
+</section>
+</aside>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+const P = [
+['White','#FFFFFF','Argent',1,'white'],['Yellow','#FCD116','Or',1,'yellow'],['Orange','#F77F00','Orange',0,'orange'],
+['Red','#CE1126','Gules',0,'red'],['Green','#007A3D','Vert',0,'green'],['Dark green','#14532D','Vert',0,'green'],
+['Light blue','#6CACE4','Bleu celeste',0,'blue'],['Blue','#0039A6','Azure',0,'blue'],['Navy','#0B1F4B','Azure',0,'blue'],
+['Black','#111111','Sable',0,'black'],['Purple','#6B2C91','Purpure',0,'purple'],['Maroon','#7B1E2B','Murrey',0,'red']
+].map((p) => ({ name: p[0], hex: p[1], tinct: p[2], metal: p[3], fam: p[4] }));
+const DEF = {
+'Azure': 'The heraldic name for blue, in any shade.', 'Or': 'The heraldic name for gold, usually shown as yellow.', 'Gules': 'The heraldic name for red.',
+'Argent': 'The heraldic name for silver, usually shown as white.', 'Vert': 'The heraldic name for green, in any shade.', 'Sable': 'The heraldic name for black.',
+'Purpure': 'The heraldic name for purple.', 'Murrey': 'A mulberry red. The nearest heraldic name for maroon, and only approximate.', 'Bleu celeste': 'Sky blue. A modern addition to heraldry.',
+'Orange': 'Orange has no classic heraldic name. The old word tenn\u00e9 means a browner, tawny shade.',
+'Tierced per pale': 'Divided into three upright bands.', 'Tierced per fess': 'Divided into three level bands.', 'pale': 'An upright band down the middle.', 'fess': 'A level band across the middle.',
+'saltire': 'A diagonal cross, shaped like an X.', 'canton': 'A rectangle in the upper corner nearest the pole.', 'mullet': 'A star with straight-sided points, five unless stated otherwise.',
+'pall': 'A Y shape, turned on its side on flags so that it opens toward the pole.', 'Tierced per pall': 'Divided into three parts by a Y shape.',
+'fimbriated': 'Edged with a thin border of another color.', 'Nordic cross': 'A cross whose upright is set toward the pole. Classic heraldry has no single word for it.'
+};
+const R = (x, y, w, h) => 'M' + x + ' ' + y + 'H' + (x + w) + 'V' + (y + h) + 'H' + x + 'Z';
+const star = (cx, cy, r) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.4 : r; d += (k ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+const cross = (x0, x1, y0, y1) => 'M' + x0 + ' 0H' + x1 + 'V' + y0 + 'H300V' + y1 + 'H' + x1 + 'V200H' + x0 + 'V' + y1 + 'H0V' + y0 + 'H' + x0 + 'Z';
+const salt = (a, b) => { const c1 = ((150 - a) * (200 - b) / (300 - a)).toFixed(1), c2 = (a + 100 * (300 - a) / (200 - b)).toFixed(1), c3 = (200 - c1).toFixed(1), c4 = (300 - c2).toFixed(1); return 'M0 0H' + a + 'L150 ' + c1 + 'L' + (300 - a) + ' 0H300V' + b + 'L' + c2 + ' 100L300 ' + (200 - b) + 'V200H' + (300 - a) + 'L150 ' + c3 + 'L' + a + ' 200H0V' + (200 - b) + 'L' + c4 + ' 100L0 ' + b + 'Z'; };
+const L = {
+vband3: { name: 'Vertical triband', term: 'Three upright stripes', layers: ['Hoist stripe', 'Middle stripe', 'Fly stripe'], terms: ['Hoist: the pole side', 'Center', 'Fly: the free end'], def: [7, 1, 3], dims: [100, [0, 100, 200, 300], [0, 200]], body: 'Three upright stripes. The French tricolor made this the model for many later republics.' },
+hband3: { name: 'Horizontal triband', term: 'Three level stripes', layers: ['Top stripe', 'Middle stripe', 'Bottom stripe'], terms: ['Upper third', 'Center', 'Lower third'], def: [3, 0, 7], dims: [100 / 3, [0, 300], [0, 200 / 3, 400 / 3, 200]], body: 'Three level stripes. The Dutch flag is among the oldest three-color flags still flown.' },
+nordic: { name: 'Nordic cross', term: 'Off-center cross', layers: ['Field', 'Nordic cross'], terms: ['The background', 'A cross set toward the pole'], def: [3, 0], dims: [2, [0, 90, 126, 300], [0, 82, 118, 200]], body: 'A cross whose upright sits nearer the pole. It is often said that this makes it look centerd when the flag flies. Denmark\u2019s flag is the model for the family.' },
+saltire: { name: 'Saltire', term: 'Diagonal cross', layers: ['Field', 'Saltire'], terms: ['The background', 'A diagonal cross'], def: [7, 0], dims: [100, [0, 300], [0, 200]], body: 'A diagonal cross running corner to corner. Scotland links its saltire to Saint Andrew.' },
+canton: { name: 'Canton', term: 'Corner box', layers: ['Field', 'Canton', 'Star'], terms: ['The background', 'The box in the top corner by the pole', 'A symbol on a flag is called a charge'], def: [4, 0, 3], dims: [20, [0, 120, 300], [0, 100, 200]], body: 'A box in the upper corner nearest the pole, the place of honor on a flag.' },
+pall: { name: 'Pall', term: 'Sideways Y', layers: ['Hoist triangle', 'Upper field', 'Lower field', 'Pall'], terms: ['The triangle at the pole', 'Top half of the background', 'Bottom half of the background', 'The Y shape'], def: [9, 3, 7, 4], dims: [2, [0, 150, 300], [0, 76, 124, 200]], body: 'A Y shape lying on its side. South Africa adopted the best-known example in 1994.' }
+};
+const shapesFor = (lay, c, fim) => {
+const f = (k) => P[c[k]].hex;
+if (lay === 'vband3') return [0, 1, 2].map((k) => ({ d: R(k * 100, 0, 100, 200), fill: f(k), layer: k }));
+if (lay === 'hband3') return [0, 1, 2].map((k) => ({ d: R(0, k * 200 / 3, 300, 200 / 3), fill: f(k), layer: k }));
+if (lay === 'nordic') return fim ? [{ d: R(0, 0, 300, 200), fill: f(0), layer: 0 }, { d: cross(83, 133, 75, 125), fill: '#FFFFFF', layer: -1 }, { d: cross(95.5, 120.5, 87.5, 112.5), fill: f(1), layer: 1 }] : [{ d: R(0, 0, 300, 200), fill: f(0), layer: 0 }, { d: cross(90, 126, 82, 118), fill: f(1), layer: 1 }];
+if (lay === 'saltire') return fim ? [{ d: R(0, 0, 300, 200), fill: f(0), layer: 0 }, { d: salt(48, 32), fill: '#FFFFFF', layer: -1 }, { d: salt(24, 16), fill: f(1), layer: 1 }] : [{ d: R(0, 0, 300, 200), fill: f(0), layer: 0 }, { d: salt(36, 24), fill: f(1), layer: 1 }];
+if (lay === 'canton') return [{ d: R(0, 0, 300, 200), fill: f(0), layer: 0 }, { d: R(0, 0, 120, 100), fill: f(1), layer: 1 }, { d: star(60, 52, 30), fill: f(2), layer: 2 }];
+return [{ d: R(0, 0, 300, 100), fill: f(1), layer: 1 }, { d: R(0, 100, 300, 100), fill: f(2), layer: 2 }, { d: 'M0 0H43L157 76H300V124H157L43 200H0Z', fill: f(3), layer: 3 }, { d: 'M0 28L108 100L0 172Z', fill: f(0), layer: 0 }];
+};
+const REFS = [
+['the Netherlands','hband3',[3,0,7]],['Luxembourg','hband3',[3,0,6]],['Russia','hband3',[0,7,3]],['Germany','hband3',[9,3,1]],['Hungary','hband3',[3,0,4]],['Bulgaria','hband3',[0,4,3]],['Austria','hband3',[3,0,3]],['Estonia','hband3',[7,9,0]],['Lithuania','hband3',[1,4,3]],['Yemen','hband3',[3,0,9]],['Sierra Leone','hband3',[4,0,6]],['Armenia','hband3',[3,7,2]],['Gabon','hband3',[4,1,7]],
+['France','vband3',[7,0,3]],['Italy','vband3',[4,0,3]],['Ireland','vband3',[4,0,2]],['C\u00f4te d\u2019Ivoire','vband3',[2,0,4]],['Belgium','vband3',[9,1,3]],['Romania','vband3',[7,1,3]],['Chad','vband3',[8,1,3]],['Mali','vband3',[4,1,3]],['Guinea','vband3',[3,1,4]],['Nigeria','vband3',[4,0,4]],['Peru','vband3',[3,0,3]],
+['Denmark','nordic',[3,0]],['Sweden','nordic',[7,1]],['Finland','nordic',[0,7]],['Norway','nordic',[3,8],1],['Iceland','nordic',[7,3],1],
+['Scotland','saltire',[7,0]],['Saint Patrick\u2019s saltire','saltire',[0,3]],
+['South Africa','pall',[9,3,7,4],0,1]
+].map((r) => ({ name: r[0], lay: r[1], cols: r[2], fim: !!r[3], simp: !!r[4] }));
+const fmt = (v) => String(Math.round(v * 10) / 10);
+const lum = (hex) => { const c = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+class Component extends DCLogic {
+state = { lay: 'vband3', cols: [7, 1, 3], sel: 0, view: 'flat', tab: 'rel', dry: true, fim: false, wind: 5, status: '', mash: 0, name: '', details: false, def: '', paused: false };
+compare(a, b) { let s = 0, n = 0, min = 1; for (let k = 0; k < a.length; k++) { const v = a[k] === b[k] ? 1 : (P[a[k]].fam === P[b[k]].fam ? 0.8 : 0); s += v; if (v > 0) n++; if (v < min) min = v; } return { s: s / a.length, n: n, min: min }; }
+fimOn() { const st = this.state; return st.fim && (st.lay === 'nordic' || st.lay === 'saltire') && st.cols[0] !== 0 && st.cols[1] !== 0; }
+relatives() {
+const st = this.state, out = [], fim = this.fimOn(), band3 = st.lay === 'vband3' || st.lay === 'hband3';
+REFS.filter((r) => r.lay === st.lay).forEach((r) => {
+const c = this.compare(st.cols, r.cols), rev = this.compare(st.cols, r.cols.slice().reverse());
+let band, reason, rank;
+if (c.min > 0 && r.simp) { band = 'Close cousin'; reason = 'Same layout and colors, but the real flag also has white and gold edging.'; rank = 3; }
+else if (c.min > 0 && r.fim !== fim) { band = 'Close cousin'; reason = 'Same layout and colors. Only the white outline differs.'; rank = 3; }
+else if (c.s === 1) { band = 'Twin'; reason = 'Same layout and colors. Only the proportions could differ.'; rank = 4; }
+else if (c.min > 0) { band = 'Twin'; reason = 'Same layout and color order. Only the shade differs.'; rank = 4; }
+else if (rev.min > 0 && band3) { band = 'Close cousin'; reason = 'Same colors in the opposite order.'; rank = 3; }
+else if (rev.min > 0 && r.cols.length === 2) { band = 'Close cousin'; reason = 'Same two colors, swapped.'; rank = 3; }
+else if (c.s >= 0.6) { band = 'Close cousin'; reason = 'Same layout, ' + c.n + ' of ' + r.cols.length + ' colors in the same places.'; rank = 3; }
+else if (c.s > 0) { band = 'Distant relative'; reason = 'Same layout, ' + c.n + ' of ' + r.cols.length + ' colors in the same places.'; rank = 2; }
+else { band = 'Same layout'; reason = 'Same layout, different colors.'; rank = 1; }
+out.push({ name: cap(r.name), ref: r.name, band: band, reason: reason, rank: rank, s: c.s, shapes: shapesFor(r.lay, r.cols, r.fim), alt: 'Flag of ' + r.name, pillBg: rank === 4 ? '#1A1A1A' : '#FFFFFF', pillFg: rank === 4 ? '#FFFFFF' : '#1A1A1A' });
+});
+out.sort((a, b) => (b.rank - a.rank) || (b.s - a.s));
+return out.slice(0, 4);
+}
+renderVals() {
+const st = this.state, lay = L[st.lay], cols = st.cols, dry = st.dry, fim = this.fimOn();
+const shapes = shapesFor(st.lay, cols, fim).map((s) => Object.assign({}, s, { pick: () => this.setState({ sel: s.layer < 0 ? 1 : s.layer }) }));
+const sheet = st.view === 'sheet';
+const selD = st.view === 'flat' ? shapes.filter((s) => s.layer === st.sel).map((s) => s.d).join('') : 'M0 0';
+const u = lay.dims[0], xs = lay.dims[1], ys = lay.dims[2];
+let dimD = 'M0 0'; const dimT = [];
+if (sheet) {
+dimD = 'M0 -16H300M-16 0V200';
+xs.forEach((x) => { dimD += 'M' + x + ' -22V-10'; });
+ys.forEach((y) => { dimD += 'M-22 ' + y + 'H-10'; });
+for (let k = 1; k < xs.length; k++) dimT.push({ x: (xs[k - 1] + xs[k]) / 2, y: -24, a: 'middle', s: fmt((xs[k] - xs[k - 1]) / u) });
+for (let k = 1; k < ys.length; k++) dimT.push({ x: -26, y: (ys[k - 1] + ys[k]) / 2 + 3, a: 'end', s: fmt((ys[k] - ys[k - 1]) / u) });
+}
+const rels = this.relatives();
+const twins = rels.filter((r) => r.rank === 4), cousins = rels.filter((r) => r.rank === 3);
+let fact, joke = '';
+if (twins.length > 1) { fact = 'Very close to ' + twins[0].ref + ' and ' + twins[1].ref + '.'; joke = twins.some((r) => r.ref === 'Romania') && twins.some((r) => r.ref === 'Chad') ? 'They have already discussed this.' : 'It is a popular arrangement.'; }
+else if (twins.length === 1) { fact = 'Very close to ' + twins[0].ref + '.'; joke = cap(twins[0].ref) + ' got there first.'; }
+else if (cousins.length) { fact = 'No exact match. Closest: ' + cousins[0].ref + '.'; joke = 'The family resemblance is noticeable.'; }
+else if (rels.length) { fact = 'No close match among our sample flags.'; joke = 'You may have invented something.'; }
+else { fact = 'No sample flags use this layout yet.'; joke = 'You are on your own for now.'; }
+const T = (k) => P[cols[k]].tinct, N = (k) => P[cols[k]].name.toLowerCase();
+const seg = [], tx = (t) => seg.push({ t: t, isText: true, isTerm: false });
+const tm = (t, k, key) => seg.push({ t: t, isTerm: true, isText: false, bg: (k >= 0 && st.sel === k) || st.def === key ? '#F6D9EA' : 'transparent', pick: () => this.setState({ sel: k >= 0 ? k : st.sel, def: key }) });
+const tc = (k) => tm(T(k), k, T(k));
+let label = 'How a herald would say it (blazon)', gap = 'Blazon names colors, not exact shades or proportions.', plain;
+const fimTail = () => { if (fim) { tx(' '); tm('fimbriated', -1, 'fimbriated'); tx(' Argent'); } };
+if (st.lay === 'vband3' || st.lay === 'hband3') {
+const v = st.lay === 'vband3', word = v ? 'upright' : 'level';
+if (cols[0] === cols[2] && cols[0] !== cols[1]) { tc(0); tx(', a '); tm(v ? 'pale' : 'fess', -1, v ? 'pale' : 'fess'); tx(' '); tc(1); plain = cap(an(N(1))) + ' ' + word + ' band across ' + an(N(0)) + ' flag.'; }
+else { tm(v ? 'Tierced per pale' : 'Tierced per fess', -1, v ? 'Tierced per pale' : 'Tierced per fess'); tx(' '); tc(0); tx(', '); tc(1); tx(' and '); tc(2); plain = 'Three ' + word + ' stripes: ' + N(0) + ', ' + N(1) + ' and ' + N(2) + '.'; }
+}
+else if (st.lay === 'nordic') { label = 'Roughly how a herald would say it (approximate blazon)'; gap = 'Classic heraldry has no single term for an off-center cross.'; tc(0); tx(', a '); tm('Nordic cross', -1, 'Nordic cross'); tx(' '); tc(1); fimTail(); plain = cap(an(N(1))) + ' Nordic cross (set toward the pole) on ' + an(N(0)) + ' background.'; }
+else if (st.lay === 'saltire') { tc(0); tx(', a '); tm('saltire', -1, 'saltire'); tx(' '); tc(1); fimTail(); plain = cap(an(N(1))) + ' saltire (a diagonal cross) on ' + an(N(0)) + ' background.'; }
+else if (st.lay === 'canton') { tc(0); tx(', on a '); tm('canton', -1, 'canton'); tx(' '); tc(1); tx(' a '); tm('mullet', -1, 'mullet'); tx(' '); tc(2); plain = cap(an(N(2))) + ' star in ' + an(N(1)) + ' canton (the corner box), on ' + an(N(0)) + ' background.'; }
+else { label = 'Roughly how a herald would say it (approximate blazon)'; gap = 'The order used here (pole side, top, bottom) is this tool\u2019s own convention.'; tm('Tierced per pall', -1, 'Tierced per pall'); tx(' from the hoist '); tc(0); tx(', '); tc(1); tx(' and '); tc(2); tx(', a '); tm('pall', -1, 'pall'); tx(' '); tc(3); plain = cap(an(N(3))) + ' pall (a sideways Y) between ' + N(1) + ' above and ' + N(2) + ' below, with ' + an(N(0)) + ' triangle at the pole.'; }
+if (cols.some((c, i) => cols.some((d, j) => j > i && c !== d && P[c].tinct === P[d].tinct))) gap += ' Two shades here share one heraldic name, because blazon ignores shade.';
+const coaching = [];
+const distinct = cols.filter((c, k) => cols.indexOf(c) === k).length;
+if (distinct > 3) coaching.push({ plain: 'This flag uses ' + distinct + ' colors. Most flags stop at three, because fewer are easier to remember. South Africa\u2019s uses six, and it works.', joke: dry ? 'Three of yours are doing most of the work.' : '', hasFix: false });
+const pairs = { nordic: [[1, 0, 'cross']], saltire: [[1, 0, 'saltire']], canton: [[2, 1, 'star']], pall: [[3, 1, 'pall'], [3, 2, 'pall'], [0, 3, 'triangle']] }[st.lay] || [];
+let vanished = false, clash = false;
+pairs.forEach((p) => {
+const a = P[cols[p[0]]], b = P[cols[p[1]]];
+if (cols[p[0]] === cols[p[1]]) { if (!vanished) coaching.push({ plain: 'The ' + p[2] + ' is the same color as what it sits on, so it cannot be seen.', joke: dry ? 'It has vanished into the background.' : '', hasFix: false }); vanished = true; return; }
+if (a.metal !== b.metal || fim || clash) return;
+clash = true;
+const fixable = !a.metal && (st.lay === 'nordic' || st.lay === 'saltire');
+coaching.push({ plain: a.name + ' on ' + b.name.toLowerCase() + ' can be hard to tell apart from far away. Heralds avoided putting one ' + (a.metal ? 'light' : 'dark') + ' color on top of another. ' + (a.metal ? 'The old arms of Jerusalem, gold on silver, broke the rule on purpose.' : 'Albania\u2019s black eagle on red breaks the rule and looks excellent.'), joke: dry ? 'Flags are rarely inspected up close.' : '', hasFix: fixable, fix: () => this.setState({ fim: true }) });
+});
+if (fim && P[cols[0]].metal) coaching.push({ plain: 'A white outline on ' + an(N(0)) + ' background is hard to see.', joke: dry ? 'It is there. You will have to take our word for it.' : '', hasFix: false });
+if (st.lay === 'vband3' || st.lay === 'hband3') {
+let done = false;
+[0, 1].forEach((k) => {
+if (done) return;
+if (cols[k] === cols[k + 1]) { done = true; coaching.push({ plain: 'Two neighbouring stripes are the same color, so they read as one wide stripe.', joke: dry ? 'This is now a two-stripe flag with ambitions.' : '', hasFix: false }); }
+else if (ratio(P[cols[k]].hex, P[cols[k + 1]].hex) < 1.6) { done = true; coaching.push({ plain: P[cols[k]].name + ' beside ' + P[cols[k + 1]].name.toLowerCase() + ' are close in brightness and may merge at a distance.', joke: dry ? 'From across a field, these are the same color.' : '', hasFix: false }); }
+});
+}
+if (!coaching.length) coaching.push({ plain: 'Nothing to report. The colors are few and easy to tell apart.', joke: '', hasFix: false });
+const sc = P[cols[st.sel]], hx = sc.hex, rgb = [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)).join(', ');
+const dur = 3.4 - st.wind * 0.26;
+const strips = []; for (let i = 0; i < 24; i++) strips.push({ cls: 'wv w' + (1 + Math.floor(i / 3)), delay: ((i - 24) * dur * 0.045).toFixed(2) + 's', ml: (-i * 100) + '%', shapes: shapes });
+const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mk = (id, name) => ({ name: name, pressed: st.view === id ? 'true' : 'false', bc: st.view === id ? '#1A1A1A' : '#767676', bg: st.view === id ? '#1A1A1A' : '#FFFFFF', fg: st.view === id ? '#FFFFFF' : '#1A1A1A', pick: () => this.setState({ view: id }) });
+const prompt = dry ? 'This flag is already taken. Twice. Click a stripe, change one color, and see who it resembles next.' : 'Click a part of the flag, choose a color, and see which real flags it resembles.';
+return {
+name: st.name, setName: (e) => this.setState({ name: e.target.value }),
+strip: st.status || prompt,
+voiceLabel: dry ? 'Dry' : 'Plain',
+toggleDry: () => this.setState({ dry: !dry, status: '' }),
+notWired: () => this.setState({ status: 'Nothing was shared or exported. This is a mock-up.' }),
+surprise: () => { const ids = Object.keys(L), id = ids[Math.floor(Math.random() * ids.length)], pool = P.map((_, i) => i).sort(() => Math.random() - 0.5); this.setState({ lay: id, cols: L[id].layers.map((_, k) => pool[k]), sel: 0, fim: false, def: '', status: dry ? 'A flag nobody asked for. Change anything you like.' : 'Here is a random flag. Change anything you like.' }); },
+mashup: () => { const r = REFS[st.mash % REFS.length], src = r.cols.filter((c, k) => r.cols.indexOf(c) === k), extra = [0, 9, 1, 3, 7].filter((c) => src.indexOf(c) < 0); this.setState({ cols: lay.layers.map((_, k) => k < src.length ? src[k] : extra[k - src.length]), mash: st.mash + 5, fim: false, status: 'Colors borrowed from ' + r.name + '.' + (dry ? ' They still have theirs.' : '') }); },
+layouts: Object.keys(L).map((id) => ({ name: L[id].name, term: L[id].term, shapes: shapesFor(id, L[id].def, false), pressed: st.lay === id ? 'true' : 'false', bc: st.lay === id ? '#A3006B' : '#CFCFCF', pick: () => { if (st.lay === id) return; this.setState({ lay: id, cols: L[id].def.map((d, k) => k < cols.length ? cols[k] : (cols.indexOf(d) < 0 ? d : [0, 9, 1, 3].filter((c) => cols.indexOf(c) < 0)[0])), sel: 0, fim: false, def: '', status: '' }); } })),
+layers: lay.layers.map((n, k) => ({ name: n, term: lay.terms[k], hex: P[cols[k]].hex, pressed: st.sel === k ? 'true' : 'false', bg: st.sel === k ? '#F6D9EA' : '#FFFFFF', bc: st.sel === k ? '#A3006B' : '#767676', pick: () => this.setState({ sel: k }) })),
+views: [mk('flat', 'Flat'), mk('wave', 'Waving'), mk('nowind', 'No wind'), mk('sheet', 'Measurements')],
+isDrawn: st.view === 'flat' || sheet, isFlat: st.view === 'flat', isSheet: sheet, isWave: st.view === 'wave', isNoWind: st.view === 'nowind',
+vb: sheet ? '-52 -42 364 254' : '-6 -6 312 212', shapes: shapes, fillOpacity: sheet ? '0.22' : '1', shapeStroke: sheet ? '#1A1A1A' : 'none',
+selD: selD, dimD: dimD, dimT: dimT, flagAlt: plain,
+sheetColors: lay.layers.map((n, k) => n + ' ' + P[cols[k]].hex).join(' \u00b7 '),
+strips: strips, wind: st.wind, waveDur: dur.toFixed(2) + 's', setWind: (e) => this.setState({ wind: Number(e.target.value) }),
+playState: st.paused ? 'paused' : 'running', pauseLabel: st.paused ? 'Play' : 'Pause', togglePause: () => this.setState({ paused: !st.paused }),
+motionNote: reduced ? 'Your device asks for reduced motion, so the flag stays still.' : 'A simple stand-in for the 3D cloth planned for the real tool.',
+noWindCaption: dry ? 'Most flags spend their lives like this. A good one is still recognizable.' : 'A good flag is still recognizable with no wind, very small, or faded.',
+verdictFact: fact, verdictJoke: dry ? joke : '', verdictFlags: rels.filter((r) => r.rank >= 3).slice(0, 2), showRel: () => this.setState({ tab: 'rel' }),
+selName: lay.layers[st.sel], selColorLower: sc.name.toLowerCase(), selHex: hx, selRgb: rgb, selTincture: sc.tinct, selGroup: sc.metal ? 'Light (heralds say \u201cmetal\u201d)' : 'Dark (heralds say \u201ccolor\u201d)',
+swatches: P.map((p, i) => ({ name: p.name, hex: p.hex, pressed: cols[st.sel] === i ? 'true' : 'false', ring: cols[st.sel] === i ? 'inset 0 0 0 3px #FFFFFF, inset 0 0 0 6px #A3006B' : 'none', pick: () => { const c = cols.slice(); c[st.sel] = i; this.setState({ cols: c, status: '' }); } })),
+canFim: (st.lay === 'nordic' || st.lay === 'saltire') && cols[0] !== 0 && cols[1] !== 0, fim: fim, toggleFim: () => this.setState({ fim: !st.fim }),
+showDetails: st.details, detailsOpen: st.details ? 'true' : 'false', detailsLabel: st.details ? 'Hide color codes' : 'Show color codes and heraldic name', toggleDetails: () => this.setState({ details: !st.details }),
+blazonLabel: label, blazon: seg, plainLine: plain, blazonGap: gap,
+hasDef: !!DEF[st.def], defTerm: st.def, defText: DEF[st.def] || '',
+tabs: [['rel', 'Similar flags'], ['coach', 'Tips'], ['learn', 'About']].map((t) => ({ name: t[1], pressed: st.tab === t[0] ? 'true' : 'false', bc: st.tab === t[0] ? '#A3006B' : 'transparent', fw: st.tab === t[0] ? 600 : 400, pick: () => this.setState({ tab: t[0] }) })),
+isRel: st.tab === 'rel', isCoach: st.tab === 'coach', isLearn: st.tab === 'learn',
+relatives: rels, noRels: !rels.length, refCount: REFS.length,
+coaching: coaching,
+learnName: lay.name, learnTerm: lay.term, learnBody: lay.body
+};
+}
+}
+</script>
+</body>
+</html>
