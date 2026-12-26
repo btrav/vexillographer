@@ -1,0 +1,200 @@
+# @flag-maker/flag-core
+
+The flag model: document schema, renderer, layouts, palette, charges and fixtures. Framework-free
+TypeScript with no DOM access. Everything public is exported from `src/index.ts`; the app imports it
+straight from source, with no build step:
+
+```ts
+import { createFromLayout, listParts, render, setLayerColor, shapes } from '@flag-maker/flag-core';
+
+const doc = createFromLayout('saltire');                 // a FlagDoc
+listParts(doc);                                          // [{ layerId: 'field.0', term: 'Field', ... }, { layerId: 'saltire', ... }]
+const next = setLayerColor(doc, 'saltire', '#FCD116');   // a new FlagDoc; doc is untouched
+render(next, { width: 480, title: 'My flag' });          // an SVG string
+shapes(next);                                            // [{ layerId, d, fill, role }, ...] to draw yourself
+```
+
+All functions are pure. Documents are plain JSON and are never modified in place, so they can go
+straight into undo history.
+
+## Flag document (`FlagDoc`, schema v1)
+
+```ts
+{
+  v: 1,
+  name: string,                 // up to 60 characters
+  ratio: { h, w },              // integers 1-1000, kept as typed (4:6 stays 4:6); w/h from 0.5 to 4
+  palette: string[],            // "#RRGGBB"; 1-24 entries
+  field: Field,
+  overlays: Overlay[],          // painted in order over the field; up to 12
+  charges: Charge[],            // painted in order over the overlays; up to 16 groups, 100 symbols in all
+}
+```
+
+Every color is an **index into `palette`**. Limits are in `LIMITS`. Unknown keys are rejected.
+
+### Units
+
+- **Positions and extents** (`x`, `y`, `w`, `h`, `depth`, `length`, `base`, and `width` of `hoist-band`,
+  `pale` and `fess`) are fractions of the flag's width or height, whichever they run along.
+- **Thicknesses** (`width` of `cross`, `nordic-cross`, `saltire`, `pall`, `chevron`, `bend`, `border`; every
+  `fimbriation.width`) and charge `size`, `spacing` and `radius` are in **flag heights**. Thickness is
+  measured at right angles to the band.
+- For an overlay with a `region`, "flag" means that canton.
+- Angles are degrees clockwise.
+
+### `field`
+
+| `type` | Other properties | `colors`, in order |
+| --- | --- | --- |
+| `plain` | | the field |
+| `stripes` | `orientation` (`horizontal` = level, `vertical` = upright), `count` 2-24, `weights?` (one per stripe) | from the top or hoist; **repeats if shorter than `count`** (`[0, 1]` with 13 stripes) |
+| `quartered` | | upper hoist, upper fly, lower hoist, lower fly |
+| `per-saltire` | | top, hoist, bottom, fly |
+| `diagonal` | `direction`: `bend` (falls from the upper hoist) or `bend-sinister` (rises from the lower hoist) | upper part, lower part |
+| `checky` | `columns`, `rows` | upper hoist corner first |
+| `gyronny` | `rays` (even, 4-32) | clockwise, starting just right of the top center |
+
+### `overlays[]`
+
+All have `id`, `type`, `color`, optional `fimbriation: { color, width }`, and (except `canton`) optional
+`region`: the id of an **earlier canton** to draw inside, as in Greece or the United Kingdom's ensigns.
+
+| `type` | Properties |
+| --- | --- |
+| `canton` | `w`, `h` |
+| `cross` | `width` |
+| `nordic-cross` | `x` (center of the upright), `width` |
+| `saltire` | `width` |
+| `pall` | `x` (where the arms meet), `width` |
+| `hoist-triangle` | `depth`, `base` (1 = the full hoist) |
+| `chevron` | `from` (`hoist`, `fly`, `top`, `bottom`: the side the arms start on), `depth` (to the outer point), `width` |
+| `pile` | `from`, `length`, `base` |
+| `bend` | `direction`, `width` |
+| `border` | `width` |
+| `hoist-band` | `width` (to the tips), `serration?: { teeth, depth }` (`depth` is a fraction of the flag's width) |
+| `lozenge` | `w`, `h` (full diagonals) |
+| `fess` | `y` (center line), `width` |
+| `pale` | `x` (center line), `width` |
+
+### `charges[]`
+
+`{ id, charge, x, y, size, rotation, arrangement, colors }`. `charge` is an id from `CHARGES`; `x`, `y` is
+the center of the group; `size` 0.6 makes a disc 60% of the flag's height across. `colors` has one entry
+(paints the whole charge) or, for a charge with two slots, two. `arrangement` is one of:
+
+- `{ type: 'single' }`
+- `{ type: 'row', count, spacing, angle }`: 0 runs level, 90 runs downward
+- `{ type: 'ring', count, radius, start, orient }`: `start` is measured from the top
+- `{ type: 'arc', count, radius, from, to, orient }`: both ends included
+
+`orient` is `upright` or `outward`. A crescent at rotation 0 has its horns toward the fly (the flag habit);
+rotation -90 turns them up (a heraldic "crescent").
+
+## Layer ids
+
+One layer id = one selectable part = one color = one `Shape`. `shapes(doc)` and `listParts(doc)` give the
+same ids in the same (paint) order.
+
+| Id | Part |
+| --- | --- |
+| `field.0`, `field.1`, ... | position in `field.colors` (with repeating stripes, one id covers all stripes of that color) |
+| `<overlay id>` | the overlay |
+| `<overlay id>.fimbriation` | its edging |
+| `<charge id>` | the charge group, or its first color slot |
+| `<charge id>.1` | its second color slot, only when it has two colors |
+
+Overlay and charge ids are chosen by whoever adds them: lower-case letters, digits and hyphens, unique in
+the document, not `field`. Use `uniqueLayerId(doc, 'star')`.
+
+## Shapes and coordinates
+
+`shapes(doc): Shape[]` with `Shape = { layerId, d, fill, role }`; `role` is `field`, `overlay`,
+`fimbriation` or `charge`. Paint them in order.
+
+- The flag is always `FLAG_HEIGHT` (200) units tall; `flagBox(doc)` gives `{ x: 0, y: 0, w, h }`. A 2:3 flag
+  is 300 by 200. y points down and the hoist is at x = 0.
+- `d` uses only absolute `M`, `L`, `C`, `Z`, and the default (nonzero) fill rule.
+- A cross, a saltire and a pall are each one closed outline, so stroking `d` outlines the part. Parts made
+  of separate pieces (repeating stripes, checks, gyrons, a ring of stars) are one `d` with several subpaths.
+- A part can be partly covered by a later one: a hoist triangle reaches under a pall, and a fimbriation
+  is the whole enlarged outline, painted beneath its overlay.
+- Fields and overlays stay inside the flag. **Charges can stick out**, so clip to `flagBox` if your
+  viewBox is larger than the flag.
+- Neighboring field shapes can show a hairline seam. `render` closes it by stroking `field` shapes in their
+  own fill with `SEAM_STROKE`; do the same if you draw shapes yourself.
+
+`overlayBox(doc, overlay)` is the box an overlay's fractions refer to. `chargePlacements(charge, box)` gives
+the center and rotation of each copy.
+
+`render(doc, { width?, title? }): string` returns a standalone SVG. Each path has `data-layer`. The title
+defaults to `doc.name`; with neither, the image is `aria-hidden`. Text is escaped.
+
+## Loading documents
+
+`migrate(input: unknown)` returns `{ ok: true, doc }` or `{ ok: false, reason }`, with a readable `reason`.
+Use it for anything from outside (share links, saved files). It upgrades old versions, then validates.
+
+To change the schema: bump `CURRENT_VERSION`, add `MIGRATIONS[oldVersion]` in `src/migrate.ts` (a pure
+function to the next version), and test it. Version 0 is a toy that was never released.
+`upgrade(input, migrations, target)` runs any chain without validating.
+
+## Editing
+
+| Function | Effect |
+| --- | --- |
+| `setLayerColor(doc, layerId, hex)` | Recolors one part only, even if others share its color. Returns the **same object** when nothing changes. |
+| `setFimbriation(doc, overlayId, { hex, width? } \| null)` | Adds, changes or removes edging. Without `width`, keeps the current one or uses `DEFAULT_FIMBRIATION_WIDTH`. |
+| `normalizePalette(doc)` | Merges duplicate colors and drops unused ones. The two above already do this. |
+| `uniqueLayerId(doc, base)` | A free id. |
+
+These do not validate `hex` or `width`; run `migrate` on the result if they come from free input. For
+anything else, copy the document and change the property.
+
+## Parts
+
+`listParts(doc): Part[]` with `Part = { layerId, kind, term, explanation, hex }`. It works for any
+document and is the only source of part names. Terms are distinct within a flag ("Saltire", "Saltire 2").
+`OVERLAY_INFO` has the term and explanation for each overlay type.
+
+## Layouts
+
+`LAYOUTS` (27, in display order), `getLayout(id)`, `createFromLayout(id, colors?, options?)`.
+
+`Layout = { id, term, explanation, parts, variants, examples, create(colors?, options?) }`
+
+- `colors`: hex values for `parts`, in order. Missing or malformed ones keep the default.
+- `options`: `{ variant?, ratio?, name? }`. `variant` is an id from `layout.variants`; the first is the
+  default. Every variant has the same parts.
+- `examples`: two real flags, names only.
+
+Ids: `horizontal-triband`, `vertical-triband`, `bicolor`, `plain-charge`, `canton`, `nordic-cross`,
+`centered-cross`, `saltire`, `hoist-triangle`, `multi-stripe`, `quartered`, `diagonal`, `bend`, `pall`,
+`border`, `spanish-fess`, `canadian-pale`, `hoist-band`, `per-saltire`, `diagonal-triband`, `chevron`,
+`pile`, `lozenge`, `serrated-hoist-band`, `checky`, `gyronny`, `stripes-canton`.
+
+`detectLayout(doc)` names the layout of any document from its structure, or returns `null` when it
+combines overlays in a way no single layout covers. A document does not store its layout.
+
+**To add a layout:** add its id to `LayoutId` and an entry to `PRESETS` in `src/layouts.ts`. Color
+references in `build()` are positions in the part list. Teach `detectLayout` about it; the tests check
+that the two agree. They also expect exactly 27 layouts.
+
+## Palette
+
+`PALETTE` (12 `Swatch`es: `{ id, name, hex, tincture, metal, family, note? }`), `getSwatch(id)`,
+`nearestSwatch(hex)` (infers a tincture for any color, by OKLab distance), `hexToOklab(hex)`.
+
+## Charges, fixtures and the license ledger
+
+`CHARGES` and `getCharge(id)`: `star-5`, `star-6`, `star-7`, `disc`, `ring`, `crescent`, `sun` (two slots:
+rays, disc), `cross`, `triangle`, `diamond`, `square`.
+
+**To add a charge:** add a `ChargeDef` to `DEFS` in `src/charges.ts`, with one path per color slot (at most
+two). Draw it on a grid from -0.5 to 0.5 centered on 0,0, y down, using only absolute `M`, `L`, `C`, `Z`
+and the nonzero fill rule (run holes the other way around). Then add it to `src/ledger.ts`.
+
+`FIXTURES` and `getFixture(id)`: real flags as documents, `{ id, name, doc, colors, simplified, note? }`.
+All colors are marked `approximate`, and no fixture has been checked against an official source yet.
+
+`LEDGER` records author, source and license of every charge and fixture. A test fails if one is missing.
