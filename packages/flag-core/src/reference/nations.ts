@@ -33,8 +33,8 @@ export const NATIONS: readonly ReferenceFlag[] = [
     versionNote: 'The tricolor of 2013, still flown at the United Nations. The authorities in Kabul fly a white flag with script.',
     excludeFromMashup: true,
   }),
-  flag('albania', 'Albania', [5, 7], plain('#E41E20'), [disc(0.5, 0.5, 0.6, K)], {
-    note: 'A plain disc stands in for the black double-headed eagle.',
+  flag('albania', 'Albania', [5, 7], plain('#E41E20'), [charge('eagle', 0.5, 0.5, 0.8, K)], {
+    note: 'A one-headed eagle stands in for the double-headed one.',
   }),
   flag('algeria', 'Algeria', [2, 3], upright(['#006233', W]), [crescent(0.5, 0.5, 0.5, '#D21034'), star(0.55, 0.5, 0.25, '#D21034', { rotation: -90 })]),
   flag('andorra', 'Andorra', [7, 10], upright(['#10069F', '#FEDD00', '#D50032'], [8, 9, 8]), [], { note: ARMS }),
@@ -59,8 +59,8 @@ export const NATIONS: readonly ReferenceFlag[] = [
     star(0.8, 21 / 40, 1 / 12, W),
   ], { note: UNION }),
   flag('azerbaijan', 'Azerbaijan', [1, 2], level(['#00B5E2', '#EF3340', '#509E2F']), [
-    crescent(0.485, 0.5, 0.3, W), charge('square', 0.54, 0.5, 0.135, W, { id: 'star' }), charge('square', 0.54, 0.5, 0.135, W, { rotation: 45, id: 'part-star' }),
-  ], { note: 'The eight-pointed star is drawn with blunter points.' }),
+    crescent(0.485, 0.5, 0.3, W), charge('star-8', 0.54, 0.5, 1 / 6, W),
+  ]),
   flag('bahamas', 'the Bahamas', [1, 2], level(['#00778B', '#FFC72C', '#00778B']), [triangle(0.433, K)]),
   flag('barbados', 'Barbados', [2, 3], upright(['#00267F', '#FFC726', '#00267F']), [], { note: 'The black trident head is left out.' }),
   flag('belarus', 'Belarus', [1, 2], level(['#CE1720', '#007C30'], [2, 1]), [hoistBand(1 / 9, W)], {
@@ -97,7 +97,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   ]),
   flag('cambodia', 'Cambodia', [2, 3], level(['#032EA1', '#E00025', '#032EA1'], [1, 2, 1]), [], { note: 'The white outline of Angkor Wat is left out.' }),
   flag('cameroon', 'Cameroon', [2, 3], upright(['#007A5E', '#CE1126', '#FCD116']), [star(0.5, 0.5, 0.29, '#FCD116')]),
-  flag('canada', 'Canada', [1, 2], upright(['#D80621', W, '#D80621'], [1, 2, 1]), [], { note: 'The red maple leaf is left out.' }),
+  flag('canada', 'Canada', [1, 2], upright(['#D80621', W, '#D80621'], [1, 2, 1]), [charge('maple-leaf', 0.5, 0.5, 0.84, '#D80621')]),
   flag('central-african-republic', 'the Central African Republic', [2, 3], level(['#003082', W, '#289728', '#FFCE00']), [
     pale(0.5, 1 / 6, '#D21034'), star(0.14, 0.125, 0.2, '#FFCE00'),
   ]),
@@ -129,7 +129,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   ], { note: 'The sisserou parrot is left out of the red disc.' }),
   flag('dominican-republic', 'the Dominican Republic', [2, 3], quartered('#002D62', '#CE1126', '#CE1126', '#002D62'), [cross(0.2, W)], { note: ARMS }),
   flag('ecuador', 'Ecuador', [2, 3], level(['#FFDD00', '#034EA2', '#ED1C24'], [2, 1, 1]), [], { note: ARMS }),
-  flag('egypt', 'Egypt', [2, 3], level(['#CE1126', W, K]), [], { note: 'The golden Eagle of Saladin is left out.' }),
+  flag('egypt', 'Egypt', [2, 3], level(['#CE1126', W, K]), [charge('eagle', 0.5, 0.5, 0.3, '#C09300')], { note: 'A plain spread eagle stands in for the Eagle of Saladin.' }),
   flag('el-salvador', 'El Salvador', [189, 335], level(['#0F47AF', W, '#0F47AF']), [], { note: ARMS }),
   flag('equatorial-guinea', 'Equatorial Guinea', [2, 3], level(['#3E9A00', W, '#E32118']), [triangle(0.25, '#0073CE')], { note: ARMS }),
   flag('eritrea', 'Eritrea', [1, 2], level(['#43B02A', '#418FDE']), [triangle(1, '#E4002B')], { note: 'The golden olive wreath is left out.' }),
@@ -164,8 +164,8 @@ export const NATIONS: readonly ReferenceFlag[] = [
     star(0.5, 0.5, 0.11, '#00BCE4'), star(0.5, 0.42, 0.11, '#00BCE4', row(2, 0.52)), star(0.5, 0.58, 0.11, '#00BCE4', row(2, 0.52)),
   ]),
   flag('hungary', 'Hungary', [1, 2], level(['#CE2939', W, '#477050'])),
-  flag('india', 'India', [2, 3], level(['#FF9933', W, '#138808']), [charge('ring', 0.5, 0.5, 0.3, '#000080')], {
-    note: 'The blue wheel is drawn as a plain ring, without its 24 spokes.',
+  flag('india', 'India', [2, 3], level(['#FF9933', W, '#138808']), [charge('wheel', 0.5, 0.5, 0.3, '#000080')], {
+    note: 'The blue wheel has eight spokes here instead of 24.',
   }),
   flag('iran', 'Iran', [4, 7], level(['#239F40', W, '#DA0000']), [], {
     note: 'The red emblem and the script along the stripe edges are left out.', excludeFromMashup: true,
@@ -180,8 +180,8 @@ export const NATIONS: readonly ReferenceFlag[] = [
   }),
   flag('kenya', 'Kenya', [2, 3], level([K, W, '#BB0000', W, '#006600'], [6, 1, 6, 1, 6]), [], { note: 'The shield and spears are left out.' }),
   flag('kiribati', 'Kiribati', [1, 2], level(['#CE1126', W, '#003F87', W, '#003F87', W, '#003F87'], [6, 1, 1, 1, 1, 1, 1]), [
-    charge('sun', 0.5, 0.4, 0.42, '#FCD116'),
-  ], { note: 'The frigatebird is left out, the waves are drawn as straight stripes and the sun is shown whole.' }),
+    charge('rising-sun', 0.5, 0.39, 0.46, '#FCD116'), charge('bird', 0.5, 0.14, 0.2, '#FCD116'),
+  ], { note: 'The waves are drawn as straight stripes, and the frigatebird and the sun are simplified.' }),
   flag('north-korea', 'North Korea', [1, 2], level(['#024FA2', W, '#ED1C27', W, '#024FA2'], [6, 1, 22, 1, 6]), [
     disc(1 / 3, 0.5, 0.44, W), star(1 / 3, 0.5, 0.42, '#ED1C27'),
   ]),
@@ -200,15 +200,15 @@ export const NATIONS: readonly ReferenceFlag[] = [
   }),
   flag('laos', 'Laos', [2, 3], level(['#CE1126', '#002868', '#CE1126'], [1, 2, 1]), [disc(0.5, 0.5, 0.4, W)]),
   flag('latvia', 'Latvia', [1, 2], level(['#9E3039', W, '#9E3039'], [2, 1, 2])),
-  flag('lebanon', 'Lebanon', [2, 3], level(['#ED1C24', W, '#ED1C24'], [1, 2, 1]), [], { note: 'The green cedar is left out.' }),
+  flag('lebanon', 'Lebanon', [2, 3], level(['#ED1C24', W, '#ED1C24'], [1, 2, 1]), [charge('conifer', 0.5, 0.5, 0.46, '#00A651')], { note: 'A plain fir tree stands in for the cedar.' }),
   flag('lesotho', 'Lesotho', [2, 3], level(['#00209F', W, '#009543'], [3, 4, 3]), [], { note: 'The black Basotho hat is left out.' }),
   flag('liberia', 'Liberia', [10, 19], repeating(11, ['#BF0A30', W]), [canton(50 / 209, 5 / 11, '#002868'), star(25 / 209, 5 / 22, 0.34, W)]),
   flag('libya', 'Libya', [1, 2], level(['#E70013', K, '#239E46'], [1, 2, 1]), [crescent(0.485, 0.5, 0.25, W), star(0.56, 0.5, 0.13, W, { rotation: -90 })]),
-  flag('liechtenstein', 'Liechtenstein', [3, 5], level(['#002B7F', '#CE1126']), [], { note: 'The golden crown in the upper hoist corner is left out.' }),
+  flag('liechtenstein', 'Liechtenstein', [3, 5], level(['#002B7F', '#CE1126']), [charge('crown', 0.21, 0.25, 0.27, '#FFD83D')], { note: 'The golden crown is drawn plainer than it is.' }),
   flag('lithuania', 'Lithuania', [3, 5], level(['#FDB913', '#006A44', '#C1272D'])),
   flag('luxembourg', 'Luxembourg', [3, 5], level(['#EF3340', W, '#00A3E0'])),
   flag('madagascar', 'Madagascar', [2, 3], level(['#FC3D32', '#007E3A']), [hoistBand(1 / 3, W)]),
-  flag('malawi', 'Malawi', [2, 3], level([K, '#CE1126', '#339E35']), [charge('sun', 0.5, 1 / 3, 0.46, '#CE1126')]),
+  flag('malawi', 'Malawi', [2, 3], level([K, '#CE1126', '#339E35']), [charge('rising-sun', 0.5, 0.21, 0.5, '#CE1126')], { note: 'The sun has fewer rays here.' }),
   flag('malaysia', 'Malaysia', [1, 2], repeating(14, ['#CC0001', W]), [
     canton(0.5, 8 / 14, '#010066'), crescent(0.2, 2 / 7, 0.42, '#FFCC00'), doubleStar('star-7', 0.31, 2 / 7, 0.32, '#FFCC00'),
   ]),
@@ -229,7 +229,9 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('micronesia', 'Micronesia', [10, 19], plain('#75B2DD'), [star(0.5, 0.5, 0.2, W, ring(4, 0.3, 0, 'outward'))]),
   flag('moldova', 'Moldova', [1, 2], upright(['#003DA5', '#FFD100', '#C8102E']), [], { note: ARMS }),
   flag('mongolia', 'Mongolia', [1, 2], upright(['#DA2032', '#0066B3', '#DA2032']), [], { note: 'The golden Soyombo symbol is left out.' }),
-  flag('montenegro', 'Montenegro', [1, 2], plain('#C40308'), [border(0.05, '#D3AE3B')], { note: 'The golden double-headed eagle is left out.' }),
+  flag('montenegro', 'Montenegro', [1, 2], plain('#C40308'), [border(0.05, '#D3AE3B'), charge('eagle', 0.5, 0.5, 0.66, '#D3AE3B')], {
+    note: 'A one-headed eagle stands in for the double-headed one, and its shield is left out.',
+  }),
   flag('morocco', 'Morocco', [2, 3], plain('#C1272D'), [star(0.5, 0.5, 0.45, '#006233'), star(0.5, 0.5, 0.26, '#C1272D', { id: 'part-star-center' })], {
     note: 'The green star is drawn in outline only, without its interlaced lines.',
   }),
@@ -240,7 +242,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('namibia', 'Namibia', [2, 3], diagonal('bend-sinister', '#003580', '#009543'), [
     bend('bend-sinister', 0.25, '#D21034', [W, 0.04]), charge('sun', 0.2, 0.28, 0.36, '#FFCE00'),
   ]),
-  flag('nauru', 'Nauru', [1, 2], level(['#002B7F', '#FFC61E', '#002B7F'], [11, 1, 12]), [doubleStar('star-6', 0.25, 0.74, 0.32, W)]),
+  flag('nauru', 'Nauru', [1, 2], level(['#002B7F', '#FFC61E', '#002B7F'], [11, 1, 12]), [charge('star-12', 0.25, 0.74, 0.32, W)]),
   flag('new-zealand', 'New Zealand', [1, 2], plain('#012169'), [
     unionCanton(),
     ...([[0.75, 0.2, 0.12], [0.665, 0.42, 0.11], [0.835, 0.39, 0.1], [0.75, 0.8, 0.14]] as const).flatMap(([x, y, s]) => [
@@ -262,7 +264,8 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('palestine', 'Palestine', [1, 2], level([K, W, '#149954']), [triangle(1 / 3, '#E4312B')]),
   flag('papua-new-guinea', 'Papua New Guinea', [3, 4], diagonal('bend', '#CE1126', K), [
     star(0.25, 0.5, 0.12, W), star(0.25, 0.89, 0.12, W), star(0.12, 0.66, 0.12, W), star(0.37, 0.63, 0.12, W), star(0.31, 0.74, 0.07, W),
-  ], { note: 'The golden bird of paradise is left out.' }),
+    charge('bird', 0.68, 0.32, 0.42, '#FCD116'),
+  ], { note: 'A plain bird stands in for the bird of paradise.' }),
   flag('paraguay', 'Paraguay', [11, 20], level(['#D52B1E', W, '#0038A8']), [], { note: 'The emblem, which differs on each side, is left out.' }),
   flag('peru', 'Peru', [2, 3], upright(['#D91023', W, '#D91023']), [], { versionNote: 'The civil flag. The state flag adds the coat of arms.' }),
   flag('philippines', 'the Philippines', [1, 2], level(['#0038A8', '#CE1126']), [
@@ -319,8 +322,10 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('syria', 'Syria', [2, 3], level(['#007A3D', W, K]), [star(0.5, 0.5, 0.24, '#CE1126', row(3, 0.36))], {
     versionNote: 'The flag in use since 2025.',
   }),
-  flag('tajikistan', 'Tajikistan', [1, 2], level(['#CC0000', W, '#006600'], [2, 3, 2]), [star(0.5, 0.52, 0.06, '#F8C300', arc(7, 0.14, -75, 75))], {
-    note: 'The golden crown under the seven stars is left out.',
+  flag('tajikistan', 'Tajikistan', [1, 2], level(['#CC0000', W, '#006600'], [2, 3, 2]), [
+    star(0.5, 0.52, 0.06, '#F8C300', arc(7, 0.14, -75, 75)), charge('crown', 0.5, 0.53, 0.15, '#F8C300'),
+  ], {
+    note: 'The golden crown is drawn plainer than it is.',
   }),
   flag('timor-leste', 'Timor-Leste', [1, 2], plain('#DC241F'), [
     { ...triangle(0.5, '#FFC726'), id: 'yellow-triangle' }, { ...triangle(1 / 3, K), id: 'black-triangle' }, star(0.115, 0.5, 0.32, W, { rotation: -22 }),
@@ -350,15 +355,17 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('vanuatu', 'Vanuatu', [11, 18], level(['#D21034', '#009543']), [
     triangle(0.4, K), pall(0.42, 0.075, '#FDCE12', [K, 0.05]),
   ], { note: 'The golden boar tusk and leaves are left out.' }),
-  flag('vatican-city', 'Vatican City', [1, 1], upright(['#FFE000', W]), [], { note: 'The crossed keys and the tiara are left out.' }),
+  flag('vatican-city', 'Vatican City', [1, 1], upright(['#FFE000', W]), [
+    charge('key', 0.75, 0.52, 0.36, '#A6A6A6', { rotation: 135 }), charge('key', 0.75, 0.52, 0.36, '#E0B000', { rotation: -135 }),
+  ], { note: 'The tiara is left out, and the crossed keys are simplified.' }),
   flag('venezuela', 'Venezuela', [2, 3], level(['#FFCC00', '#00247D', '#CF142B']), [star(0.5, 0.69, 0.1, W, arc(8, 0.27, -70, 70, 'outward'))], {
     versionNote: 'The civil flag. The state flag adds the coat of arms.',
   }),
   flag('yemen', 'Yemen', [2, 3], level(['#CE1126', W, K])),
   flag('zambia', 'Zambia', [2, 3], plain('#198A00'), [
     { ...pale(0.713, 0.115, '#DE2010'), id: 'red-stripe' }, { ...pale(0.828, 0.115, K), id: 'black-stripe' }, { ...pale(0.943, 0.115, '#EF7D00'), id: 'orange-stripe' },
-    fess(0.17, 0.34, '#198A00'),
-  ], { note: 'The orange fish eagle above the stripes is left out.' }),
+    fess(0.17, 0.34, '#198A00'), charge('eagle', 0.828, 0.19, 0.25, '#EF7D00'),
+  ], { note: 'The orange fish eagle is drawn as a plain spread eagle.' }),
   flag('zimbabwe', 'Zimbabwe', [1, 2], level(['#006400', '#FFD200', '#D40000', K, '#D40000', '#FFD200', '#006400']), [
     triangle(0.42, W, [K, 0.02]), star(0.13, 0.5, 0.36, '#D40000'),
   ], { note: 'The golden Zimbabwe Bird on the star is left out.' }),

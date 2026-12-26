@@ -17,8 +17,8 @@ describe('reference set', () => {
     if (f.simplified) expect(f.simplificationNote).toMatch(/^(The|A|Its|Three|Five|Plain|Some) .*\.$/);
   });
 
-  it('has no two identical designs, apart from three that differ only by their emblem', () => {
-    const others = REFERENCE_FLAGS.filter((f) => f.id !== 'egypt' && f.id !== 'iraq');
+  it('has no two identical designs, apart from two that differ only by the script on one', () => {
+    const others = REFERENCE_FLAGS.filter((f) => f.id !== 'iraq');
     const seen = new Set(others.map(({ doc: { name: _, ...design } }) => JSON.stringify(design)));
     expect(seen.size).toBe(others.length);
   });

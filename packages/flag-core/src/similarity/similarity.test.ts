@@ -81,8 +81,8 @@ describe('launch-blocking matches', () => {
     expect(find(bare, 'norway')!.reasons).toContain('Only the white outline differs.');
   });
 
-  // Without their emblems these three are the same red, white and black stripes, so either may come first.
-  const SAME_WITHOUT_EMBLEM = ['egypt', 'iraq', 'yemen'];
+  // Without its script Iraq's flag is the same red, white and black stripes as Yemen's, so either may come first.
+  const SAME_WITHOUT_EMBLEM = ['iraq', 'yemen'];
   it.each(REFERENCE_FLAGS.map((f) => f.id))('%s is its own top match', (id) => {
     const [first] = top(ref(id), 1);
     if (SAME_WITHOUT_EMBLEM.includes(id)) expect(SAME_WITHOUT_EMBLEM).toContain(first!.id);

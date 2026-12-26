@@ -20,7 +20,9 @@ const southernCross = (points: ReadonlyArray<readonly [number, number, number]>,
 
 export const TERRITORIES: readonly ReferenceFlag[] = [
   flag('aland', 'Åland', [17, 26], plain('#0064AD'), [nordicCross(10.5 / 26, 3 / 17, '#DA0E15', ['#FFD300', 2 / 17])]),
-  flag('american-samoa', 'American Samoa', [10, 19], plain('#000066'), [pile('fly', 1, 1, W, ['#BD1021', 0.05])], { note: 'The bald eagle is left out of the white triangle.' }),
+  flag('american-samoa', 'American Samoa', [10, 19], plain('#000066'), [pile('fly', 1, 1, W, ['#BD1021', 0.05]), charge('eagle', 0.76, 0.5, 0.4, '#7B4A1E')], {
+    note: 'The bald eagle is drawn as a plain spread eagle.',
+  }),
   ensign('anguilla', 'Anguilla', NAVY, W),
   flag('aruba', 'Aruba', [2, 3], level(['#418FDE', '#FBE122', '#418FDE', '#FBE122', '#418FDE'], [24, 2, 2, 2, 6]), [
     charge('diamond', 0.165, 0.25, 0.39, W, { id: 'part-star-edging' }), charge('diamond', 0.165, 0.25, 0.39, W, { rotation: 90, id: 'part-star-edging' }),
@@ -34,7 +36,8 @@ export const TERRITORIES: readonly ReferenceFlag[] = [
   ensign('cayman-islands', 'the Cayman Islands', NAVY, '#D4001A', 0.36),
   flag('christmas-island', 'Christmas Island', [1, 2], diagonal('bend', '#1C8A42', '#0021AD'), [
     southernCross([[0.125, 0.92, 0.12], [0.06, 0.66, 0.12], [0.125, 0.46, 0.12], [0.185, 0.62, 0.12], [0.15, 0.75, 0.07]], W), disc(0.5, 0.5, 0.3, '#FFC639'),
-  ], { note: 'The golden bosun bird and the island map are left out.' }),
+    charge('bird', 0.74, 0.23, 0.3, '#FFC639'),
+  ], { note: 'The golden bosun bird is drawn as a plain bird, and the island map is left out.' }),
   flag('cocos-islands', 'the Cocos (Keeling) Islands', [1, 2], plain('#009000'), [
     disc(0.17, 0.27, 0.36, '#FFE000'), crescent(0.5, 0.5, 0.34, '#FFE000'),
     southernCross([[0.75, 0.83, 0.14], [0.64, 0.44, 0.14], [0.75, 0.17, 0.14], [0.86, 0.37, 0.14], [0.8, 0.53, 0.08]], '#FFE000'),
@@ -47,7 +50,9 @@ export const TERRITORIES: readonly ReferenceFlag[] = [
   ensign('falkland-islands', 'the Falkland Islands', NAVY, '#7FB2E5', 0.46),
   flag('faroe-islands', 'the Faroe Islands', [8, 11], plain(W), [nordicCross(8 / 22, 1 / 8, '#EF303E', ['#005EB9', 1 / 16])]),
   flag('french-polynesia', 'French Polynesia', [2, 3], level(['#CE1126', W, '#CE1126'], [1, 2, 1]), [], { note: 'The emblem with its canoe is left out.' }),
-  flag('gibraltar', 'Gibraltar', [1, 2], level([W, '#DA000C'], [2, 1]), [], { note: 'The red castle and golden key are left out.' }),
+  flag('gibraltar', 'Gibraltar', [1, 2], level([W, '#DA000C'], [2, 1]), [
+    charge('tower', 0.5, 0.36, 0.5, '#DA000C'), charge('key', 0.5, 0.78, 0.3, '#F8D000'),
+  ], { note: 'A single tower stands in for the castle with three towers.' }),
   flag('greenland', 'Greenland', [2, 3], level([W, '#D00C33']), [
     disc(7 / 18, 0.5, 2 / 3, '#D00C33'), halfDisc(7 / 18, 0.5, 1 / 3, W, 180),
   ]),
@@ -79,7 +84,7 @@ export const TERRITORIES: readonly ReferenceFlag[] = [
     unionCanton(), disc(0.25, 0.25, 0.19, NAVY), star(0.25, 0.25, 0.17, '#FEDD00', { id: 'star' }), star(0.25, 0.25, 0.055, '#FEDD00', { ...row(2, 0.62), id: 'small-stars' }),
     star(0.25, 0.25, 0.055, '#FEDD00', { ...row(2, 0.36, 90), id: 'small-stars' }),
   ], { note: 'The red diagonals of the Union Jack are centered here; on the real flag they are offset.' }),
-  flag('norfolk-island', 'Norfolk Island', [1, 2], upright(['#198200', W, '#198200'], [7, 9, 7]), [], { note: 'The green Norfolk Island pine is left out.' }),
+  flag('norfolk-island', 'Norfolk Island', [1, 2], upright(['#198200', W, '#198200'], [7, 9, 7]), [charge('conifer', 0.5, 0.5, 0.82, '#198200')], { note: 'The Norfolk Island pine is drawn as a plain fir tree.' }),
   flag('northern-mariana-islands', 'the Northern Mariana Islands', [20, 39], plain('#0071BC'), [
     charge('ring', 0.5, 0.5, 0.84, '#4FA84F', { id: 'wreath' }), charge('square', 0.5, 0.5, 0.32, '#8C8C8C', { id: 'stone' }), star(0.5, 0.47, 0.42, W),
   ], { note: 'A plain ring stands in for the flower wreath, and the latte stone is simplified.' }),
