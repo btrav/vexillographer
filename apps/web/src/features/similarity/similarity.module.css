@@ -1,0 +1,139 @@
+.strip,
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.strip {
+  width: 100%;
+  color: var(--text, #1a1a1a);
+}
+.answer {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.flags {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.verdictFlag,
+.itemFlag {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  outline: 1px solid var(--flag-edge, #6e6e6e);
+}
+.verdictFlag {
+  height: 48px;
+}
+.words {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.fact,
+.dry,
+.aside {
+  margin: 0;
+  font-family: var(--font-serif, 'Newsreader Variable', 'Newsreader', Georgia, serif);
+}
+.fact {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.dry,
+.aside {
+  font-size: 17px;
+}
+.aside {
+  display: block;
+}
+.button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border, var(--border, #767676));
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.button:focus-visible {
+  outline: 3px solid var(--accent, #a3006b);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text, #1a1a1a);
+}
+.panel p {
+  margin: 0;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+/* Every flag gets the same width here, so that the names line up. */
+.itemFlag {
+  width: 84px;
+  max-height: 84px;
+}
+.itemText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.name {
+  font-weight: 600;
+}
+.band,
+.twin {
+  padding: 1px 8px;
+  border: 1px solid var(--text, #1a1a1a);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.twin {
+  background: var(--text, #1a1a1a);
+  color: var(--panel, #ffffff);
+}
+.reasons {
+  font-size: 13px;
+  color: var(--muted, #5e5e5e);
+}
+.version,
+.footer {
+  font-size: 12px;
+  color: var(--muted, #5e5e5e);
+}
+.version {
+  font-style: italic;
+}
+.footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--divider, #cfcfcf);
+}

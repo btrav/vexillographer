@@ -1,0 +1,59 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template: 'steps stage panels' 1fr / 240px minmax(0, 1fr) 320px;
+}
+.steps {
+  grid-area: steps;
+  min-width: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--divider);
+}
+.stage {
+  grid-area: stage;
+  min-width: 0;
+}
+.panels {
+  grid-area: panels;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--divider);
+}
+.steps > section:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  .columns {
+    grid-template: 'steps stage' auto 'steps panels' 1fr / 240px minmax(0, 1fr);
+  }
+  .panels {
+    border-left: 0;
+  }
+}
+@media (max-width: 860px) {
+  .columns {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Lets the flag stick to the top for the length of the whole page, not only of its own column. */
+  .stage {
+    display: contents;
+  }
+  .steps {
+    border: 0;
+    border-bottom: 1px solid var(--divider);
+  }
+}
+@media (max-width: 860px) and (min-height: 600px) {
+  :global(html) {
+    scroll-padding-top: 34svh;
+  }
+}

@@ -1,0 +1,98 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(560px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid var(--border, #767676);
+  border-radius: 6px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialog h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.source label {
+  font-weight: 500;
+}
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border, #767676);
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+  font: inherit;
+}
+
+.small,
+.result {
+  outline: 1px solid var(--border, #767676);
+}
+
+.small > svg,
+.result > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.small {
+  height: 48px;
+  margin-top: 4px;
+  align-self: flex-start;
+}
+
+.result {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto 12px;
+}
+
+.dialog > p {
+  text-align: center;
+}
+
+.dialog > h2 + p {
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.select:focus-visible {
+  outline: 3px solid var(--accent, #a3006b);
+  outline-offset: 2px;
+}

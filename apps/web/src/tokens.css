@@ -1,0 +1,93 @@
+/* Neutral chrome: the flag is the only saturated thing on the page. Magenta marks selection. */
+:root {
+  color-scheme: light dark;
+  --bg: #f3f3f3;
+  --panel: #ffffff;
+  --text: #1a1a1a;
+  --muted: #5e5e5e;
+  --divider: #cfcfcf;
+  --control-border: #767676;
+  --accent: #a3006b;
+  --accent-tint: #f6d9ea;
+  --mat: #bebebe;
+  --mat-text: #1a1a1a;
+  --flag-edge: #6e6e6e;
+  /* The strongest control on a surface: text color as background. */
+  --solid: #1a1a1a;
+  --on-solid: #ffffff;
+  --error: #a3006b;
+
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-label: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+
+  --radius: 4px;
+  --target: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161616;
+    --panel: #222222;
+    --text: #ededed;
+    --muted: #b0b0b0;
+    --divider: #3d3d3d;
+    --control-border: #8c8c8c;
+    --accent: #f07cc4;
+    --accent-tint: #4a1f38;
+    --mat: #6e6e6e;
+    --mat-text: #ffffff;
+    --flag-edge: #a8a8a8;
+    --solid: #ededed;
+    --on-solid: #161616;
+    --error: #f07cc4;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 var(--font-ui);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

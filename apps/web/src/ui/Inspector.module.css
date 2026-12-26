@@ -1,0 +1,75 @@
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.field label span {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.field:has([aria-invalid]) {
+  grid-column: 1 / -1;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: var(--target) minmax(40px, 1fr) var(--target);
+  height: calc(var(--target) + 2px);
+  max-width: 220px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+}
+.stepper button,
+.stepper input {
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+.stepper button {
+  padding: 0;
+  font-size: 18px;
+}
+.stepper input {
+  padding: 0 2px;
+  border-inline: 1px solid var(--divider);
+  font: 400 13px var(--font-mono);
+}
+.stepper:has([aria-invalid]) {
+  border: 2px solid var(--error);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 500;
+}
+.summary::marker {
+  content: '';
+}
+.summary::before {
+  content: '+';
+  width: 20px;
+  font: 18px var(--font-mono);
+}
+details[open] > .summary::before {
+  content: '−';
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.select {
+  width: 100%;
+  font-weight: 400;
+}

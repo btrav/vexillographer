@@ -1,0 +1,213 @@
+.primary,
+.secondary,
+.menuItem {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--text, #1a1a1a);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.primary {
+  background: var(--text, #1a1a1a);
+  color: var(--panel, #ffffff);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.secondary {
+  align-self: flex-start;
+  border-color: var(--border, #767676);
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+  white-space: nowrap;
+}
+.primary:focus-visible,
+.secondary:focus-visible,
+.menuItem:focus-visible,
+.link:focus-visible,
+.text:focus-visible,
+.check input:focus-visible {
+  outline: 2px solid var(--accent, #a3006b);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted, #5e5e5e);
+  font-size: 14px;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.menu {
+  position: relative;
+  display: inline-block;
+}
+.menuPanel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 260px;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--border, #767676);
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+}
+.menuList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menuError {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 0 12px;
+  border-color: transparent;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.menuItem:hover {
+  background: var(--bg, #f3f3f3);
+}
+.dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid var(--border, #767676);
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.dialog p,
+.notice p,
+.banner p {
+  margin: 0;
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  margin: 0;
+  font-family: Newsreader, Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider, #cfcfcf);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.link,
+.text {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border, #767676);
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: inherit;
+  /* 16px keeps iOS from zooming in on focus. */
+  font-size: 16px;
+}
+.link {
+  flex: 1 1 240px;
+  font-family: 'IBM Plex Mono', monospace;
+  text-overflow: ellipsis;
+}
+.text {
+  width: 100%;
+  font-family: Newsreader, Georgia, serif;
+}
+.status:empty {
+  display: none;
+}
+.card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--divider, #cfcfcf);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent, #a3006b);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 560px;
+  padding: 24px;
+  border: 1px solid var(--divider, #cfcfcf);
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+}
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--divider, #cfcfcf);
+  background: var(--panel, #ffffff);
+  color: var(--text, #1a1a1a);
+}
+.blocked {
+  padding: 12px 16px;
+  border: 1px solid var(--border, #767676);
+  border-radius: 4px;
+}

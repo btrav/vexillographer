@@ -1,0 +1,99 @@
+/* Pieces shared by several panels. */
+.button {
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  white-space: nowrap;
+}
+.button:hover:not(:disabled) {
+  border-color: var(--text);
+}
+.button[aria-pressed='true'],
+.solid {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
+}
+.solid {
+  font-weight: 500;
+}
+.accent {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+.input,
+.select {
+  height: var(--target);
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.input[aria-invalid='true'] {
+  border: 2px solid var(--error);
+}
+.heading {
+  font: 600 13px/1.4 var(--font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-bottom: 1px solid var(--divider);
+}
+.note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.error {
+  font-size: 13px;
+  color: var(--error);
+  font-weight: 500;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+}
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.term {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.explanation {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

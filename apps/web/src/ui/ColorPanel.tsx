@@ -1,0 +1,127 @@
+import { listParts, nearestSwatch, PALETTE, setLayerColor } from '@flag-maker/flag-core';
+import { useId, useState } from 'react';
+import { describeColor, parseHex, toRgb } from '../lib/colors';
+import { ownerId } from '../lib/editing';
+import { useEditor } from '../store';
+import { Inspector } from './Inspector';
+import { onRovingKeys } from './roving';
+import styles from './ColorPanel.module.css';
+import ui from './ui.module.css';
+
+export function ColorPanel() {
+  const { doc, selectedLayerId, locked, setDoc } = useEditor();
+  const [details, setDetails] = useState(false);
+  const part = listParts(doc).find((p) => p.layerId === selectedLayerId)!;
+  const isLocked = locked.includes(ownerId(selectedLayerId));
+  const near = nearestSwatch(part.hex);
+  const exact = near.hex === part.hex;
+  const paint = (hex: string, coalesceKey?: string) => setDoc(setLayerColor(doc, selectedLayerId, hex), coalesceKey ? { coalesceKey } : {});
+
+  return (
+    <section className={ui.section} aria-labelledby="step-color">
+      <h2 id="step-color" className={ui.heading}>3. Choose its color</h2>
+      <p className={styles.current}>
+        <strong>{part.term}</strong> is {describeColor(part.hex)}
+      </p>
+      <div role="toolbar" aria-label={`Color of ${part.term}`} className={styles.swatches} onKeyDown={onRovingKeys}>
+        {PALETTE.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={styles.swatch}
+            style={{ background: s.hex }}
+            aria-label={s.name}
+            title={s.name}
+            aria-pressed={s.hex === part.hex}
+            tabIndex={s === near ? 0 : -1}
+            disabled={isLocked}
+            onClick={() => paint(s.hex)}
+          />
+        ))}
+      </div>
+      <HexField key={selectedLayerId} hex={part.hex} disabled={isLocked} onPaint={paint} />
+      <Inspector />
+      <button type="button" className={`${ui.button} ${styles.toggle}`} aria-expanded={details} onClick={() => setDetails(!details)}>
+        {details ? 'Hide color codes' : 'Show color codes and heraldic name'}
+      </button>
+      {details && (
+        <dl className={styles.details}>
+          <dt>Hex</dt>
+          <dd className={styles.mono}>{part.hex}</dd>
+          <dt>RGB</dt>
+          <dd className={styles.mono}>{toRgb(part.hex)}</dd>
+          <dt>Heraldic name</dt>
+          <dd>
+            <span className={styles.serif}>{near.tincture}</span>
+            {!exact && ' (the nearest)'}
+            {near.note && <span className={ui.explanation}>{near.note}</span>}
+          </dd>
+          <dt>Group</dt>
+          <dd>{near.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function HexField({ hex, disabled, onPaint }: { hex: string; disabled: boolean; onPaint(hex: string, key?: string): void }) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [shown, setShown] = useState(hex);
+  if (shown !== hex) {
+    setShown(hex);
+    setDraft(null);
+    setError(false);
+  }
+  const apply = () => {
+    if (draft === null) return;
+    const next = parseHex(draft);
+    setError(!next);
+    if (!next) return;
+    setDraft(null);
+    onPaint(next);
+  };
+  return (
+    <div>
+      <div className={ui.row}>
+        <label htmlFor={id}>Any other color</label>
+        <input
+          id={id}
+          className={`${ui.input} ${styles.hex}`}
+          value={draft ?? hex}
+          disabled={disabled}
+          maxLength={7}
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={error || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          data-native-undo={draft === null ? undefined : ''}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={apply}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') apply();
+            if (e.key === 'Escape') {
+              setDraft(null);
+              setError(false);
+            }
+          }}
+        />
+        <input
+          type="color"
+          className={styles.picker}
+          aria-label="Pick any color"
+          title="Pick any color"
+          value={hex.toLowerCase()}
+          disabled={disabled}
+          onChange={(e) => onPaint(e.target.value, 'color-picker')}
+        />
+      </div>
+      {error && (
+        <p id={`${id}-error`} role="alert" className={ui.error}>
+          Use six letters and digits, such as #0039A6.
+        </p>
+      )}
+    </div>
+  );
+}

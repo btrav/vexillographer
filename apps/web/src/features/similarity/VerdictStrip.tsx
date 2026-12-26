@@ -1,0 +1,39 @@
+import type { FlagDoc } from '@flag-maker/flag-core';
+import { FlagImage } from './FlagImage';
+import styles from './similarity.module.css';
+import { useRelatives } from './useRelatives';
+
+export interface VerdictStripProps {
+  doc: FlagDoc;
+  /** The dry voice adds a remark under the fact. */
+  dry: boolean;
+  /** Called by the "See why" button. Without it there is no button. */
+  onSeeWhy?: () => void;
+}
+
+/** One line under the flag: which real flags it is closest to. */
+export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
+  const answer = useRelatives(doc, 1)?.verdict;
+  return (
+    <div className={styles.strip}>
+      <div className={styles.answer} aria-live="polite" aria-atomic="true">
+        {answer && answer.flags.length > 0 && (
+          <div className={styles.flags}>
+            {answer.flags.map((r) => (
+              <FlagImage key={r.id} doc={r.doc} name={r.name} className={styles.verdictFlag} />
+            ))}
+          </div>
+        )}
+        <div className={styles.words}>
+          <p className={styles.fact}>{answer?.fact ?? 'Comparing with real flags.'}</p>
+          {dry && answer && <p className={styles.dry}>{answer.dryLine}</p>}
+        </div>
+      </div>
+      {onSeeWhy && (
+        <button type="button" className={styles.button} onClick={onSeeWhy}>
+          See why
+        </button>
+      )}
+    </div>
+  );
+}

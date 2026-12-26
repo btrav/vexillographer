@@ -1,0 +1,190 @@
+import { describe as suite, expect, it, test } from 'vitest';
+import { createFromLayout, LAYOUTS } from '../layouts';
+import { FIXTURES } from '../fixtures';
+import { migrate } from '../migrate';
+import { listParts } from '../parts';
+import type { FlagDoc } from '../schema';
+import { blazon, blazonText } from './blazon';
+import { describe } from './describe';
+import { GLOSSARY } from './glossary';
+
+// Written out by hand-checking each line. A change here is a change in heraldry, not a snapshot to refresh.
+type Golden = Record<string, [text: string, approximate: boolean]>;
+
+/** Default document of every layout, and of every variant after the first ("layout/variant"). */
+const LAYOUT_BLAZONS: Golden = {
+  'horizontal-triband': ['Tierced per fess Gules, Argent and Azure.', false],
+  'vertical-triband': ['Tierced per pale Azure, Or and Gules.', false],
+  'bicolor': ['Per fess Argent and Gules.', false],
+  'bicolor/vertical': ['Per pale Argent and Gules.', false],
+  'plain-charge': ['Argent, a roundel Gules.', false],
+  'canton': ['Vert, on a canton Argent a mullet Gules.', false],
+  'nordic-cross': ['Gules, a Nordic cross Argent.', true],
+  'centered-cross': ['Argent, a cross Gules.', false],
+  'saltire': ['Azure, a saltire Argent.', false],
+  'hoist-triangle': ['Per fess Argent and Gules, a pile issuant from the hoist Azure.', true],
+  'multi-stripe': ['Azure, on a fess Or another Vert.', false],
+  'multi-stripe/vertical': ['Azure, on a pale Or another Vert.', false],
+  'quartered': ['Quarterly, first and fourth Argent, second Gules and third Azure.', false],
+  'diagonal': ['Per bend Gules and Sable.', false],
+  'diagonal/bend-sinister': ['Per bend sinister Gules and Sable.', false],
+  'bend': ['Bleu celeste, a bend Argent.', false],
+  'bend/bend-sinister': ['Bleu celeste, a bend sinister Argent.', false],
+  'pall': ['Tierced per pall from the hoist Sable, Gules and Azure, a pall Vert.', true],
+  'border': ['Gules, a bordure Or.', false],
+  'spanish-fess': ['Gules, a fess Or.', true],
+  'canadian-pale': ['Gules, a Canadian pale Argent.', false],
+  'hoist-band': ['Per fess Or and Gules, a pale at the hoist Vert.', true],
+  'per-saltire': ['Per saltire Or and Vert.', false],
+  'diagonal-triband': ['Per bend sinister Vert and Gules, a bend sinister Or.', false],
+  'diagonal-triband/bend': ['Per bend Vert and Gules, a bend Or.', false],
+  'chevron': ['Azure, a chevron issuant from the hoist Argent.', false],
+  'chevron/bottom': ['Azure, a chevron Argent.', false],
+  'pile': ['Vert, a pile throughout issuant from the hoist Or.', false],
+  'pile/fly': ['Vert, a pile throughout issuant from the fly Or.', false],
+  'lozenge': ['Purpure, a lozenge fesswise Argent.', false],
+  'serrated-hoist-band': ['Per pale indented Argent and Murrey.', true],
+  'checky': ['Checky Gules and Argent.', false],
+  'gyronny': ['Gyronny of eight Azure and Orange.', true],
+  'gyronny/16': ['Gyronny of sixteen Azure and Orange.', true],
+  'stripes-canton': ['Vert, four bars Argent, a canton Azure.', false],
+};
+
+const FIXTURE_BLAZONS: Golden = {
+  'france': ['Tierced per pale Azure, Argent and Gules.', false],
+  'germany': ['Tierced per fess Sable, Gules and Or.', false],
+  'italy': ['Tierced per pale Vert, Argent and Gules.', false],
+  'ireland': ['Tierced per pale Vert, Argent and Orange.', true],
+  'cote-divoire': ['Tierced per pale Orange, Argent and Vert.', true],
+  'romania': ['Tierced per pale Azure, Or and Gules.', false],
+  'chad': ['Tierced per pale Azure, Or and Gules.', false],
+  'nigeria': ['Vert, a pale Argent.', false],
+  'netherlands': ['Tierced per fess Gules, Argent and Azure.', false],
+  'austria': ['Gules, a fess Argent.', false],
+  'spain': ['Gules, a fess Or.', true],
+  'thailand': ['Gules, on a fess Argent another Azure.', true],
+  'indonesia': ['Per fess Gules and Argent.', false],
+  'monaco': ['Per fess Gules and Argent.', false],
+  'poland': ['Per fess Argent and Gules.', false],
+  'ukraine': ['Per fess Azure and Or.', false],
+  'japan': ['Argent, a roundel Gules.', false],
+  'bangladesh': ['Vert, a roundel Gules.', true],
+  'vietnam': ['Gules, a mullet Or.', false],
+  'switzerland': ['Gules, a cross couped Argent.', false],
+  'denmark': ['Gules, a Nordic cross Argent.', true],
+  'sweden': ['Azure, a Nordic cross Or.', true],
+  'finland': ['Argent, a Nordic cross Azure.', true],
+  'norway': ['Gules, a Nordic cross Azure fimbriated Argent.', true],
+  'iceland': ['Azure, a Nordic cross Gules fimbriated Argent.', true],
+  'scotland': ['Azure, a saltire Argent.', false],
+  'jamaica': ['Per saltire Vert and Sable, a saltire Or.', false],
+  'czechia': ['Per fess Argent and Gules, a pile issuant from the hoist Azure.', true],
+  'tanzania': ['Per bend sinister Vert and Bleu celeste, a bend sinister Sable fimbriated Or.', false],
+  'trinidad-and-tobago': ['Gules, a bend Sable fimbriated Argent.', false],
+  'south-africa': ['Tierced per pall from the hoist Sable, Gules and Azure, a pall Vert fimbriated Argent and toward the hoist Or.', true],
+  'guyana': ['Vert, on a pile throughout issuant from the hoist Or fimbriated Argent a shorter pile Gules fimbriated Sable.', true],
+  'bahrain': ['Per pale indented Argent and Gules.', true],
+  'qatar': ['Per pale indented Argent and Murrey.', true],
+  'panama': ['Quarterly, first Argent, a mullet Azure; second Gules; third Azure; fourth Argent, a mullet Gules.', false],
+  'greece': ['Azure, four bars Argent, on a canton Azure a cross Argent.', false],
+  'united-states': ['Gules, six bars Argent, on a canton Azure fifty mullets Argent, six, five, six, five, six, five, six, five and six.', false],
+  'united-kingdom': ['Azure, on a saltire Argent another Gules, overall a cross Gules fimbriated Argent.', false],
+};
+
+const text = (doc: FlagDoc) => blazonText(blazon(doc));
+/** A valid document from the parts that matter. */
+const flag = (content: object): FlagDoc => {
+  const result = migrate({ v: 1, name: '', ratio: { h: 2, w: 3 }, overlays: [], charges: [], ...content });
+  if (!result.ok) throw new Error(result.reason);
+  return result.doc;
+};
+const [W, Y, R, G, B, K] = ['#FFFFFF', '#FCD116', '#CE1126', '#007A3D', '#0039A6', '#111111'];
+const plain = { type: 'plain', colors: [0] };
+const symbol = (charge: string, x: number, y: number, color: number, more: object = {}) => ({
+  id: `${charge}-${Math.round(x * 100)}-${Math.round(y * 100)}`, charge, x, y, size: 0.15, rotation: 0, arrangement: { type: 'single' }, colors: [color], ...more,
+});
+
+suite('golden blazons', () => {
+  test('every layout and variant', () => {
+    const actual: Golden = {};
+    for (const l of LAYOUTS) {
+      const add = (key: string, doc: FlagDoc) => (actual[key] = [text(doc), blazon(doc).approximate]);
+      add(l.id, l.create());
+      for (const v of l.variants.slice(1)) add(`${l.id}/${v.id}`, l.create([], { variant: v.id }));
+    }
+    expect(actual).toEqual(LAYOUT_BLAZONS);
+  });
+
+  test('every fixture', () => {
+    expect(Object.fromEntries(FIXTURES.map((f) => [f.id, [text(f.doc), blazon(f.doc).approximate]]))).toEqual(FIXTURE_BLAZONS);
+  });
+
+  test.each<[string, object, string]>([
+    ['even stripes are barry', { palette: [R, W], field: { type: 'stripes', orientation: 'horizontal', count: 6, colors: [0, 1] } }, 'Barry of six Gules and Argent.'],
+    ['even upright stripes are paly', { palette: [R, W], field: { type: 'stripes', orientation: 'vertical', count: 6, colors: [0, 1] } }, 'Paly of six Gules and Argent.'],
+    ['a short top stripe is a chief', { palette: [R, W], field: { type: 'stripes', orientation: 'horizontal', count: 2, weights: [1, 2], colors: [0, 1] } }, 'Argent, a chief Gules.'],
+    ['thin second and fourth stripes are edging', { palette: [K, W, R, G], field: { type: 'stripes', orientation: 'horizontal', count: 5, weights: [6, 1, 6, 1, 6], colors: [0, 1, 2, 1, 3] } }, 'Tierced per fess Sable, Gules and Vert, fimbriated Argent.'],
+    ['a symbol on the middle stripe', { palette: [R, W], field: { type: 'stripes', orientation: 'vertical', count: 3, weights: [1, 2, 1], colors: [0, 1, 0] }, charges: [symbol('star-5', 0.5, 0.5, 0)] }, 'Gules, on a Canadian pale Argent a mullet Gules.'],
+    ['a cross between symbols', { palette: [W, R], field: plain, overlays: [{ id: 'c', type: 'cross', width: 0.2, color: 1 }], charges: [symbol('cross', 0.22, 0.2, 1), symbol('cross', 0.78, 0.2, 1), symbol('cross', 0.22, 0.8, 1), symbol('cross', 0.78, 0.8, 1)] }, 'Argent, a cross Gules between four crosses couped Gules.'],
+    ['a ring of stars', { palette: [B, Y], field: plain, charges: [symbol('star-5', 0.5, 0.5, 1, { arrangement: { type: 'ring', count: 12, radius: 0.33, start: 0, orient: 'upright' } })] }, 'Azure, twelve mullets in annulo Or.'],
+    ['horns toward the fly', { palette: [R, W], field: plain, charges: [symbol('crescent', 0.5, 0.5, 1)] }, 'Gules, a decrescent Argent.'],
+    ['horns up', { palette: [R, W], field: plain, charges: [symbol('crescent', 0.5, 0.5, 1, { rotation: -90 })] }, 'Gules, a crescent Argent.'],
+    ['bars under a triangle', { palette: [B, W, R], field: { type: 'stripes', orientation: 'horizontal', count: 5, colors: [0, 1] }, overlays: [{ id: 't', type: 'hoist-triangle', depth: 0.43, base: 1, color: 2 }], charges: [symbol('star-5', 0.15, 0.5, 1)] }, 'Azure, two bars Argent, overall on a pile issuant from the hoist Gules a mullet Argent.'],
+    ['frame last, though painted first', { palette: [B, W, R], field: plain, overlays: [{ id: 'b', type: 'border', width: 0.1, color: 1 }, { id: 'c', type: 'cross', width: 0.2, color: 2 }] }, 'Azure, a cross Gules, a bordure Argent.'],
+  ])('%s', (_, content, expected) => expect(text(flag(content))).toBe(expected));
+});
+
+suite('gaps', () => {
+  it('names what the blazon leaves out', () => {
+    expect(blazon(createFromLayout('nordic-cross')).gaps[0]).toMatch(/no single term/);
+    expect(blazon(createFromLayout('saltire')).gaps).toEqual([]);
+    expect(blazon(createFromLayout('bicolor', [G, '#14532D'])).gaps).toEqual([
+      'Two shades here share one heraldic name (Vert), because blazon ignores shade.',
+    ]);
+  });
+  it('gives a reason whenever the blazon is approximate, and only then', () => {
+    for (const { doc } of FIXTURES) {
+      const b = blazon(doc);
+      expect(b.gaps.length > 0).toBe(b.approximate);
+    }
+  });
+});
+
+suite('any two layouts combined', () => {
+  it('names only real parts and defined terms, and never leaves a blank', () => {
+    for (const a of LAYOUTS) {
+      for (const b of LAYOUTS) {
+        const under = a.create();
+        const over = b.create();
+        const shift = under.palette.length;
+        const doc = flag({
+          palette: [...under.palette, ...over.palette],
+          field: under.field,
+          overlays: [...under.overlays, ...over.overlays.map((o) => ({ ...o, id: `x-${o.id}`, color: o.color + shift }))],
+          charges: [...under.charges, ...over.charges.map((c) => ({ ...c, id: `x-${c.id}`, colors: c.colors.map((i) => i + shift) }))],
+        });
+        const ids = new Set(listParts(doc).map((p) => p.layerId));
+        const { segments } = blazon(doc);
+        for (const s of segments) {
+          expect(s.text).not.toBe('');
+          if (s.term) expect(GLOSSARY).toHaveProperty(s.term);
+          if (s.layerId) expect(ids).toContain(s.layerId);
+        }
+        for (const words of [blazonText({ segments, approximate: false, gaps: [] }), describe(doc)]) {
+          expect(words).toMatch(/^[A-Z].*\.$/);
+          expect(words).not.toMatch(/undefined| {2}|, ,|,\.|\(\)/);
+        }
+      }
+    }
+  });
+});
+
+suite('describe', () => {
+  test.each<[string, FlagDoc, string]>([
+    ['saltire', createFromLayout('saltire'), 'A white saltire (a diagonal cross) on a blue background.'],
+    ['triband', createFromLayout('horizontal-triband'), 'A horizontal triband (three level stripes): red, white and blue.'],
+    ['pall', createFromLayout('pall'), 'A green pall (a sideways Y) between red above and blue below, with a black triangle at the pole.'],
+    ['canton', createFromLayout('canton'), 'A white canton (a box in the upper corner by the pole) on a green background. In the canton: a red mullet (a five-pointed star).'],
+    ['orange article', createFromLayout('saltire', [B, '#F77F00']), 'An orange saltire (a diagonal cross) on a blue background.'],
+  ])('%s', (_, doc, expected) => expect(describe(doc)).toBe(expected));
+});

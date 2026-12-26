@@ -1,0 +1,46 @@
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 32px 40px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+}
+
+.figure figcaption {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--panel, #ffffff);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.tiny,
+.faded {
+  outline: 1px solid #6e6e6e;
+}
+
+.tiny > svg,
+.faded > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tiny {
+  height: 24px;
+}
+
+.faded {
+  width: 240px;
+  max-width: 100%;
+  filter: saturate(0.4) brightness(1.12) contrast(0.85);
+}
