@@ -1,4 +1,4 @@
-import { REFERENCE_FLAGS } from '@flag-maker/flag-core';
+import { REFERENCE_COUNT } from '@flag-maker/flag-core';
 import { feedbackLink } from '../config';
 import { useLearn } from '../features/learn';
 import styles from './Footer.module.css';
@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className={styles.footer}>
       <p>
-        The {REFERENCE_FLAGS.length} flags used for comparison were drawn from memory and have not been checked yet. Colors and
+        The {REFERENCE_COUNT} flags used for comparison were drawn from memory and have not been checked yet. Colors and
         proportions are approximate.
       </p>
       <nav aria-label="About this site" className={styles.links}>

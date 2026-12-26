@@ -1,7 +1,7 @@
 import type { FlagDoc } from '@flag-maker/flag-core';
 import { FlagImage } from './FlagImage';
 import styles from './similarity.module.css';
-import { useRelatives } from './useRelatives';
+import { NO_ANSWER, useRelatives } from './useRelatives';
 
 export interface VerdictStripProps {
   doc: FlagDoc;
@@ -13,7 +13,8 @@ export interface VerdictStripProps {
 
 /** One line under the flag: which real flags it is closest to. */
 export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
-  const answer = useRelatives(doc, 1)?.verdict;
+  const found = useRelatives(doc, 1);
+  const answer = typeof found === 'string' ? null : found.verdict;
   return (
     <div className={styles.strip}>
       <div className={styles.answer}>
@@ -26,7 +27,7 @@ export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
         )}
         <div className={styles.words}>
           {/* Only the fact is announced, and only when its words change. */}
-          <p className={styles.fact} aria-live="polite" aria-atomic="true">{answer?.fact ?? 'Comparing with real flags.'}</p>
+          <p className={styles.fact} aria-live="polite" aria-atomic="true">{typeof found === 'string' ? NO_ANSWER[found] : found.verdict.fact}</p>
           {dry && answer && <p className={styles.dry}>{answer.dryLine}</p>}
         </div>
       </div>

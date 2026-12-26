@@ -1,5 +1,5 @@
 import type { Arrangement, Charge, DiagonalDirection, Field, FlagDoc, Overlay } from '../schema';
-import { CURRENT_VERSION } from '../schema';
+import { CURRENT_VERSION } from '../limits';
 import type { ReferenceFlag } from './types';
 
 /**

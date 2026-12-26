@@ -26,6 +26,8 @@ const layouts = (page) => page.getByRole('toolbar', { name: 'Layouts' }).getByRo
 const layout = (page, name) => layouts(page).filter({ has: page.getByText(name, { exact: true }) });
 const open = async (page, address = url) => {
   await page.goto(address);
+  // The words for the flag arrive on their own, like the comparison.
+  await page.locator('#flag svg[aria-label*=": "]').waitFor();
   await verdict(page).filter({ hasNotText: 'Comparing' }).waitFor();
 };
 
@@ -265,6 +267,19 @@ test('shows a note once, and stops when asked to', DESKTOP, async (page) => {
   await button(page, 'Show short notes on flag terms').waitFor();
 });
 
+test('says so when a part of the page does not arrive', DESKTOP, async (page) => {
+  await page.route(/assets\/(compare|MeasurementsView|ShareThisFlag)-/, (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(url);
+  await verdict(page).filter({ hasText: 'The real flags could not be loaded.' }).waitFor();
+  await button(page, 'Measurements').click();
+  await page.locator('#flag').getByText('This part could not be loaded.').waitFor();
+  await button(page, 'Flat').click();
+  await button(page, 'Share').click();
+  await page.locator('#status').filter({ hasText: 'This part could not be loaded.' }).waitFor();
+  assert.ok(await drawing(page));
+  return { expectErrors: true };
+});
+
 test('works by keyboard alone, with focus always visible', DESKTOP, async (page) => {
   await open(page);
   const stops = [];
@@ -356,10 +371,12 @@ for (const [device, base] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       await button(page, 'saltire').click();
       for (const tab of ['Tips', 'About']) {
         await page.getByRole('tab', { name: tab }).click();
+        await page.locator('#tab-panel').getByText('Loading.').waitFor({ state: 'detached' });
         await audit(page, tab);
       }
       for (const view of ['Waving', 'No wind', 'Measurements']) {
         await button(page, view).click();
+        await page.getByText('Loading this view.').waitFor({ state: 'detached' });
         await audit(page, view);
       }
       await button(page, 'Export').click();
@@ -398,8 +415,8 @@ for (const { name, options, body } of tests.filter((t) => t.name.includes(wanted
     });
   });
   try {
-    await body(await context.newPage(), context);
-    assert.deepEqual(complaints, [], 'console');
+    const result = await body(await context.newPage(), context);
+    if (!result?.expectErrors) assert.deepEqual(complaints, [], 'console');
     console.log(`ok    ${name}`);
   } catch (error) {
     failed++;

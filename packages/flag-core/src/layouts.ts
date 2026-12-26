@@ -1,7 +1,8 @@
 import { normalizePalette, withoutHidden } from './edit';
 import { getSwatch, type SwatchId } from './palette';
 import { listParts, type Part } from './parts';
-import { CURRENT_VERSION, type Charge, type Field, type FlagDoc, type Overlay } from './schema';
+import { CURRENT_VERSION } from './limits';
+import type { Charge, Field, FlagDoc, Overlay } from './schema';
 
 export type LayoutId =
   | 'horizontal-triband' | 'vertical-triband' | 'bicolor' | 'plain-charge' | 'canton' | 'nordic-cross'

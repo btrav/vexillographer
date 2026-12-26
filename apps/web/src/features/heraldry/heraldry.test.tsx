@@ -2,7 +2,9 @@
 import { createFromLayout, LAYOUTS, type FlagDoc } from '@flag-maker/flag-core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { AboutPanel, InWordsPanel, TipsPanel } from '.';
+import { AboutPanel } from './AboutPanel';
+import { InWordsPanel } from './InWordsPanel';
+import { TipsPanel } from './TipsPanel';
 
 afterEach(cleanup);
 const word = (name: string) => screen.getByRole('button', { name });

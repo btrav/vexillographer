@@ -2,7 +2,9 @@
 import { createFromLayout, encodeShare, getFixture, type FlagDoc } from '@flag-maker/flag-core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exportSvg, ExportMenu, fileName, readDocFromLocation, ShareDialog, shareUrl, writeDocToLocation } from '.';
+import { ExportMenu, readDocFromLocation, shareUrl, writeDocToLocation } from '.';
+import { exportSvg, fileName } from './exportFlag';
+import { ShareDialog } from './ShareDialog';
 
 const doc = getFixture('romania')!.doc;
 
@@ -24,17 +26,17 @@ afterEach(() => {
 });
 
 describe('location', () => {
-  it('reads a share link, and tells it from no link and from a broken one', () => {
-    expect(readDocFromLocation()).toBeNull();
+  it('reads a share link, and tells it from no link and from a broken one', async () => {
+    expect(await readDocFromLocation()).toBeNull();
     window.history.replaceState(null, '', '/#about');
-    expect(readDocFromLocation()).toBeNull();
+    expect(await readDocFromLocation()).toBeNull();
     window.history.replaceState(null, '', `/#${encodeShare(doc)}`);
-    expect(readDocFromLocation()).toEqual({ ok: true, doc, shared: true });
+    expect(await readDocFromLocation()).toEqual({ ok: true, doc, shared: true });
     window.history.replaceState(null, '', `/#${encodeShare(doc).slice(0, 12)}`);
-    expect(readDocFromLocation()).toMatchObject({ ok: false });
+    expect(await readDocFromLocation()).toMatchObject({ ok: false });
   });
 
-  it('writes only the last of a burst, and knows the result as its own', () => {
+  it('writes only the last of a burst, and knows the result as its own', async () => {
     vi.useFakeTimers();
     const replace = vi.spyOn(window.history, 'replaceState');
     writeDocToLocation(createFromLayout('saltire'));
@@ -42,7 +44,7 @@ describe('location', () => {
     expect(replace).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(readDocFromLocation()).toEqual({ ok: true, doc, shared: false });
+    expect(await readDocFromLocation()).toEqual({ ok: true, doc, shared: false });
     expect(shareUrl(doc)).toBe(window.location.href);
   });
 });

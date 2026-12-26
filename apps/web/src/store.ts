@@ -13,7 +13,7 @@ export interface Status {
   dryLine?: string;
 }
 /** How the visitor got here, until they change something. */
-export type Arrival = { kind: 'shared' } | { kind: 'broken'; reason: string };
+export type Arrival = { kind: 'shared' } | { kind: 'broken'; reason: string } | { kind: 'unread' };
 
 export interface SetDocOptions {
   /**

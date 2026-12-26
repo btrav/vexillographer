@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { useEditor } from '../../store';
-import { CARDS, subjectsOf, type CardId } from './cards';
+import type { CardId } from './cards';
 
 const KEY = 'flag-maker:notes';
 /** A quick run through the layouts should not deal out a card per click. */
@@ -14,8 +13,7 @@ interface Saved {
 function read(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved> | null;
-    const seen = Array.isArray(saved?.seen) ? saved.seen.filter((id) => Object.hasOwn(CARDS, id)) : [];
-    return { off: saved?.off === true, seen };
+    return { off: saved?.off === true, seen: Array.isArray(saved?.seen) ? saved.seen : [] };
   } catch {
     return { off: false, seen: [] };
   }
@@ -58,12 +56,3 @@ export const useLearn = create<LearnState>()((set, get) => ({
     set({ ...next, card });
   },
 }));
-
-/** Watch the editor for subjects. Undo, redo and opening a link are not the visitor using something new. */
-export function watchSubjects(): () => void {
-  return useEditor.subscribe((s, before) => {
-    const edited = s.doc !== before.doc;
-    if (edited ? s.past.length === 0 || s.past === before.past || s.future.length > 0 : s.selectedLayerId === before.selectedLayerId) return;
-    useLearn.getState().offer(subjectsOf(before, s));
-  });
-}

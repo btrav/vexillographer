@@ -11,7 +11,13 @@ const siteConfig: Plugin = {
 
 export default defineConfig({
   plugins: [react(), siteConfig],
-  build: { rollupOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', privacy: 'privacy.html' },
+      // three.js comes as two files. Kept apart they load side by side, each under the size Vite warns about.
+      output: { codeSplitting: { groups: [{ name: 'three-core', test: /three\.core\.js$/ }] } },
+    },
+  },
   test: {
     name: 'web',
     environment: 'node',

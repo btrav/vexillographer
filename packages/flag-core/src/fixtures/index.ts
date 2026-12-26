@@ -1,5 +1,5 @@
 import type { FlagDoc } from '../schema';
-import { CURRENT_VERSION } from '../schema';
+import { CURRENT_VERSION } from '../limits';
 
 export interface Fixture {
   id: string;

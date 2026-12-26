@@ -1,4 +1,5 @@
-import { LIMITS, type FlagDoc } from '../schema';
+import { LIMITS } from '../limits';
+import type { FlagDoc } from '../schema';
 
 export interface ChargeCheck {
   ok: boolean;

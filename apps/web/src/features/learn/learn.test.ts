@@ -2,7 +2,9 @@ import { createFromLayout, setFimbriation, setLayerColor } from '@flag-maker/fla
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LAYOUT_GROUPS } from '../../lib/editing';
 import { openingFlag, useEditor } from '../../store';
-import { CARDS, subjectsOf, useLearn, watchSubjects } from '.';
+import { useLearn } from '.';
+import { CARDS, subjectsOf } from './cards';
+import { watchSubjects } from './watchSubjects';
 
 const s = () => useEditor.getState();
 const card = () => useLearn.getState().card;

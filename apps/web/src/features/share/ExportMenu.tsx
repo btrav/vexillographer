@@ -1,6 +1,5 @@
 import type { FlagDoc } from '@flag-maker/flag-core';
 import { useEffect, useId, useRef, useState } from 'react';
-import { downloadBlob, exportPng, exportSvg, fileName } from './exportFlag';
 import styles from './share.module.css';
 
 const HEIGHTS = [
@@ -10,6 +9,10 @@ const HEIGHTS = [
 ] as const;
 
 const FAILED = 'That did not work. Try a smaller size, or SVG.';
+
+/** The code that makes the files comes when the menu is opened. */
+const load = () => import('./exportFlag');
+type Tools = Awaited<ReturnType<typeof load>>;
 
 /** The Export button and its list of formats. */
 export function ExportMenu({ doc }: { doc: FlagDoc }) {
@@ -29,12 +32,13 @@ export function ExportMenu({ doc }: { doc: FlagDoc }) {
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
 
-  const save = async (make: () => Blob | Promise<Blob>, extension: string) => {
+  const save = async (make: (tools: Tools) => Blob | Promise<Blob>, extension: string) => {
     setFailed(false);
     setStatus('Preparing the file.');
     try {
-      const name = `${fileName(doc.name)}.${extension}`;
-      downloadBlob(await make(), name);
+      const tools = await load();
+      const name = `${tools.fileName(doc.name)}.${extension}`;
+      tools.downloadBlob(await make(tools), name);
       setStatus(`Saved ${name}.`);
       if (root.current?.contains(document.activeElement)) trigger.current?.focus();
       setOpen(false);
@@ -67,6 +71,7 @@ export function ExportMenu({ doc }: { doc: FlagDoc }) {
           setStatus('');
           setFailed(false);
           setOpen(!open);
+          load().catch(() => {});
         }}
       >
         Export
@@ -78,7 +83,7 @@ export function ExportMenu({ doc }: { doc: FlagDoc }) {
               <button
                 type="button"
                 className={styles.menuItem}
-                onClick={() => void save(() => new Blob([exportSvg(doc)], { type: 'image/svg+xml' }), 'svg')}
+                onClick={() => void save(({ exportSvg }) => new Blob([exportSvg(doc)], { type: 'image/svg+xml' }), 'svg')}
               >
                 <span>SVG</span>
                 <span className={styles.muted}>Sharp at any size</span>
@@ -86,7 +91,7 @@ export function ExportMenu({ doc }: { doc: FlagDoc }) {
             </li>
             {HEIGHTS.map(([height, label]) => (
               <li key={height}>
-                <button type="button" className={styles.menuItem} onClick={() => void save(() => exportPng(doc, { height }), 'png')}>
+                <button type="button" className={styles.menuItem} onClick={() => void save(({ exportPng }) => exportPng(doc, { height }), 'png')}>
                   <span>PNG, {label.toLowerCase()}</span>
                   <span className={styles.muted}>
                     {Math.round((height * doc.ratio.w) / doc.ratio.h)} × {height} px

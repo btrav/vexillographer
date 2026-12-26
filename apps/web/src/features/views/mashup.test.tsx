@@ -2,7 +2,8 @@
 import { createFromLayout, REFERENCE_FLAGS } from '@flag-maker/flag-core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MashupDialog, mashupStatus } from '.';
+import { mashupStatus } from '.';
+import { MashupDialog } from './MashupDialog';
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {

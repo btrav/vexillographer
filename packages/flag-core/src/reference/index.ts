@@ -4,6 +4,7 @@ import { TERRITORIES } from './territories';
 import type { ReferenceFlag } from './types';
 
 export type { ReferenceFlag, ReferenceProvenance } from './types';
+export { REFERENCE_COUNT } from './count';
 export { REFERENCE_PROVENANCE } from './provenance';
 
 /** National and territorial flags as flag documents, in order of id. None has been reviewed by a person yet. */

@@ -1,4 +1,4 @@
-import { decodeShare, encodeShare, looksLikeShare, type FlagDoc } from '@flag-maker/flag-core';
+import { encodeShare, looksLikeShare, type FlagDoc } from '@flag-maker/flag-core';
 
 const DELAY_MS = 300;
 /** Kept in the history entry, to tell a visitor's own work (after a reload) from a link they were sent. */
@@ -9,14 +9,15 @@ export type LocationDoc =
   | { ok: true; doc: FlagDoc; shared: boolean }
   | { ok: false; reason: string };
 
-/** The flag in the address bar. Null when there is no share link there at all. */
-export function readDocFromLocation(): LocationDoc | null {
+/** The flag in the address bar. Null when there is no share link there at all. Fails when the code to read it cannot be loaded. */
+export async function readDocFromLocation(): Promise<LocationDoc | null> {
   const { hash } = window.location;
   if (!looksLikeShare(hash)) return null;
-  const result = decodeShare(hash);
-  if (!result.ok) return result;
   const state: unknown = window.history.state;
   const own = typeof state === 'object' && state !== null && OWN in state;
+  const { decodeShare } = await import('./decodeLink');
+  const result = decodeShare(hash);
+  if (!result.ok) return result;
   return { ok: true, doc: result.doc, shared: !own };
 }
 

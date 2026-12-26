@@ -1,9 +1,7 @@
-export {
-  ArrangementSchema, ChargeSchema, CURRENT_VERSION, FieldSchema, FlagDocSchema, LIMITS, OVERLAY_RANGES, OverlaySchema, RANGES,
-} from './schema';
-export type {
-  Arrangement, Charge, DiagonalDirection, Field, FieldType, Fimbriation, FlagDoc, Overlay, OverlayType, Range,
-} from './schema';
+export { CURRENT_VERSION, LIMITS, OVERLAY_RANGES, RANGES } from './limits';
+export type { Range } from './limits';
+export { ArrangementSchema, ChargeSchema, FieldSchema, FlagDocSchema, OverlaySchema } from './schema';
+export type { Arrangement, Charge, DiagonalDirection, Field, FieldType, Fimbriation, FlagDoc, Overlay, OverlayType } from './schema';
 export { migrate, MIGRATIONS, upgrade } from './migrate';
 export type { MigrateResult, Migration } from './migrate';
 export { chargePlacements, render, SEAM_STROKE, shapes } from './render';

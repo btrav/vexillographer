@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { useEditor } from '../../store';
 import ui from '../../ui/ui.module.css';
 import { CARDS } from './cards';
-import { useLearn, watchSubjects } from './learn';
+import { useLearn } from './learn';
 import styles from './LearnCard.module.css';
+import { watchSubjects } from './watchSubjects';
 
 /** One short note at a time, beside the work and never over it on a wide screen. Takes no focus. */
 export function LearnCard() {

@@ -7,10 +7,20 @@ let fromLink: FlagDoc | null = null;
 
 export const UNFIT_NAME = 'That name cannot be used on a flag, so it was left out. Try a different one.';
 
+/** Counts attempts to open a flag. Reading a link takes a moment, and only the latest attempt counts. */
+let attempt = 0;
+
 /** Load the flag in the address bar, if there is one. */
-export function openFromLocation(): void {
-  const found = readDocFromLocation();
-  if (!found) return;
+export async function openFromLocation(): Promise<void> {
+  const mine = ++attempt;
+  let found;
+  try {
+    found = await readDocFromLocation();
+  } catch {
+    if (mine === attempt) useEditor.setState({ arrival: { kind: 'unread' }, dialog: null });
+    return;
+  }
+  if (!found || mine !== attempt) return;
   const { load } = useEditor.getState();
   if (!found.ok) {
     useEditor.setState({ arrival: { kind: 'broken', reason: found.reason }, dialog: null });
@@ -25,6 +35,7 @@ export function openFromLocation(): void {
 
 /** Leave a shared flag or a broken link behind. */
 export function startNewFlag(): void {
+  attempt++;
   fromLink = null;
   const doc = openingFlag();
   useEditor.getState().load(doc);
@@ -32,15 +43,21 @@ export function startNewFlag(): void {
   flushDocToLocation();
 }
 
-/** Read the address bar now and whenever a link is pasted into it, and keep it in step with the flag. */
-export function startSession(): () => void {
-  const stop = useEditor.subscribe((s, before) => {
+/**
+ * Read the address bar now and whenever a link is pasted into it, and keep it in step with the flag.
+ * `ready` resolves once a link that was there at the start has been opened.
+ */
+export function startSession(): { ready: Promise<void>; stop: () => void } {
+  const unsubscribe = useEditor.subscribe((s, before) => {
     if (s.doc !== before.doc && s.doc !== fromLink) writeDocToLocation(s.doc);
   });
-  openFromLocation();
-  window.addEventListener('hashchange', openFromLocation);
-  return () => {
-    stop();
-    window.removeEventListener('hashchange', openFromLocation);
+  const onHashChange = () => void openFromLocation();
+  window.addEventListener('hashchange', onHashChange);
+  return {
+    ready: openFromLocation(),
+    stop: () => {
+      unsubscribe();
+      window.removeEventListener('hashchange', onHashChange);
+    },
   };
 }

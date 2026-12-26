@@ -32,7 +32,7 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `view`, `tab` | `flat`, `waving`, `no-wind`, `measurements`; `similar`, `tips`, `about`. Set with `setView`, `setTab`. |
 | `status` | `{ fact, dryLine? }` for the strip under the header, or `null` for the start prompt. A joke goes in `dryLine`, never in `fact`. |
 | `dialog` | `share`, `mashup` or `null`. Set with `setDialog`. |
-| `arrival` | How the visitor came: by a shared link, by a broken one, or `null`. |
+| `arrival` | How the visitor came: by a shared link, by a broken one, by one that could not be read because the page did not load in full, or `null`. |
 | `blocked` | The design is too close to one on the blocklist. Kept up to date by `watchDesign`. |
 | `locked` | Parts protected from clicks and edits in the editor. `setDoc` does not enforce it. Not saved in the flag. |
 | `past`, `future` | History, up to 200 steps. |
@@ -48,6 +48,18 @@ Edits in a row with the same `coalesceKey` become one undo step if each follows 
 An input that holds unfinished text sets `data-native-undo`, so that Ctrl+Z edits the text and not the flag.
 
 Show a dry line only when `useDry()` is true: it is false in the Plain voice and for a blocked design.
+
+## What loads when
+
+The first download holds the editor and the flat view. The rest comes on its own, through `import()`:
+
+- At once, alongside the editor: the reference set and its comparison, the flag in words, the learning cards.
+- When the browser is idle, or when first opened: the other views, the dialogs, Tips, About, sizes of a part.
+- Only when needed: three.js for the waving view, the code that writes files, and the validator, which reads links and checks typed sizes.
+
+`src/ui/later.tsx` wraps a component that loads this way. A `features/*/index.ts` must not export one
+directly, or it ends up in the first download again. The same goes for `migrate`, `decodeShare`,
+`describe` and `REFERENCE_FLAGS` from the core: import them only in files that load later.
 
 ## Learning cards
 

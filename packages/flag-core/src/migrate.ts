@@ -1,4 +1,5 @@
-import { CURRENT_VERSION, FlagDocSchema, type FlagDoc } from './schema';
+import { CURRENT_VERSION } from './limits';
+import { FlagDocSchema, type FlagDoc } from './schema';
 
 export type MigrateResult = { ok: true; doc: FlagDoc } | { ok: false; reason: string };
 type Raw = Record<string, unknown>;

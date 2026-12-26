@@ -1,7 +1,5 @@
+// What the page needs from the start. The dialog and the export code are large: load ShareThisFlag and exportFlag with `import()`.
 export { ExportMenu } from './ExportMenu';
-export { downloadBlob, exportPng, exportSvg, fileName, shareCardPng, svgToPng } from './exportFlag';
 export { flushDocToLocation, readDocFromLocation, shareUrl, writeDocToLocation } from './location';
 export type { LocationDoc } from './location';
-export { BlockedNotice, BrokenLinkNotice, SharedFlagBanner } from './Notices';
-export { ShareDialog } from './ShareDialog';
-export type { ShareDialogProps } from './ShareDialog';
+export { BlockedNotice, BrokenLinkNotice, SharedFlagBanner, UnreadLinkNotice } from './Notices';

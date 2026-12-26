@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURES } from '../fixtures';
 import { migrate } from '../migrate';
-import { REFERENCE_FLAGS, REFERENCE_PROVENANCE, getReferenceFlag } from './index';
+import { REFERENCE_COUNT, REFERENCE_FLAGS, REFERENCE_PROVENANCE, getReferenceFlag } from './index';
 
 describe('reference set', () => {
   it('covers more than 230 flags with distinct ids and names', () => {
     expect(REFERENCE_FLAGS.length).toBeGreaterThan(230);
+    expect(REFERENCE_COUNT).toBe(REFERENCE_FLAGS.length);
     expect(new Set(REFERENCE_FLAGS.map((f) => f.id)).size).toBe(REFERENCE_FLAGS.length);
     expect(new Set(REFERENCE_FLAGS.map((f) => f.name)).size).toBe(REFERENCE_FLAGS.length);
   });

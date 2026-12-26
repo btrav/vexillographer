@@ -19,6 +19,21 @@ export function BrokenLinkNotice({ onStartNew, reason }: { onStartNew: () => voi
   );
 }
 
+/** Shown in place of the editor when the code that reads links did not arrive. The link itself may be fine. */
+export function UnreadLinkNotice() {
+  return (
+    <section className={styles.notice} aria-labelledby="unread-link-title">
+      <h2 id="unread-link-title" className={styles.title}>
+        This link could not be opened
+      </h2>
+      <p>Part of this page did not load. Check your connection, then try again. The flag is still in the address.</p>
+      <button type="button" className={styles.primary} onClick={() => window.location.reload()}>
+        Try again
+      </button>
+    </section>
+  );
+}
+
 /** Shown above the editor when someone arrives through a share link. */
 export function SharedFlagBanner({ onMakeYourOwn }: { onMakeYourOwn: () => void }) {
   return (

@@ -1,5 +1,6 @@
-import { describe, flagBox, SEAM_STROKE, shapes } from '@flag-maker/flag-core';
-import { useMemo, useRef, type PointerEvent } from 'react';
+import { flagBox, SEAM_STROKE, shapes } from '@flag-maker/flag-core';
+import { useRef, type PointerEvent } from 'react';
+import { useWords } from '../features/heraldry';
 import { patchCharge } from '../lib/dimensions';
 import { findCharge, ownerId } from '../lib/editing';
 import { useEditor } from '../store';
@@ -19,7 +20,7 @@ let drags = 0;
 export function FlagCanvas({ vision }: { vision: Vision }) {
   const { doc, selectedLayerId, locked, select, setDoc } = useEditor();
   const box = flagBox(doc);
-  const words = useMemo(() => describe(doc), [doc]);
+  const words = useWords(doc);
   const matrix = VISIONS.find((v) => v.id === vision)?.matrix;
   const filter = matrix ? 'url(#color-vision)' : undefined;
   const drawn = shapes(doc);
@@ -56,7 +57,7 @@ export function FlagCanvas({ vision }: { vision: Vision }) {
     <svg
       viewBox={`${-MARGIN} ${-MARGIN} ${box.w + 2 * MARGIN} ${box.h + 2 * MARGIN}`}
       role="img"
-      aria-label={`${doc.name || 'Your flag'}: ${words}`}
+      aria-label={[doc.name || 'Your flag', words].filter(Boolean).join(': ')}
       className={styles.flag}
     >
       {matrix && (
