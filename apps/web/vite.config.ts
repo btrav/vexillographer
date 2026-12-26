@@ -1,8 +1,17 @@
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { FEEDBACK_EMAIL, SITE_NAME } from './src/config.ts';
+
+/** Fills %SITE_NAME% and %FEEDBACK_EMAIL% into the HTML pages, so that they are set in one place. */
+const siteConfig: Plugin = {
+  name: 'site-config',
+  transformIndexHtml: (html) => html.replaceAll('%SITE_NAME%', SITE_NAME).replaceAll('%FEEDBACK_EMAIL%', FEEDBACK_EMAIL),
+};
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), siteConfig],
+  build: { rollupOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
   test: {
     name: 'web',
     environment: 'node',
