@@ -1,12 +1,37 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
-import { useId, useRef, type CSSProperties } from 'react';
-import { BACKGROUNDS, paintBackground, saveBackground, type BackgroundId } from './background';
+import { useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import ui from '../../ui/ui.module.css';
+import { BACKGROUNDS, paintBackground, readBackground, readEvening, saveBackground, saveEvening, type BackgroundId } from './background';
 import styles from './BackgroundPicker.module.css';
+import { inEvening } from './evening';
 import { FlagPicture } from './FlagPicture';
 import { pixels, useStill } from './useStill';
 
 /** Fine enough for any screen. More would only be more to paint. */
 const MOST = 2;
+
+export interface Surroundings {
+  readonly background: BackgroundId;
+  /** Evening light on the flag. Only ever true at dusk. */
+  readonly evening: boolean;
+}
+
+/** What surrounds the flag, the same in both views. */
+export function useSurroundings() {
+  const read = (): Surroundings => ({ background: readBackground(), evening: readEvening() });
+  const [now, setNow] = useState(read);
+  return {
+    ...now,
+    onBackground(id: BackgroundId) {
+      saveBackground(id);
+      setNow(read());
+    },
+    onEvening(on: boolean) {
+      saveEvening(on);
+      setNow(read());
+    },
+  };
+}
 
 interface BackdropProps {
   background: BackgroundId;
@@ -44,23 +69,29 @@ export function Backdrop({ background, side, walk }: BackdropProps) {
   return <canvas ref={ref} className={styles.backdrop} data-side={side} data-walk={walk || undefined} aria-hidden="true" />;
 }
 
-/** Five small scenes with the visitor's own flag. Real radio buttons, so that the browser takes care of the keys. */
-export function BackgroundPicker({ doc, dry, background, onChange }: { doc: FlagDoc; dry: boolean; background: BackgroundId; onChange(id: BackgroundId): void }) {
+interface PickerProps extends ReturnType<typeof useSurroundings> {
+  doc: FlagDoc;
+  dry: boolean;
+}
+
+/** Six small scenes with the visitor's own flag. Real radio buttons, so that the browser takes care of the keys. */
+export function BackgroundPicker({ doc, dry, background, evening, onBackground, onEvening }: PickerProps) {
   const group = useId();
   const { fact, dry: joke } = BACKGROUNDS.find(({ id }) => id === background)!;
-  const choose = (id: BackgroundId) => {
-    saveBackground(id);
-    onChange(id);
-  };
+  const dim = useMemo(() => (evening ? inEvening(doc) : doc), [doc, evening]);
+  const toggle = useRef<HTMLInputElement>(null);
+  // Whether there is anything to say when the light is neutral.
+  const [changed, setChanged] = useState(evening);
+  if (evening && !changed) setChanged(true);
   return (
     <div className={styles.picker} style={{ '--ratio': doc.ratio.w / doc.ratio.h } as CSSProperties}>
       <div role="radiogroup" aria-label="Background" className={styles.choices}>
         {BACKGROUNDS.map(({ id, name }) => (
           <label key={id} className={styles.choice}>
-            <input type="radio" name={group} value={id} aria-label={`${name} background`} checked={id === background} onChange={() => choose(id)} />
-            <span className={styles.thumb} data-background={id} aria-hidden="true">
+            <input type="radio" name={group} value={id} aria-label={`${name} background`} checked={id === background} onChange={() => onBackground(id)} />
+            <span className={styles.thumb} data-background={id} data-evening={(evening && id === 'dusk') || undefined} aria-hidden="true">
               <Thumb id={id} />
-              <FlagPicture doc={doc} className={styles.flag} />
+              <FlagPicture doc={id === 'dusk' ? dim : doc} className={styles.flag} />
             </span>
             {name}
           </label>
@@ -70,6 +101,31 @@ export function BackgroundPicker({ doc, dry, background, onChange }: { doc: Flag
         {fact}
         {dry && ` ${joke}`}
       </p>
+      <div className={styles.light}>
+        {background === 'dusk' && (
+          <label className={ui.check}>
+            <input ref={toggle} type="checkbox" checked={evening} onChange={(e) => onEvening(e.target.checked)} />
+            Evening light on the flag
+          </label>
+        )}
+        {/* Always there, so that screen readers hear it change. */}
+        <p role="status" className={evening ? styles.notice : ui.srOnly}>
+          {evening ? 'Colors shifted by evening light. Not for color matching.' : changed && 'The flag is in neutral light again.'}
+        </p>
+        {evening && (
+          <button
+            type="button"
+            className={`${ui.quiet} ${styles.back}`}
+            onClick={() => {
+              // The button is about to go, and must not take the focus with it.
+              toggle.current?.focus();
+              onEvening(false);
+            }}
+          >
+            Back to neutral light
+          </button>
+        )}
+      </div>
     </div>
   );
 }

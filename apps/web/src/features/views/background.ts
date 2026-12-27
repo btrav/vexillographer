@@ -1,10 +1,10 @@
 /**
- * What is behind the flag in the Waving and No wind views: a plain wall or one of four places. The places are
+ * What is behind the flag in the Waving and No wind views: a plain wall or one of five places. The places are
  * drawn here, once per size, on a canvas behind the flag. They are places, not decoration: they look the same in
- * the light and the dark theme, and they never change the light on the cloth.
+ * the light and the dark theme, and they never change the light on the cloth. Only the visitor can, at dusk: see evening.ts.
  */
 
-export type BackgroundId = 'gray' | 'overcast' | 'blue-sky' | 'trees' | 'dusk';
+export type BackgroundId = 'gray' | 'overcast' | 'blue-sky' | 'trees' | 'dusk' | 'building';
 
 export interface Background {
   readonly id: BackgroundId;
@@ -20,10 +20,12 @@ export const BACKGROUNDS: readonly Background[] = [
   { id: 'blue-sky', name: 'Blue sky', fact: 'Light blue fields fade into a clear sky.', dry: 'The sky was here first.' },
   { id: 'trees', name: 'Trees', fact: 'Green fields lose their outline against leaves.', dry: 'The trees were not planted as a test.' },
   { id: 'dusk', name: 'Dusk', fact: 'Navy, black and dark green sink into the evening.', dry: 'It is late.' },
+  { id: 'building', name: 'Building', fact: 'Gray and tan fields blend into masonry.', dry: 'The building has seniority.' },
 ];
 
 const KEY = 'vexillographer:background';
 let chosen: BackgroundId | undefined;
+let eveningOn = false;
 
 /** The choice shared by both views: made in this visit, or remembered on this device from an earlier one. */
 export function readBackground(): BackgroundId {
@@ -39,11 +41,22 @@ export function readBackground(): BackgroundId {
 
 export function saveBackground(id: BackgroundId): void {
   chosen = id;
+  if (id !== 'dusk') eveningOn = false;
   try {
     localStorage.setItem(KEY, id);
   } catch {
     // As above.
   }
+}
+
+/**
+ * Whether the flag stands in evening light. Never stored, so that nobody comes back to shifted colors, and off
+ * again as soon as another background is chosen.
+ */
+export const readEvening = (): boolean => eveningOn && readBackground() === 'dusk';
+
+export function saveEvening(on: boolean): void {
+  eveningOn = on;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -183,6 +196,54 @@ function woods(ctx: Ctx, place: Place, horizon: number): void {
   });
 }
 
+/**
+ * A stone front with its windows in rows, a cornice and a strip of sky. With a ground it stands a little beyond
+ * the farthest flag; without one the viewer is near it and looks up.
+ */
+function building(ctx: Ctx, place: Place, base: number): void {
+  const { width, height, ground } = place;
+  const roof = height * 0.075;
+  // Down to the ground in whole storeys; without a ground, the lowest one runs out of the picture.
+  const storey = ground ? (base - roof) / Math.round((base - roof) / (ground * 0.7)) : height * 0.29;
+  // Whole bays, so that the mirrored view goes on in the same rhythm.
+  const bays = Math.max(3, Math.round(width / (storey * 0.86)));
+  const bay = width / bays;
+  const u = storey / 100;
+  shade(ctx, width, 0, roof + 2, [[0, '#bfc6cb'], [1, '#d0d4d5']]);
+  shade(ctx, width, roof, base, [[0, '#b9af9f'], [1, '#a69c8c']]);
+  soft(ctx, place, Math.max(1.6, (ground ? 3.4 : 2.8) * u), (s) => {
+    const r = random(31);
+    const box = (color: string, x: number, y: number, w: number, h: number) => {
+      s.fillStyle = color;
+      s.fillRect(x, y, w, h);
+    };
+    for (let top = roof + (ground ? 0 : 22 * u); top < base - 1; top += storey) {
+      // Courses of stone, each a little different.
+      for (let y = 0; y < 5; y++) box(r() < 0.5 ? 'rgb(255 248 236 / 0.05)' : 'rgb(70 58 44 / 0.05)', 0, top + y * 20 * u, width, 20 * u);
+      box('rgb(255 250 240 / 0.28)', 0, top, width, 5 * u);
+      box('rgb(70 60 48 / 0.28)', 0, top + 5 * u, width, 3 * u);
+      for (let i = 0; i < bays; i++) {
+        const x = (i + 0.5) * bay;
+        const y = top + 22 * u;
+        box('#c8bfb0', x - 23 * u, y - 6 * u, 46 * u, 72 * u);
+        box(`rgb(${112 + 10 * r()} 116 117)`, x - 16 * u, y, 32 * u, 62 * u);
+        // The reveal is in shade, the panes reflect some sky.
+        box('rgb(40 42 44 / 0.3)', x - 16 * u, y, 32 * u, 5 * u);
+        box(`rgb(190 200 206 / ${0.08 + 0.16 * r()})`, x - 16 * u, y + 5 * u, 32 * u, 22 * u);
+        box('#b9b1a4', x - 1.5 * u, y, 3 * u, 62 * u);
+        box('#b9b1a4', x - 16 * u, y + 25 * u, 32 * u, 3 * u);
+        box('#cfc7b9', x - 27 * u, y + 62 * u, 54 * u, 6 * u);
+        box('rgb(70 60 48 / 0.32)', x - 25 * u, y + 68 * u, 50 * u, 4 * u);
+      }
+    }
+    // The cornice, and its shadow on the wall.
+    box('#cbc3b5', 0, roof, width, 12 * u);
+    box('#b0a797', 0, roof + 8 * u, width, 5 * u);
+    box('rgb(60 50 40 / 0.35)', 0, roof + 13 * u, width, 8 * u);
+    if (ground) box('#8f8678', 0, base - 9 * u, width, 9 * u);
+  });
+}
+
 /** Faint noise, point by point, so that slow gradients do not show as bands. */
 function grain(ctx: Ctx): void {
   const r = random(7);
@@ -205,6 +266,7 @@ const COLORS: Record<Exclude<BackgroundId, 'gray'>, { sky: ReadonlyArray<readonl
   overcast: { sky: [[0, '#d5d9dc'], [0.55, '#e1e4e6'], [1, '#e9ebeb']], ground: ['#b7b9b7', '#a3a5a3'], hills: ['#a4aaad', '#bcc2c5'] },
   'blue-sky': { sky: [[0, '#5b97d0'], [0.45, '#7db0de'], [0.8, '#a6cbe8'], [1, '#c3dcee']], ground: ['#b3b6b2', '#9ea19d'], hills: ['#7f98a6', '#9cb6c7'] },
   trees: { sky: [[0, '#61764f'], [0.55, '#4a5f3e'], [1, '#33442f']], ground: ['#7e8a70', '#6e7962'] },
+  building: { sky: [[0, '#b9af9f'], [1, '#a69c8c']], ground: ['#a19d96', '#8d8982'] },
   dusk: { sky: [[0, '#20283f'], [0.4, '#343b57'], [0.7, '#5d5468'], [0.88, '#8a6a69'], [1, '#a9806c']], ground: ['#33343d', '#25262d'], hills: ['#1b1e2a', '#34354a'] },
 };
 
@@ -227,8 +289,10 @@ export function paintBackground(ctx: Ctx, id: BackgroundId, place: Place, scale:
     clouds(ctx, width, horizon, 8, [238, 240, 241], 0.4, 210, 60);
   } else if (id === 'blue-sky') clouds(ctx, width, horizon, 5, [236, 243, 249], 0.13, 560, 60);
   else if (id === 'dusk') clouds(ctx, width, horizon, 7, [26, 30, 48], 0.4, 420, 40);
-  else woods(ctx, place, horizon);
+  else if (id === 'trees') woods(ctx, place, horizon);
   if (ground) shade(ctx, width, horizon, height, [[0, colors.ground[0]], [1, colors.ground[1]]]);
+  // Its foot is as far below the eyes as that of the farthest pole, or nearly.
+  if (id === 'building') building(ctx, place, horizon + ground * 0.14);
   if (colors.hills) hills(ctx, place, ...colors.hills);
   grain(ctx);
 }

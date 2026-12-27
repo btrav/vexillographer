@@ -5,6 +5,7 @@ import {
 import { createBreeze } from './breeze';
 import { createCloth, lightCloth, shapeCloth, type Mesh } from './cloth';
 import { SHEEN } from './draw';
+import { EVENING_GLSL, EVENING_SHEEN } from './evening';
 import { BEHIND, createPole, frameScene, FRONT, lightPole, viewMatrix } from './scene';
 
 /**
@@ -27,14 +28,16 @@ const placing = /* glsl */ `
 
 const shading = /* glsl */ `
   uniform sampler2D uImage;
+  uniform float uEvening;
   centroid varying vec2 vUv;
   centroid varying vec2 vShade;
+  ${EVENING_GLSL}
   void main() {
     // Seen from behind, the same texture coordinates give the mirrored flag, as on real cloth.
     float light = gl_FrontFacing ? vShade.x : vShade.y;
-    vec3 color = texture2D(uImage, vUv).rgb;
+    vec3 color = evening(texture2D(uImage, vUv).rgb, uEvening);
     float dark = 1.0 - max(color.r, max(color.g, color.b));
-    float sheen = ${SHEEN} * dark * dark * dark * clamp((light - 0.55) / 0.45, 0.0, 1.0);
+    float sheen = ${SHEEN} * mix(1.0, ${EVENING_SHEEN}, uEvening) * dark * dark * dark * clamp((light - 0.55) / 0.45, 0.0, 1.0);
     gl_FragColor = vec4(color * light + sheen, 1.0);
   }
 `;
@@ -48,6 +51,8 @@ export interface WaveScene {
   readonly canvas: HTMLCanvasElement;
   setFlag(image: HTMLCanvasElement): void;
   setPole(color: readonly [number, number, number]): void;
+  /** Evening light on the cloth. The pole has a color of its own for it. */
+  setEvening(on: boolean): void;
   /** 1 to 10. */
   setWind(force: number): void;
   setPlaying(playing: boolean): void;
@@ -65,14 +70,14 @@ export function createWaveScene(force: number, reverse: boolean, onLost: () => v
   const camera = new Camera();
   const view = new Matrix4();
 
-  const add = (mesh: Mesh, texture: Texture | null) => {
+  const add = (mesh: Mesh, texture: Texture | null, uEvening = { value: 0 }) => {
     const geometry = new BufferGeometry();
     for (const [name, size] of [['position', 3], ['uv', 2], ['shade', 2]] as const) {
       geometry.setAttribute(name, new BufferAttribute(mesh[name], size).setUsage(DynamicDrawUsage));
     }
     geometry.setIndex(new BufferAttribute(mesh.index, 1));
     const material = new ShaderMaterial({
-      uniforms: { uView: { value: view }, uImage: { value: texture } },
+      uniforms: { uView: { value: view }, uImage: { value: texture }, uEvening },
       vertexShader: placing,
       fragmentShader: shading,
       side: DoubleSide,
@@ -92,6 +97,7 @@ export function createWaveScene(force: number, reverse: boolean, onLost: () => v
   const paint = new DataTexture(new Uint8Array([43, 43, 43, 255]), 1, 1);
   paint.needsUpdate = true;
   const pole = add(poleShape, paint);
+  const evening = { value: 0 };
   let cloth = createCloth(1.5);
   let flag: ReturnType<typeof add> | undefined;
   let picture: CanvasTexture | undefined;
@@ -176,7 +182,7 @@ export function createWaveScene(force: number, reverse: boolean, onLost: () => v
       if (!flag || aspect !== cloth.aspect) {
         if (flag) drop(flag);
         cloth = createCloth(aspect);
-        flag = add(cloth, texture);
+        flag = add(cloth, texture, evening);
       } else {
         flag.material.uniforms.uImage!.value = texture;
       }
@@ -187,6 +193,10 @@ export function createWaveScene(force: number, reverse: boolean, onLost: () => v
     setPole(color) {
       paint.image.data!.set(color);
       paint.needsUpdate = true;
+      update();
+    },
+    setEvening(on) {
+      evening.value = on ? 1 : 0;
       update();
     },
     setWind(next) {

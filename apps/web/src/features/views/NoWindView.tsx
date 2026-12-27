@@ -1,8 +1,8 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Backdrop, BackgroundPicker } from './BackgroundPicker';
-import { readBackground, type BackgroundId } from './background';
+import { useMemo, useRef, type CSSProperties } from 'react';
+import { Backdrop, BackgroundPicker, useSurroundings, type Surroundings } from './BackgroundPicker';
 import { pose } from './breeze';
+import { inEvening } from './evening';
 import { colorless, faded } from './fade';
 import { FlagPicture } from './FlagPicture';
 import styles from './NoWindView.module.css';
@@ -20,28 +20,30 @@ const FAR = [[50, 38, 46], [100, 19, 70], [200, 9.5, 86.5]] as const;
 
 /** The flag at its least impressive: limp, far away, faded and without color. */
 export function NoWindView({ doc, dry }: { doc: FlagDoc; dry: boolean }) {
-  const [background, setBackground] = useState(readBackground);
+  const surroundings = useSurroundings();
+  const { background, evening } = surroundings;
   const name = doc.name || 'Your flag';
   const pale = useMemo(() => faded(doc), [doc]);
+  const far = useMemo(() => (evening ? inEvening(doc) : doc), [doc, evening]);
   const gray = useMemo(() => colorless(doc), [doc]);
   return (
     <div className={shared.view} style={{ '--ratio': doc.ratio.w / doc.ratio.h } as CSSProperties}>
       <div className={styles.layout}>
-        <div className={`${shared.scene} ${styles.scene}`} data-background={background}>
+        <div className={`${shared.scene} ${styles.scene}`} data-background={background} data-evening={evening || undefined}>
           <Backdrop background={background} />
-          <Limp doc={doc} name={name} background={background} />
+          <Limp doc={doc} name={name} background={background} evening={evening} />
           <div className={styles.distance} role="img" aria-label={`${name} as it looks from 50, 100 and 200 meters`}>
             {FAR.map(([meters, height, across]) => (
               <div key={meters} className={styles.far} data-meters={meters} style={{ '--meter': height, '--across': `${across}%` } as CSSProperties}>
                 <div className={styles.pole}>
-                  <FlagPicture doc={doc} className={styles.flag} />
+                  <FlagPicture doc={far} className={styles.flag} />
                 </div>
                 <span className={styles.card}>{meters} m</span>
               </div>
             ))}
           </div>
         </div>
-        <BackgroundPicker doc={doc} dry={dry} background={background} onChange={setBackground} />
+        <BackgroundPicker doc={doc} dry={dry} {...surroundings} />
         <div className={styles.others}>
           <figure>
             <FlagPicture doc={pale} className={styles.picture} title={`${name}, faded by the sun`} />
@@ -70,17 +72,17 @@ export function NoWindView({ doc, dry }: { doc: FlagDoc; dry: boolean }) {
 }
 
 /** The scene of the Waving view when the wind is gone. */
-function Limp({ doc, name, background }: { doc: FlagDoc; name: string; background: BackgroundId }) {
+function Limp({ doc, name, background, evening }: { doc: FlagDoc; name: string } & Surroundings) {
   const ref = useRef<HTMLCanvasElement>(null);
   const flag = useMemo(() => sewn(doc), [doc]);
   useStill(
     ref,
     (canvas) => {
       const { pole, ...framing } = frameLimp(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight, pixels(canvas, '--foot'));
-      drawStill(canvas, flag, pose(0), FRONT, framing);
+      drawStill(canvas, flag, pose(0), FRONT, framing, evening);
       canvas.parentElement!.style.setProperty('--clear', `${pole}px`);
     },
-    [flag, background],
+    [flag, background, evening],
   );
   return (
     <div className={styles.limp}>

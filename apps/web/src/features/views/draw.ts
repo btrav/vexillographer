@@ -15,7 +15,7 @@ export interface Picture {
 /** Black cloth in the light is not black. This much is added to the lit side of dark colors. */
 export const SHEEN = 0.115;
 
-export function drawMeshes(target: Picture, matrix: ArrayLike<number>, meshes: ReadonlyArray<readonly [Mesh, Picture]>): void {
+export function drawMeshes(target: Picture, matrix: ArrayLike<number>, meshes: ReadonlyArray<readonly [Mesh, Picture]>, shine = SHEEN): void {
   const { width, height, data } = target;
   const depth = new Float32Array(width * height).fill(Infinity);
   for (const [mesh, image] of meshes) {
@@ -67,7 +67,7 @@ export function drawMeshes(target: Picture, matrix: ArrayLike<number>, meshes: R
             (image.data[from + below + i]! * (1 - fx) + image.data[from + below + right + i]! * fx) * fy;
           const [red, green, blue] = [pick(0), pick(1), pick(2)];
           const dark = 1 - Math.max(red, green, blue) / 255;
-          const sheen = 255 * SHEEN * dark ** 3 * Math.min(1, Math.max(0, (light - 0.55) / 0.45));
+          const sheen = 255 * shine * dark ** 3 * Math.min(1, Math.max(0, (light - 0.55) / 0.45));
           data[at * 4] = red * light + sheen;
           data[at * 4 + 1] = green * light + sheen;
           data[at * 4 + 2] = blue * light + sheen;

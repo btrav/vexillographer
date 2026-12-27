@@ -27,7 +27,8 @@
     --pole: #d6d6d6;
   }
 }
-[data-background='overcast'] {
+[data-background='overcast'],
+[data-background='building'] {
   --pole: #2b2b2b;
 }
 [data-background='blue-sky'] {
@@ -36,6 +37,9 @@
 [data-background='trees'],
 [data-background='dusk'] {
   --pole: #dcdcdc;
+}
+[data-background='dusk'][data-evening] {
+  --pole: #858b95;
 }
 .scene {
   position: relative;

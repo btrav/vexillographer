@@ -86,15 +86,18 @@ directly, or it ends up in the first download again. The same goes for `migrate`
 
 ## Backgrounds of the flag simulations
 
-`src/features/views/background.ts` holds the five backgrounds of the Waving and No wind views: their names and captions,
+`src/features/views/background.ts` holds the six backgrounds of the Waving and No wind views: their names and captions,
 the code that paints them, and the choice, which both views share and which is kept in `localStorage`. It is not part of the
 flag, the link or the history, and exports and the share card never show it. `BackgroundPicker.tsx` puts a background behind a
 scene (`Backdrop`) and draws the strip of thumbnails.
 
 - A background is painted once per size, on its own canvas behind the transparent flag, and is never animated. The same
   seeds give the same place every time. There are no image files, and no canvas `filter`, which Safari lacks.
-- Gray paints nothing, so that the wall in `--mat` follows the theme. The other four are the same in both themes.
+- Gray paints nothing, so that the wall in `--mat` follows the theme. The other five are the same in both themes.
 - Nothing here may touch the light on the cloth or the flag's colors. Only the pole adapts, through `--pole` in `views.module.css`.
+- The one exception is "Evening light on the flag", which the visitor can switch on at Dusk. `evening.ts` holds it: one function,
+  the same formula for the shader, and what applies it to the still drawing and the flat pictures. Change the constants, not one
+  of the copies. It lives in memory only, and `saveBackground` turns it off.
 - In Waving the canvas holds two views side by side, the second mirrored. "See the other side" slides from one to the other
   in the 0.7 seconds of the walk in `waveScene.ts`; change both together.
 - In No wind the style sheet sets the perspective: `--ground`, `--size` and the 6-meter poles, seen from 1.7 meters up.
