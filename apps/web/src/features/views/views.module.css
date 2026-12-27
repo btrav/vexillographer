@@ -14,6 +14,33 @@
   background: var(--mat, #bebebe);
 }
 
+/* The mat of the Waving and No wind views, in the color chosen behind the flat flag. */
+.mat {
+  --pole: #2b2b2b;
+  background: var(--mat);
+  color: var(--mat-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .mat {
+    --pole: #d6d6d6;
+  }
+}
+
+.mat[data-backdrop='white'] {
+  --mat: #ffffff;
+  --mat-text: #1a1a1a;
+  --flag-edge: #6e6e6e;
+  --pole: #2b2b2b;
+}
+
+.mat[data-backdrop='black'] {
+  --mat: #000000;
+  --mat-text: #ffffff;
+  --flag-edge: #a8a8a8;
+  --pole: #d6d6d6;
+}
+
 .footer {
   display: flex;
   flex-direction: column;
@@ -22,14 +49,6 @@
   padding: 16px 20px;
   background: var(--panel, #ffffff);
   text-align: center;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
 }
 
 .button {
