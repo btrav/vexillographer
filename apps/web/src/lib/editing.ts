@@ -1,6 +1,6 @@
 import {
-  checkCharges, checkDesign, createFromLayout, detectLayout, getCharge, getLayout, hexToOklab, LAYOUTS, listParts, normalizePalette,
-  PALETTE, uniqueLayerId,
+  arrangeColors, checkCharges, checkDesign, createFromLayout, detectLayout, edgingColor, getCharge, getLayout, listParts, normalizePalette,
+  randomFlag, setFimbriation, setLayerColor, standOut, tinctureClashes, uniqueLayerId,
   type Charge, type FlagDoc, type LayoutId,
 } from '@vexillographer/flag-core';
 
@@ -25,6 +25,8 @@ export const BASIC_LAYOUTS: readonly LayoutId[] = [
 export const ADVANCED_GROUPS = LAYOUT_GROUPS.map((g) => ({ ...g, ids: g.ids.filter((id) => !BASIC_LAYOUTS.includes(id)) }));
 export const ADVANCED_COUNT = ADVANCED_GROUPS.reduce((n, g) => n + g.ids.length, 0);
 
+/** Colors for parts that have none yet. */
+const SPARE = ['#FFFFFF', '#111111', '#FCD116', '#CE1126', '#0039A6'];
 const EDGINGS = ['#FFFFFF', '#FCD116', '#111111', '#CE1126'];
 
 /** The overlay or charge a layer id belongs to: "saltire.fimbriation" gives "saltire". Field ids stay whole. */
@@ -50,7 +52,8 @@ function addedCharges(doc: FlagDoc): Charge[] {
 /**
  * Change the layout and keep the name, ratio, added symbols and as many colors as fit.
  * Colors go to the new parts in order. Parts beyond `colors` keep the layout's default,
- * or take a color not in use yet when the default already is.
+ * or take a color not in use yet when the default already is. When that puts light beside light or dark beside
+ * dark, the same colors go in another order, if one exists that avoids it. Which colors they are never changes.
  */
 export function switchLayout(doc: FlagDoc, id: LayoutId, colors: readonly string[] = layoutColors(doc)): FlagDoc {
   const layout = getLayout(id);
@@ -62,7 +65,7 @@ export function switchLayout(doc: FlagDoc, id: LayoutId, colors: readonly string
       chosen.push(part.hex);
       continue;
     }
-    const spare = ['#FFFFFF', '#111111', '#FCD116', '#CE1126'].find((c) => !chosen.includes(c));
+    const spare = SPARE.find((c) => !chosen.includes(c));
     chosen.push(queue.shift() ?? (chosen.includes(part.hex) ? (spare ?? part.hex) : part.hex));
   }
   const taken = layout.parts.flatMap((p, i) => (p.kind === 'fimbriation' ? [] : [chosen[i]!]));
@@ -71,10 +74,36 @@ export function switchLayout(doc: FlagDoc, id: LayoutId, colors: readonly string
     if (part.kind === 'fimbriation' && taken.includes(part.hex)) chosen[i] = EDGINGS.find((c) => !taken.includes(c)) ?? part.hex;
   });
   const next = layout.create(chosen, { ratio: doc.ratio, name: doc.name });
-  return addedCharges(doc).reduce((d, c) => {
-    const hexes = c.colors.map((ref) => doc.palette[ref]!);
-    return insertCharge(d, { ...c, id: uniqueLayerId(d, c.id) }, hexes);
-  }, next);
+  const added = addedCharges(doc);
+  const withAdded = (flag: FlagDoc) =>
+    added.reduce((d, c) => insertCharge(d, { ...c, id: uniqueLayerId(d, c.id) }, c.colors.map((ref) => doc.palette[ref]!)), flag);
+  const full = withAdded(next);
+  if (!tinctureClashes(full).length) return full;
+
+  // The layouts that need an edging to alternate come with one, but only if that settles the matter.
+  const { edging } = layout;
+  const flags = edging ? [next, setFimbriation(next, edging.overlayId, edging)] : [next];
+  const slots = layout.parts.filter((p) => p.kind !== 'fimbriation').map((p) => p.layerId);
+  const arrange = (flag: FlagDoc) => {
+    const edges = listParts(flag).filter((p) => p.kind === 'fimbriation');
+    const room = [...new Set([...EDGINGS, ...taken])];
+    return arrangeColors(flag, {
+      slots,
+      colors: colors.slice(0, slots.length),
+      spare: SPARE,
+      edging: new Map(edges.map((p) => [p.layerId, [p.hex, ...room]])),
+    });
+  };
+  // Added symbols keep their colors. If they stand in the way, the layout still comes first.
+  for (const flag of flags) {
+    const done = arrange(withAdded(flag));
+    if (done) return done;
+  }
+  for (const flag of added.length ? flags : []) {
+    const done = arrange(flag);
+    if (done) return withAdded(done);
+  }
+  return full;
 }
 
 function insertCharge(doc: FlagDoc, charge: Charge, hexes: string[]): FlagDoc {
@@ -85,37 +114,13 @@ function insertCharge(doc: FlagDoc, charge: Charge, hexes: string[]): FlagDoc {
   });
 }
 
-const pick = <T,>(items: readonly T[], random: () => number): T => items[Math.floor(random() * items.length)]!;
-
-/** A random layout in colors from different families, so that every part can be told apart. */
+/** A random flag with light next to dark throughout. The ratio and the name stay. */
 export function surprise(doc: FlagDoc, random: () => number = Math.random): FlagDoc {
-  let next = randomFlag(doc, random);
+  const next = () => randomFlag(random, { ratio: doc.ratio, name: doc.name });
+  let flag = next();
   // Chance should never hand anyone a design the tool would not make a picture of.
-  for (let i = 0; i < 10 && checkDesign(next).blocked; i++) next = randomFlag(doc, random);
-  return next;
-}
-
-function randomFlag(doc: FlagDoc, random: () => number): FlagDoc {
-  const layout = pick(LAYOUTS, random);
-  const pool = [...PALETTE];
-  const colors = layout.parts.map(() => {
-    const swatch = pick(pool, random);
-    for (let i = pool.length - 1; i >= 0; i--) if (pool[i]!.family === swatch.family) pool.splice(i, 1);
-    return swatch.hex;
-  });
-  const variant = layout.variants.length ? pick(layout.variants, random).id : undefined;
-  return layout.create(colors, { ratio: doc.ratio, name: doc.name, ...(variant ? { variant } : {}) });
-}
-
-/** The everyday color that stands out most from everything in `hexes`. */
-function contrasting(hexes: readonly string[]): string {
-  const used = hexes.map(hexToOklab);
-  const distance = (hex: string) => {
-    const a = hexToOklab(hex);
-    return Math.min(...used.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])));
-  };
-  const options = ['#FFFFFF', '#FCD116', '#CE1126', '#111111', '#0039A6'];
-  return options.reduce((best, hex) => (distance(hex) > distance(best) + 1e-6 ? hex : best));
+  for (let i = 0; i < 10 && checkDesign(flag).blocked; i++) flag = next();
+  return flag;
 }
 
 export const canAddCharge = (doc: FlagDoc): boolean => {
@@ -123,11 +128,12 @@ export const canAddCharge = (doc: FlagDoc): boolean => {
   return symbolsLeft > 0 && groupsLeft > 0;
 };
 
-/** Put a symbol in the center. Returns the new document and the id of the symbol. */
+/** Put a symbol in the center, light on dark or dark on light. Returns the new document and the id of the symbol. */
 export function addCharge(doc: FlagDoc, charge: string): { doc: FlagDoc; id: string } {
   const id = uniqueLayerId(doc, charge);
   const added: Charge = { id, charge, x: 0.5, y: 0.5, size: 0.3, rotation: 0, arrangement: { type: 'single' }, colors: [0] };
-  return { doc: insertCharge(doc, added, [contrasting(doc.palette)]), id };
+  const next = insertCharge(doc, added, ['#FFFFFF']);
+  return { doc: setLayerColor(next, id, standOut(next, id, doc.palette)), id };
 }
 
 /** Paint the slots of a symbol separately, or all in one color. */
@@ -135,21 +141,20 @@ export function splitCharge(doc: FlagDoc, id: string, split: boolean): FlagDoc {
   const charge = findCharge(doc, id);
   if (!charge || getCharge(charge.charge)!.slots.length < 2) return doc;
   const first = doc.palette[charge.colors[0]!]!;
-  const hexes = split ? [first, contrasting([first])] : [first];
+  const hexes = split ? [first, first] : [first];
   const base = doc.palette.length;
-  return normalizePalette({
+  const next = normalizePalette({
     ...doc,
     palette: [...doc.palette, ...hexes],
     charges: doc.charges.map((c) => (c === charge ? { ...c, colors: hexes.map((_, i) => base + i) } : c)),
   });
+  const second = `${charge.id}.1`;
+  const options = ['#FFFFFF', '#FCD116', '#111111', '#CE1126', '#0039A6'].filter((hex) => hex !== first.toUpperCase());
+  return split ? setLayerColor(next, second, standOut(next, second, [first], options)) : next;
 }
 
-/** White, unless the part or its background is already white. */
-export function defaultEdging(doc: FlagDoc, overlayId: string): string {
-  const overlay = findOverlay(doc, overlayId);
-  const near = [overlay?.color, ...doc.field.colors].map((ref) => (ref === undefined ? '' : doc.palette[ref]));
-  return ['#FFFFFF', '#111111', '#FCD116', '#CE1126'].find((hex) => !near.includes(hex)) ?? '#FFFFFF';
-}
+/** The edging offered for an overlay: light around dark, dark around light, and unlike what lies beyond it. */
+export const defaultEdging = (doc: FlagDoc, overlayId: string): string => edgingColor(doc, [ownerId(overlayId)]);
 
 /** Remove an overlay (with anything drawn inside it) or a symbol. */
 export function removeLayer(doc: FlagDoc, layerId: string): FlagDoc {

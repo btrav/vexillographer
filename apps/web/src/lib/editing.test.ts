@@ -1,10 +1,22 @@
-import { applyVariant, createFromLayout, currentVariant, detectLayout, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@vexillographer/flag-core';
+import {
+  applyVariant, createFromLayout, currentVariant, detectLayout, FIXTURES, isLight, LAYOUTS, listParts, migrate, setHidden, setLayerColor, tinctureClashes, tincturePairs,
+  type FlagDoc, type LayoutId,
+} from '@vexillographer/flag-core';
 import { describe, expect, it } from 'vitest';
 import { dimensionsOf, setArrangement, setOffset, setStripeCount, setWavy } from './dimensions';
 import {
-  addCharge, ADVANCED_COUNT, ADVANCED_GROUPS, BASIC_LAYOUTS, canAddCharge, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, surprise, switchLayout,
+  addCharge, ADVANCED_COUNT, ADVANCED_GROUPS, BASIC_LAYOUTS, canAddCharge, defaultEdging, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, splitCharge, surprise, switchLayout,
 } from './editing';
 
+const [W, Y, R, G, B, K] = ['#FFFFFF', '#FCD116', '#CE1126', '#007A3D', '#0039A6', '#111111'] as const;
+/** The colors beside a part, and how many of them it clashes with. */
+const around = (doc: FlagDoc, id: string) => {
+  const hex = new Map(listParts(doc).map((p) => [p.layerId, p.hex]));
+  return {
+    edges: tincturePairs(doc).filter((p) => p.includes(id)).map(([a, b]) => hex.get(a === id ? b : a)!),
+    clashes: tinctureClashes(doc).filter((c) => c.layerIds.includes(id)).length,
+  };
+};
 const valid = (doc: unknown) => expect(migrate(doc)).toMatchObject({ ok: true });
 
 describe('layouts', () => {
@@ -32,19 +44,64 @@ describe('layouts', () => {
         valid(next);
         expect(next).toMatchObject({ name: 'Test', ratio: { h: 1, w: 2 } });
         expect(next.charges.some((c) => c.charge === 'crescent')).toBe(true);
+        // The colors that were there stay, though perhaps in another order.
         const kept = layoutColors(start).slice(0, to.parts.filter((p) => p.kind !== 'fimbriation').length);
-        expect(layoutColors(next).slice(0, kept.length)).toEqual(kept);
+        const left = layoutColors(next);
+        for (const hex of kept) expect(left.splice(left.indexOf(hex), 1)).toEqual([hex]);
       }
+    }
+  }, 60_000);
+
+  it('moves colors only when that sets light next to dark, and never swaps one for another', () => {
+    const colors = (id: LayoutId, hexes: string[]) => layoutColors(switchLayout(createFromLayout('horizontal-triband', hexes), id));
+    expect(colors('vertical-triband', [K, R, G])).toEqual([K, R, G]);
+    expect(colors('vertical-triband', [W, R, B])).toEqual([R, W, B]);
+    expect(colors('vertical-triband', [R, W, B])).toEqual([R, W, B]);
+    expect(colors('pall', [R, Y, B])).toEqual([R, B, K, Y]);
+    expect(colors('saltire', [R, B, W])).toEqual([R, B]);
+  });
+
+  it('brings the edging of a layout only where it settles the matter', () => {
+    const edged = switchLayout(createFromLayout('horizontal-triband', [R, W, B]), 'hoist-triangle');
+    expect(tinctureClashes(edged)).toEqual([]);
+    expect(edged.overlays[0]!.fimbriation).toBeDefined();
+    const bare = switchLayout(createFromLayout('horizontal-triband', [R, G, B]), 'hoist-triangle');
+    expect(layoutColors(bare)).toEqual([R, G, B]);
+    expect(bare.overlays[0]!.fimbriation).toBeUndefined();
+  });
+
+  it('keeps a hidden symbol when it rearranges the colors', () => {
+    const { doc, id } = addCharge(createFromLayout('horizontal-triband', [W, R, B]), 'crescent');
+    const next = switchLayout(setHidden(doc, id, true), 'vertical-triband');
+    expect(next.charges).toMatchObject([{ charge: 'crescent', hidden: true }]);
+    expect(layoutColors(next)).toEqual([R, W, B]);
+  });
+
+  it('surprises with light next to dark, and keeps the ratio and the name', () => {
+    for (let i = 0; i < 100; i++) {
+      const doc = surprise(createFromLayout('pall', [], { name: 'Test', ratio: { h: 1, w: 2 } }));
+      valid(doc);
+      expect(doc).toMatchObject({ name: 'Test', ratio: { h: 1, w: 2 } });
+      expect(tinctureClashes(doc)).toEqual([]);
     }
   });
 
-  it('surprises with parts in different colors', () => {
-    for (let i = 0; i < 100; i++) {
-      const doc = surprise(createFromLayout('pall'));
-      valid(doc);
-      const hexes = listParts(doc).map((p) => p.hex);
-      expect(new Set(hexes).size).toBe(hexes.length);
+  it('adds a symbol that contrasts with whatever is in the center', () => {
+    for (const l of LAYOUTS) {
+      const { doc, id } = addCharge(createFromLayout(l.id), 'star-5');
+      const { clashes, edges } = around(doc, id);
+      // On a mix of light and dark, the best it can do is to clash with the lesser part.
+      if (new Set(edges.map(isLight)).size === 1) expect([l.id, clashes]).toEqual([l.id, 0]);
     }
+    const { doc, id } = addCharge(createFromLayout('disc', [W, R]), 'mountain');
+    const split = splitCharge(doc, id, true);
+    expect(tinctureClashes(split).filter((c) => c.layerIds.every((x) => x.startsWith('mountain')))).toEqual([]);
+  });
+
+  it('offers an outline of the other kind', () => {
+    expect(defaultEdging(createFromLayout('saltire', [B, R]), 'saltire')).toBe(W);
+    expect(defaultEdging(createFromLayout('saltire', [Y, W]), 'saltire')).toBe(K);
+    expect(defaultEdging(createFromLayout('hoist-triangle', [Y, R, B]), 'hoist-triangle')).toBe(Y);
   });
 });
 

@@ -272,6 +272,20 @@ test('a tip adds fimbriation, which can be hidden, shown and undone', DESKTOP, a
   assert.doesNotMatch(await drawing(page), /^saltire/m);
 });
 
+test('marks the colors that keep light next to dark, and allows the others', DESKTOP, async (page) => {
+  await open(page);
+  const chart = page.getByRole('toolbar', { name: /^Color of/ });
+  const marked = () => chart.getByRole('button', { description: 'Keeps light next to dark' }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
+  // The hoist stripe lies beside yellow.
+  assert.equal((await marked()).length, 10);
+  await page.getByRole('toolbar', { name: /^Parts/ }).getByRole('button', { name: /^Middle stripe/ }).click();
+  assert.deepEqual(await marked(), ['White', 'Yellow']);
+  await chart.getByRole('button', { name: 'Black' }).click();
+  assert.match(await drawing(page), /field\.1 #111111/);
+  await page.getByRole('tab', { name: 'Tips' }).click();
+  await page.getByText(/The hoist stripe \(blue\) touches the middle stripe \(black\)/).waitFor();
+});
+
 test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
   await open(page);
   const strip = page.locator('#status');

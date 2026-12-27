@@ -1,5 +1,5 @@
 import {
-  createFromLayout, detectLayout, FIXTURES, getFixture, hexToOklab, LAYOUTS, listParts, mashup, migrate, render, touchingParts, type FlagDoc,
+  createFromLayout, detectLayout, FIXTURES, getFixture, hexToOklab, LAYOUTS, listParts, mashup, migrate, render, tinctureClashes, touchingParts, type FlagDoc,
 } from '..';
 import { describe, expect, it } from 'vitest';
 
@@ -51,11 +51,21 @@ describe('mashup', () => {
     }
   });
 
-  it('keeps the layout and ratio, and borrows the colors in order', () => {
+  it('sets light next to dark when the borrowed colors can', () => {
+    const three = tinctureClashes(mashup(fixture('czechia'), fixture('jamaica')));
+    expect(three.length).toBeGreaterThan(0); // Three parts that all touch cannot do it.
+    for (const colors of ['germany', 'france', 'jamaica', 'ireland']) {
+      for (const layout of ['france', 'germany', 'norway', 'panama', 'jamaica']) {
+        expect(tinctureClashes(mashup(fixture(layout), fixture(colors))), `${layout} in ${colors}`).toEqual([]);
+      }
+    }
+  });
+
+  it('keeps the layout and ratio, and borrows the colors in the nearest order that alternates', () => {
     const doc = mashup(fixture('france'), fixture('germany'));
     expect(detectLayout(doc)).toBe('vertical-triband');
     expect(doc.ratio).toEqual({ h: 2, w: 3 });
-    expect(listParts(doc).map((p) => p.hex)).toEqual(['#000000', '#DD0000', '#FFCC00']);
+    expect(listParts(doc).map((p) => p.hex)).toEqual(['#000000', '#FFCC00', '#DD0000']);
     expect(doc.name).toBe('');
   });
 

@@ -26,6 +26,13 @@ export function normalizePalette(doc: FlagDoc): FlagDoc {
   return { ...next, palette };
 }
 
+/** Recolor every part at once: `color` gets each layer id and its present color. */
+export function mapLayerColors(doc: FlagDoc, color: (layerId: string, hex: string) => string): FlagDoc {
+  const palette: string[] = [];
+  const next = mapColors(doc, (ref, id) => palette.push(color(id, doc.palette[ref]!)) - 1);
+  return normalizePalette({ ...next, palette });
+}
+
 /**
  * Recolor one part and leave the rest alone, even parts that had the same color.
  * Returns a new document, or the same one if there is no such part or nothing changes.

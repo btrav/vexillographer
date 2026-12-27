@@ -1,7 +1,7 @@
 import { setFimbriation, withoutHidden } from '../edit';
-import { getSwatch } from '../palette';
 import { listParts, type Part } from '../parts';
 import type { FlagDoc } from '../schema';
+import { edgingColor } from '../tincture/rule';
 import { coverage, type Coverage } from './coverage';
 import { looksSame, luminanceRatio, tinctureOf } from './tinctures';
 import { cap, list, lower, unique } from './words';
@@ -68,17 +68,9 @@ function groundsOf(own: readonly string[], cov: Coverage, parts: ReadonlyMap<str
   return found.map((g) => ({ ...g, share: g.share / total })).filter((g) => g.share >= MIN_SHARE);
 }
 
-/** The outline that sets a shape off: white around dark colors, the flag's darkest color (or black) around light ones. */
-function outlineFor(doc: FlagDoc, metal: boolean, avoid: readonly string[]): string {
-  const works = (hex: string) => avoid.every((a) => luminanceRatio(hex, a) >= 3);
-  if (!metal) return getSwatch('white').hex;
-  const own = doc.palette.filter((hex) => !isMetal(hex) && works(hex));
-  return own.sort((a, b) => luminanceRatio(b, '#FFFFFF') - luminanceRatio(a, '#FFFFFF'))[0] ?? getSwatch('black').hex;
-}
-
-/** Add an edging around several overlays at once. */
-export function outlineFix(doc: FlagDoc, overlayIds: readonly string[], metal: boolean, avoid: readonly string[]): Fix {
-  const hex = outlineFor(doc, metal, avoid);
+/** Add an edging around several overlays at once, light around dark or dark around light. */
+export function outlineFix(doc: FlagDoc, overlayIds: readonly string[]): Fix {
+  const hex = edgingColor(doc, overlayIds);
   return {
     label: `Add fimbriation (a ${name(hex)} outline)`,
     apply: (d) => overlayIds.reduce((next, id) => setFimbriation(next, id, { hex }), d),
@@ -113,8 +105,7 @@ export function contrast(doc: FlagDoc): ContrastFinding[] {
         layerIds: [slot, ...gs.map((g) => g.id)],
         colors: [hex, ...gs.map((g) => g.hex)],
       });
-      const fix = (gs: readonly Ground[]) =>
-        fixable ? { fix: outlineFix(doc, [id], metal, [hex, ...gs.map((g) => g.hex)]) } : {};
+      const fix = () => (fixable ? { fix: outlineFix(doc, [id]) } : {});
 
       const edgeShows = edgeHex !== undefined && !looksSame(edgeHex, hex) && !grounds.every((g) => looksSame(g.hex, edgeHex));
       if (sameShare >= 0.4 && !edgeShows) {
@@ -125,7 +116,7 @@ export function contrast(doc: FlagDoc): ContrastFinding[] {
           message: all
             ? `${cap(the(part.term))} is the same color as what it sits on, so it cannot be seen.`
             : `${cap(the(part.term))} is the same color as part of what it sits on, so that part of it cannot be seen.`,
-          ...fix(same),
+          ...fix(),
         });
         continue;
       }
@@ -141,7 +132,7 @@ export function contrast(doc: FlagDoc): ContrastFinding[] {
             ...where(others),
             metal,
             message: `${cap(name(hex))} on ${list(names)} can be hard to tell apart from far away.`,
-            ...fix(others),
+            ...fix(),
           });
         }
         continue;

@@ -53,8 +53,8 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `setDoc(doc, { coalesceKey?, select? })` | Replace the flag and add an undo step. Clears `status`, so call `setStatus` afterwards. Passing the same object does nothing. It refuses a flag with too many symbols and says so; otherwise it does not validate. Run `migrate` on anything from outside. |
 | `load(doc, arrival?, status?)` | Start over with a flag from outside. Clears the history. |
 | `select(id)`, `undo()`, `redo()`, `setStatus(fact, dryLine?)`, `setDry(dry)`, `toggleLock(id)` | As named. |
-| `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. Edging keeps its own color. |
-| `surprise()` | A random layout in random colors. |
+| `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. Edging keeps its own color. If the kept colors would put dark beside dark or light beside light, they change places when an order exists that avoids it; the colors themselves never change. |
+| `surprise()` | A random layout in random colors, light next to dark throughout (`randomFlag` in the core). |
 
 Edits in a row with the same `coalesceKey` become one undo step if each follows the last within
 `BURST_MS` (1.5 seconds). A key that starts with `drag:` has no time limit; use a new one for each drag.
@@ -62,6 +62,13 @@ Edits in a row with the same `coalesceKey` become one undo step if each follows 
 An input that holds unfinished text sets `data-native-undo`, so that Ctrl+Z edits the text and not the flag.
 
 Show a dry line only when `useDry()` is true: it is false in the Plain voice and for a blocked design.
+
+## Light next to dark
+
+In the color chart a small dot marks the swatches that would leave the selected part light next to dark on every side it
+touches; the line under the chart says so, and each marked button points to it with `aria-describedby`. It is a hint: every
+color can be chosen, and nothing is recolored after an edit. A new symbol, the outline on offer and Mashup start from colors that
+contrast. The rule itself lives in the core, under `src/tincture/`.
 
 ## What loads when
 

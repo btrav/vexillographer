@@ -30,6 +30,12 @@ describe('tinctureOf', () => {
   ])('%s is nearest to %s', (hex, tincture, colorName, approximate) => {
     expect(tinctureOf(hex)).toMatchObject({ tincture, colorName, approximate });
   });
+  test.each([
+    // The borderline: light blue and orange are colors, however bright, until they are pale enough to be nearly white.
+    ['#6CACE4', false], ['#75AADB', false], ['#87CEEB', false], ['#F77F00', false], ['#FF9933', false], ['#C9E4F7', true], ['#00FFFF', true],
+    ['#FFC0CB', true], ['#FF69B4', false], ['#C0C0C0', true], ['#808080', false], ['#F4F5F0', true], ['#D4AF37', true], ['#FFBF00', true],
+    ['#808000', false], ['#8B4513', false], ['#228B22', false], ['#98FF98', true], ['#7F00FF', false], ['#E6E6FA', true],
+  ])('sorts %s as light: %s', (hex, light) => expect(tinctureOf(hex).metal).toBe(light));
   it('explains orange', () => expect(tinctureOf('#FF883E').note).toMatch(/no classic heraldic name/));
 });
 
@@ -97,10 +103,30 @@ describe('tips', () => {
     ]);
   });
   it('offers one fix for one kind of clash', () => {
-    const doc = createFromLayout('pall');
+    const doc = createFromLayout('pall', [R, B, K, G]);
     const [tip] = tips(doc);
     expect(tip).toMatchObject({ id: 'dark-on-dark', fix: { label: 'Add fimbriation (a white outline)' } });
     expect(ids(tip!.fix!.apply(doc))).not.toContain('dark-on-dark');
+  });
+  it('names both parts, in plain words before the heraldic term, and cites a flag that breaks the rule', () => {
+    const [tip] = tips(createFromLayout('saltire', [B, R]));
+    expect(tip!.observation).toBe('The saltire (red) sits on the field (blue): dark beside dark.');
+    expect(tip!.reason).toMatch(/^Light next to dark .* rule of tincture/);
+    expect(tip!.exception).toMatch(/Albania/);
+    expect(tips(createFromLayout('saltire', [W, Y]))[0]).toMatchObject({ id: 'light-on-light', observation: 'The saltire (yellow) sits on the field (white): light beside light.' });
+  });
+  it('speaks up for parts side by side, and edges the one that can be', () => {
+    expect(tips(createFromLayout('vertical-triband', [K, R, Y]))[0]).toMatchObject({
+      id: 'dark-beside-dark', observation: 'The hoist stripe (black) touches the middle stripe (red): dark beside dark.',
+    });
+    expect(tips(createFromLayout('vertical-triband', [K, R, Y]))[0]).not.toHaveProperty('fix');
+    expect(ids(createFromLayout('bicolor', [W, Y]))).toEqual(['close-neighbors']);
+    for (const [colors, light] of [[[W, R, B], 'white'], [[Y, R, B], 'yellow']] as const) {
+      const doc = createFromLayout('hoist-triangle', colors);
+      const [tip] = tips(doc);
+      expect(tip!.fix!.label).toBe(`Add fimbriation (a ${light} outline)`);
+      expect(ids(tip!.fix!.apply(doc))).toEqual(['nothing']);
+    }
   });
   it('merges repeats', () => {
     for (const l of LAYOUTS) {
@@ -110,7 +136,7 @@ describe('tips', () => {
   });
   it('counts colors and symbols, and spots tiny details', () => {
     expect(tips(getFixture('south-africa')!.doc)).toMatchObject([{ id: 'color-count', observation: 'This flag uses six colors.' }]);
-    expect(ids(getFixture('united-states')!.doc)).toEqual(['charge-count', 'thumbnail']);
+    expect(ids(getFixture('united-states')!.doc)).toEqual(['dark-beside-dark', 'charge-count', 'thumbnail']);
   });
   it('does not call its own outline too thin', () => {
     const doc = createFromLayout('saltire', [B, R]);

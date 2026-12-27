@@ -34,6 +34,24 @@
 .swatch[aria-pressed='true']:focus-visible {
   outline-offset: 5px;
 }
+/* Marks the colors that would leave the part light next to dark. Its meaning is written out below the chart. */
+.dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.swatch .dot {
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 3px);
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .current {
   font-size: var(--size-lead);
 }

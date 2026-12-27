@@ -35,8 +35,13 @@ Each preset: id, term, plain explanation, part names (term + explanation, e.g. "
 ## Palette and heraldry
 12 swatches: White/Argent(metal), Yellow/Or(metal), Orange/"Orange"(no classic name), Red/Gules, Green/Vert, Dark green/Vert,
 Light blue/Bleu celeste(modern), Blue/Azure, Navy/Azure, Black/Sable, Purple/Purpure, Maroon/Murrey(approximate). Free hex too; nearest tincture is inferred.
-Contrast check = rule of tincture (shape ON another, not stripes side by side) + luminance ratio. Shape same color as its field = "cannot be seen".
-Tips: observation, reason, famous exception, one-tap fix (add fimbriation). Never block, no score.
+Rule of tincture: light (metals: white, yellow) next to dark (colors: all others, light blue and orange included) wherever two parts visibly touch, stripes side by side too.
+Free colors: pale enough to be nearly white = light; dull gold and mid gray = dark. An edging in the color of the part beyond it merges with it and does not clash.
+We always follow it in what we make: every layout's default, Surprise me (2-4 colors, white and yellow, light and dark fields), a new symbol's color, the outline on offer. Mashup and
+switching layouts follow it when the same colors allow, by reordering them, never by replacing them. Seven layouts in which three parts all touch (triangle, band, trapezoid or canton at the pole over stripes) have an edging for it.
+The person's own choices are never blocked or changed. The color chart marks the swatches that keep light next to dark with a small dot, explained in a line beneath it and in the button's description.
+Contrast check = the rule for a shape ON another, then a milder tip for parts side by side, + luminance ratio. Shape same color as its field = "cannot be seen".
+Tips: observation (names both parts), reason ("light next to dark" before the heraldic term), famous exception, one-tap fix (add fimbriation). Never block, no score.
 Blazon generated from structure. Plain description first ("A white saltire (a diagonal cross) on a blue background."), blazon beneath.
 Matching outer bands blazon as "Gules, a pale Argent"/"a fess". Unsupported => label "Approximate blazon" and name the gap. Never invent terms.
 Every heraldic word has a one-sentence definition (see DEF in docs/mockup.dc.html).

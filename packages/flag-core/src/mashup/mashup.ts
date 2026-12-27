@@ -1,7 +1,8 @@
-import { normalizePalette, withoutHidden } from '../edit';
+import { mapLayerColors, withoutHidden } from '../edit';
 import { hexToOklab, PALETTE } from '../palette';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
+import { isLight, tincturePairs } from '../tincture/rule';
 import { touchingParts } from './touching';
 
 /** Colors closer than this (in OKLab) would look like one part. */
@@ -24,7 +25,8 @@ const GRID = ['00', '55', 'AA', 'FF'].flatMap((r, _, v) => v.flatMap((g) => v.ma
  * The layout of one flag in the colors of another. Parts that matched in the layout still match,
  * unless they touch: in the result no two touching parts (see `touchingParts`) share a color, or
  * have colors too close to tell apart when anything better is available. Borrowed colors are used in the
- * order in which their flag lists them; a layout with more parts gets extra colors from the palette.
+ * order in which their flag lists them, unless another order sets light next to dark throughout; a layout with
+ * more parts gets extra colors from the palette.
  * The result has no name, because it is neither flag.
  */
 export function mashup(layoutDoc: FlagDoc, colorDoc: FlagDoc): FlagDoc {
@@ -54,6 +56,52 @@ export function mashup(layoutDoc: FlagDoc, colorDoc: FlagDoc): FlagDoc {
   }
 
   const borrowed = [...new Set(listParts(colorDoc).map((p) => p.hex.toUpperCase()))];
+  const colorOf = byRule(layoutDoc, groups, neighbors, borrowed) ?? inOrder(groups, neighbors, borrowed);
+  return { ...mapLayerColors(layoutDoc, (id) => colorOf.get(id)!), name: '' };
+}
+
+type Neighbors = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** Steps spent on looking for an order that keeps the rule of tincture. */
+const MAX_STEPS = 5000;
+
+/**
+ * Borrowed colors only, as many of them as possible and as near to their order as possible, with light next to dark
+ * at every visible edge. Null when they cannot do it.
+ */
+function byRule(doc: FlagDoc, groups: readonly string[][], neighbors: Neighbors, borrowed: readonly string[]): Map<string, string> | null {
+  const groupOf = new Map(groups.flatMap((g, i) => g.map((id) => [id, i] as const)));
+  const near = groups.map((g) => new Set(g.flatMap((id) => [...neighbors.get(id)!]).map((id) => groupOf.get(id)!)));
+  const alternate = groups.map(() => new Set<number>());
+  for (const [a, b] of tincturePairs(doc)) {
+    alternate[groupOf.get(a)!]!.add(groupOf.get(b)!);
+    alternate[groupOf.get(b)!]!.add(groupOf.get(a)!);
+  }
+  const chosen: string[] = [];
+  const light = new Map(borrowed.map((hex) => [hex, isLight(hex)]));
+  let steps = 0;
+  const visit = (least: number): boolean => {
+    const at = chosen.length;
+    const used = new Set(chosen);
+    if (at === groups.length) return true;
+    if (steps++ > MAX_STEPS || used.size + groups.length - at < least) return false;
+    for (const hex of [...borrowed.filter((c) => !used.has(c)), ...borrowed.filter((c) => used.has(c))]) {
+      if (chosen.some((c, i) => (near[at]!.has(i) && distance(c, hex) < MIN_DISTANCE) || (alternate[at]!.has(i) && light.get(c) === light.get(hex)))) continue;
+      chosen.push(hex);
+      if (visit(least)) return true;
+      chosen.pop();
+    }
+    return false;
+  };
+  for (let least = Math.min(groups.length, borrowed.length); least > 0; least--) {
+    steps = 0;
+    if (visit(least)) return new Map(groups.flatMap((g, i) => g.map((id) => [id, chosen[i]!] as const)));
+  }
+  return null;
+}
+
+/** Each color in turn, passing over those too close to a neighbor. */
+function inOrder(groups: readonly string[][], neighbors: Neighbors, borrowed: readonly string[]): Map<string, string> {
   const colorOf = new Map<string, string>();
   const used = new Set<string>();
   for (const group of groups) {
@@ -69,24 +117,5 @@ export function mashup(layoutDoc: FlagDoc, colorDoc: FlagDoc): FlagDoc {
     used.add(color);
     for (const id of group) colorOf.set(id, color);
   }
-
-  // Give every part its own palette entry, then merge the duplicates.
-  const palette: string[] = [];
-  const paint = (id: string) => {
-    const hex = colorOf.get(id)!;
-    const at = palette.indexOf(hex);
-    return at >= 0 ? at : palette.push(hex) - 1;
-  };
-  return normalizePalette({
-    ...layoutDoc,
-    name: '',
-    field: { ...layoutDoc.field, colors: layoutDoc.field.colors.map((_, i) => paint(`field.${i}`)) } as FlagDoc['field'],
-    overlays: layoutDoc.overlays.map((o) => ({
-      ...o,
-      color: paint(o.id),
-      ...(o.fimbriation ? { fimbriation: { ...o.fimbriation, color: paint(`${o.id}.fimbriation`) } } : {}),
-    })),
-    charges: layoutDoc.charges.map((c) => ({ ...c, colors: c.colors.map((_, i) => paint(i ? `${c.id}.${i}` : c.id)) })),
-    palette,
-  });
+  return colorOf;
 }

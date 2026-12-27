@@ -9,7 +9,7 @@ export interface Tincture {
   /** Heraldic name: "Gules". */
   tincture: string;
   term: GlossaryKey;
-  /** White and yellow are "metals"; everything else is a "color". */
+  /** White and yellow are "metals", which are light; everything else is a "color", which counts as dark. See `metalOf`. */
   metal: boolean;
   /** True when the heraldic name is missing or only roughly right. */
   approximate: boolean;
@@ -37,8 +37,25 @@ const from = (id: SwatchId, colorName?: string, note?: string): Tincture => {
   };
 };
 
+/** OKLab lightness from which any color at all is light next to a dark one: pale pink, pale blue, mint. */
+const PALE = 0.85;
+/** Gold and silver darker than this no longer read as light: old gold, khaki, mid gray. */
+const DULL = 0.65;
+
+/**
+ * Light (a metal) or dark (a color), for the rule of tincture. The nearest swatch decides, but for two cases that its
+ * name would get wrong: a color so pale that it is light whatever its hue, and a gold or gray too dull to be a metal.
+ * Orange and light blue (bleu celeste) stay colors, as heralds have it, so they go beside white and yellow.
+ */
+const metalOf = (metal: boolean, lightness: number): boolean => (metal ? lightness >= DULL : lightness >= PALE);
+
 /** The nearest heraldic tincture for any "#RRGGBB" color. Everyday names outside heraldry (gray, pink, brown) are kept. */
 export function tinctureOf(hex: string): Tincture {
+  const nearest = nameOf(hex);
+  return { ...nearest, metal: metalOf(nearest.metal, hexToOklab(hex)[0]) };
+}
+
+function nameOf(hex: string): Tincture {
   const [l, a, b] = hexToOklab(hex);
   const chroma = Math.hypot(a, b);
   const hue = (Math.atan2(b, a) * 180) / Math.PI;

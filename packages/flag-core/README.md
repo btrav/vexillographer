@@ -151,7 +151,8 @@ function to the next version), and test it. Version 0 is a toy that was never re
 | `setHidden(doc, layerId, hide)` | Hides or shows an overlay or charge. It keeps its place and settings. |
 | `withoutHidden(doc)` | The flag as it looks. Drawing, words, similarity and safety already use it. Hiding a canton hides what is drawn inside it. |
 | `applyVariant(doc, variant)`, `currentVariant(doc, layout)` | Changes or names the variant of the flag's layout. |
-| `normalizePalette(doc)` | Merges duplicate colors and drops unused ones. The two above already do this. |
+| `mapLayerColors(doc, (layerId, hex) => hex)` | Recolors every part at once. |
+| `normalizePalette(doc)` | Merges duplicate colors and drops unused ones. The functions that recolor already do this. |
 | `uniqueLayerId(doc, base)` | A free id. |
 
 These do not validate `hex` or `width`; run `migrate` on the result if they come from free input. For
@@ -171,8 +172,10 @@ are thin is a fimbriated triband, and those two parts have kind `fimbriation`. T
 `Layout = { id, term, explanation, parts, variants, examples, create(colors?, options?) }`
 
 - `colors`: hex values for `parts`, in order. Missing or malformed ones keep the default.
-- `options`: `{ variant?, ratio?, name? }`. `variant` is an id from `layout.variants`; the first is the
+- `options`: `{ variant?, ratio?, name?, edging? }`. `variant` is an id from `layout.variants`; the first is the
   default. Every variant has the same parts.
+- `layout.edging` is set for the seven layouts that need an edging to set light next to dark (see below). It is not one of
+  `parts`. Without `colors`, the default flag has it; with `colors`, only when you pass `options.edging`.
 - `examples`: two real flags, names only, or one where no second is a good fit.
 
 Ids: `horizontal-triband`, `vertical-triband`, `bicolor`, `plain-charge`, `canton`, `nordic-cross`,
@@ -187,13 +190,45 @@ combines overlays in a way no single layout covers. A document does not store it
 
 **To add a layout:** add its id to `LayoutId` and an entry to `PRESETS` in `src/layouts.ts`. Color
 references in `build()` are positions in the part list. Teach `detectLayout` about it; the tests check
-that the two agree. They also expect exactly 39 layouts. Each one also needs
+that the two agree. They also expect exactly 39 layouts, and default colors that set light next to dark. Each one also needs
 an entry in `heraldry/glossary.ts`, and in the app a family in `LAYOUT_GROUPS` and a paragraph in `aboutText.ts`.
 
 ## Palette
 
 `PALETTE` (12 `Swatch`es: `{ id, name, hex, tincture, metal, family, note? }`), `getSwatch(id)`,
 `nearestSwatch(hex)` (infers a tincture for any color, by OKLab distance), `hexToOklab(hex)`.
+
+## Light next to dark: the rule of tincture
+
+White and yellow (metals) are light, every other swatch (a color) is dark, and touching parts should alternate. `src/tincture/`
+holds the rule. Nothing in it stops a person from choosing otherwise, and real flags are never altered.
+
+**Light or dark** is `tinctureOf(hex).metal`, or `isLight(hex)`. The nearest swatch decides, with two corrections by OKLab
+lightness: any color of 0.85 or more is light whatever its hue (pale pink, pale blue, mint), and gold or gray below 0.65 is
+dark. Light blue (bleu celeste) and orange are colors, so they go beside white and yellow and not beside red.
+
+**Touching** (`tincturePairs`) means sharing an edge that can be seen. Quarters beneath a wide cross do not touch, nor do
+corners. An overlay with edging touches only its edging. An edging in the very color of the part beyond it draws no line there
+and does not clash with it.
+
+| Function | Result |
+| --- | --- |
+| `tinctureClashes(doc)` | Every touching pair that is light beside light or dark beside dark, for any document |
+| `tinctureCheck(doc, layerId)` | A test for colors: would this part, painted so, contrast with everything it touches? |
+| `tincturePlans(doc)` | Every way to share out light and dark over the parts, with edging added only where nothing else works |
+| `arrangeColors(doc, { slots, colors, spare, edging })` | The given colors in the nearest order that keeps the rule, or `null` |
+| `edgingColor(doc, overlayIds)` | The edging to offer: light around dark, dark around light, and unlike what lies beyond |
+| `standOut(doc, layerId, unlike, options?)` | The best everyday color for one part, such as a new symbol |
+| `randomFlag(random?, { layout?, variant?, ratio?, name? })` | "Surprise me". Two to four colors, and no clash in any layout |
+| `seededRandom(seed)` | Random numbers that can be repeated, for `randomFlag` |
+
+Three parts that all touch each other cannot alternate. That is so in `hoist-triangle`, `hoist-band`, `stripes-canton`,
+`bicolor-canton`, `hoist-triangle-stripes`, `hoist-band-stripes` and `hoist-trapezoid`. There the overlay gets an edging of the
+other kind, in the color of the stripe that it would match. Where an edging cannot help, as with a symbol across two colors,
+as few pairs as possible stay alike.
+
+`contrast` and `tips` speak up in two steps: a shape on a field of its own kind, then parts side by side. `mashup` borrows
+colors in the nearest order that keeps the rule, and in their own order when none does.
 
 ## Charges, fixtures and the license ledger
 

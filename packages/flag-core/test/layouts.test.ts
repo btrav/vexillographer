@@ -18,7 +18,10 @@ describe('layouts', () => {
     for (const v of l.variants.length ? l.variants.map((x) => x.id) : [undefined]) {
       const doc = l.create([], { variant: v });
       expect(detectLayout(doc)).toBe(id);
-      expect(listParts(doc).map((p) => p.layerId)).toEqual(l.parts.map((p) => p.layerId));
+      // The default flag has the edging that its layout asks for, which is not among the parts to color.
+      const edging = `${l.edging?.overlayId}.fimbriation`;
+      expect(listParts(doc).map((p) => p.layerId).filter((x) => x !== edging)).toEqual(l.parts.map((p) => p.layerId));
+      expect(listParts(doc).find((p) => p.layerId === edging)?.hex).toBe(l.edging?.hex);
     }
     // Each part takes the color at its own position.
     const colors = l.parts.map((_, i) => `#0000${(16 + i).toString(16).toUpperCase()}`);

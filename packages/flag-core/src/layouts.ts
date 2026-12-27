@@ -1,4 +1,4 @@
-import { normalizePalette, withoutHidden } from './edit';
+import { normalizePalette, setFimbriation, withoutHidden } from './edit';
 import { getSwatch, type SwatchId } from './palette';
 import { listParts, type Part } from './parts';
 import { CURRENT_VERSION } from './limits';
@@ -25,6 +25,11 @@ export interface LayoutVariant {
 export interface CreateOptions {
   /** Id from `Layout.variants`. Defaults to the first. */
   variant?: string;
+  /**
+   * Edging for the overlay in `Layout.edging`, as a hex color. Left out, the default flag has its own edging and one
+   * in colors of your choice has none.
+   */
+  edging?: string;
   /** Defaults to 2:3. */
   ratio?: { h: number; w: number };
   name?: string;
@@ -36,8 +41,13 @@ export interface Layout {
   term: string;
   /** Plain explanation, shown beneath. */
   explanation: string;
-  /** Selectable parts of the default document, in paint order. */
+  /** Selectable parts, in paint order, without the edging described under `edging`. */
   parts: readonly Part[];
+  /**
+   * The overlay that needs an edging for light to meet dark on every side, because it touches parts that also
+   * touch each other. Set for seven layouts; the default flag has the edging.
+   */
+  edging?: { overlayId: string; hex: string };
   /** Directions the layout comes in. Empty when there is only one. */
   variants: readonly LayoutVariant[];
   /** Real flags that use it, by name: two, or one where no second is a good fit. */
@@ -59,6 +69,8 @@ interface Preset {
   explanation: string;
   examples: [string, string?];
   colors: SwatchId[];
+  /** Color of an edging around the first overlay. */
+  edging?: SwatchId;
   variants?: LayoutVariant[];
   build(variant: string | undefined): Structure;
 }
@@ -162,6 +174,7 @@ const PRESETS: Preset[] = [
     explanation: 'A triangle at the pole.',
     examples: ['Czechia', 'Philippines'],
     colors: ['white', 'red', 'blue'],
+    edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
       overlays: [{ id: 'hoist-triangle', type: 'hoist-triangle', depth: 0.45, base: 1, color: 2 }],
@@ -189,7 +202,7 @@ const PRESETS: Preset[] = [
     term: 'Per bend',
     explanation: 'Divided in two by a diagonal line.',
     examples: ['Papua New Guinea', 'Bhutan'],
-    colors: ['red', 'black'],
+    colors: ['maroon', 'yellow'],
     variants: DIAGONALS,
     build: (v) => ({ field: { type: 'diagonal', direction: direction(v), colors: [0, 1] } }),
   },
@@ -210,7 +223,7 @@ const PRESETS: Preset[] = [
     term: 'Pall',
     explanation: 'A Y shape on its side.',
     examples: ['South Africa', 'Vanuatu'],
-    colors: ['red', 'blue', 'black', 'green'],
+    colors: ['red', 'blue', 'black', 'yellow'],
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
       overlays: [
@@ -257,6 +270,7 @@ const PRESETS: Preset[] = [
     explanation: 'An upright bar at the pole.',
     examples: ['Madagascar', 'Benin'],
     colors: ['yellow', 'red', 'green'],
+    edging: 'yellow',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
       overlays: [{ id: 'hoist-band', type: 'hoist-band', width: 1 / 3, color: 2 }],
@@ -354,7 +368,7 @@ const PRESETS: Preset[] = [
     term: 'Gyronny',
     explanation: 'Wedges that meet in the center.',
     examples: ['North Macedonia', 'Arizona'],
-    colors: ['orange', 'navy'],
+    colors: ['yellow', 'navy'],
     variants: [
       { id: '8', term: 'Of eight', explanation: 'Eight wedges, the classic form.' },
       { id: '16', term: 'Of sixteen', explanation: 'Sixteen narrower wedges.' },
@@ -367,6 +381,7 @@ const PRESETS: Preset[] = [
     explanation: 'Level stripes with a box in the corner.',
     examples: ['United States', 'Liberia'],
     colors: ['green', 'white', 'navy'],
+    edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 9, colors: [0, 1] },
       overlays: [{ id: 'canton', type: 'canton', w: 0.4, h: 5 / 9, color: 2 }],
@@ -378,6 +393,7 @@ const PRESETS: Preset[] = [
     explanation: 'A triangle at the pole over three level stripes.',
     examples: ['Sudan', 'Jordan'],
     colors: ['light-blue', 'white', 'green', 'navy'],
+    edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
       overlays: [{ id: 'hoist-triangle', type: 'hoist-triangle', depth: 0.4, base: 1, color: 3 }],
@@ -389,6 +405,7 @@ const PRESETS: Preset[] = [
     explanation: 'An upright bar at the pole beside three level stripes.',
     examples: ['United Arab Emirates', 'Oman'],
     colors: ['orange', 'white', 'blue', 'navy'],
+    edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
       overlays: [{ id: 'hoist-band', type: 'hoist-band', width: 0.28, color: 3 }],
@@ -400,6 +417,7 @@ const PRESETS: Preset[] = [
     explanation: 'Two level stripes with a box in the upper corner by the pole.',
     examples: ['Chile', 'La Demajagua, Cuba'],
     colors: ['yellow', 'green', 'navy'],
+    edging: 'yellow',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
       overlays: [{ id: 'canton', type: 'canton', w: 1 / 3, h: 0.5, color: 2 }],
@@ -446,7 +464,8 @@ const PRESETS: Preset[] = [
     term: 'Hoist trapezoid',
     explanation: 'A shape at the pole that narrows to a flat end, over three level stripes.',
     examples: ['Kuwait'],
-    colors: ['yellow', 'white', 'light-blue', 'maroon'],
+    colors: ['orange', 'white', 'light-blue', 'maroon'],
+    edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
       overlays: [{ id: 'hoist-trapezoid', type: 'hoist-trapezoid', depth: 0.3, base: 1, end: 1 / 3, color: 3 }],
@@ -457,7 +476,7 @@ const PRESETS: Preset[] = [
     term: 'Rays from a corner',
     explanation: 'Bands that fan out from a corner by the pole.',
     examples: ['Seychelles', 'Marshall Islands'],
-    colors: ['navy', 'light-blue', 'white', 'yellow', 'orange'],
+    colors: ['navy', 'yellow', 'light-blue', 'white', 'orange'],
     variants: [
       { id: 'lower-hoist', term: 'From below', explanation: 'Start at the bottom corner by the pole.' },
       { id: 'upper-hoist', term: 'From above', explanation: 'Start at the top corner by the pole.' },
@@ -480,7 +499,7 @@ const PRESETS: Preset[] = [
     term: 'Pile on a bicolor',
     explanation: 'A long triangle between two colors.',
     examples: ['Eritrea'],
-    colors: ['yellow', 'green', 'black'],
+    colors: ['green', 'black', 'yellow'],
     variants: [
       { id: 'hoist', term: 'From the hoist', explanation: 'Narrows toward the free end.' },
       { id: 'fly', term: 'From the fly', explanation: 'Narrows toward the pole.' },
@@ -525,7 +544,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 function create(preset: Preset, colors: readonly string[] = [], options: CreateOptions = {}): FlagDoc {
   const variant = options.variant ?? preset.variants?.[0]?.id;
   const { field, overlays = [], charges = [] } = preset.build(variant);
-  return normalizePalette({
+  const doc = normalizePalette({
     v: CURRENT_VERSION,
     name: options.name ?? '',
     ratio: options.ratio ?? { h: 2, w: 3 },
@@ -537,6 +556,8 @@ function create(preset: Preset, colors: readonly string[] = [], options: CreateO
     overlays,
     charges,
   });
+  const edging = options.edging ?? (colors.length || !preset.edging ? undefined : getSwatch(preset.edging).hex);
+  return edging !== undefined && HEX.test(edging) && overlays[0] ? setFimbriation(doc, overlays[0].id, { hex: edging }) : doc;
 }
 
 /** All layouts. The editor groups them its own way. */
@@ -546,7 +567,8 @@ export const LAYOUTS: readonly Layout[] = PRESETS.map((p) => ({
   explanation: p.explanation,
   examples: p.examples,
   variants: p.variants ?? [],
-  parts: listParts(create(p)),
+  parts: listParts(create(p, p.colors.map((id) => getSwatch(id).hex))),
+  ...(p.edging ? { edging: { overlayId: p.build(undefined).overlays![0]!.id, hex: getSwatch(p.edging).hex } } : {}),
   create: (colors, options) => create(p, colors, options),
 }));
 

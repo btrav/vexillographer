@@ -1,5 +1,5 @@
-import { getSwatch, listParts, PALETTE, setLayerColor, tinctureOf } from '@vexillographer/flag-core';
-import { useId, useState } from 'react';
+import { getSwatch, listParts, luminanceRatio, PALETTE, setLayerColor, tinctureCheck, tinctureOf } from '@vexillographer/flag-core';
+import { useId, useMemo, useState } from 'react';
 import { describeColor, parseHex, toRgb } from '../lib/colors';
 import { ownerId } from '../lib/editing';
 import { useEditor } from '../store';
@@ -17,6 +17,9 @@ export function ColorPanel() {
   const tincture = tinctureOf(part.hex);
   const near = getSwatch(tincture.swatchId);
   const exact = near.hex === part.hex;
+  /** Swatches that would leave this part light next to dark on every side. A hint: any color can be chosen. */
+  const alternating = useMemo(() => new Set(PALETTE.map((s) => s.hex).filter(tinctureCheck(doc, selectedLayerId))), [doc, selectedLayerId]);
+  const hintId = useId();
   const paint = (hex: string, coalesceKey?: string) => setDoc(setLayerColor(doc, selectedLayerId, hex), coalesceKey ? { coalesceKey } : {});
 
   return (
@@ -26,21 +29,33 @@ export function ColorPanel() {
         <strong>{part.term}</strong> is {describeColor(part.hex)}
       </p>
       <div role="toolbar" aria-label={`Color of ${part.term}`} className={styles.swatches} onKeyDown={onRovingKeys}>
-        {PALETTE.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={styles.swatch}
-            style={{ background: s.hex }}
-            aria-label={s.name}
-            title={s.name}
-            aria-pressed={s.hex === part.hex}
-            tabIndex={s === near ? 0 : -1}
-            disabled={isLocked}
-            onClick={() => paint(s.hex)}
-          />
-        ))}
+        {PALETTE.map((s) => {
+          const marked = alternating.has(s.hex);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className={styles.swatch}
+              style={{ background: s.hex }}
+              aria-label={s.name}
+              title={marked ? `${s.name}: light next to dark` : s.name}
+              aria-describedby={marked ? hintId : undefined}
+              aria-pressed={s.hex === part.hex}
+              tabIndex={s === near ? 0 : -1}
+              disabled={isLocked}
+              onClick={() => paint(s.hex)}
+            >
+              {marked && <span className={styles.dot} style={{ background: luminanceRatio(s.hex, '#111111') >= 4.5 ? '#111111' : '#FFFFFF' }} />}
+            </button>
+          );
+        })}
       </div>
+      {alternating.size > 0 && (
+        <p className={`${ui.note} ${styles.hint}`}>
+          <span className={styles.dot} aria-hidden="true" />
+          <span id={hintId}>Keeps light next to dark</span>
+        </p>
+      )}
       <HexField key={selectedLayerId} hex={part.hex} disabled={isLocked} onPaint={paint} />
       <div className={styles.rows}>
         <Inspector />

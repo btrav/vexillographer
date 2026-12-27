@@ -2,6 +2,7 @@ import { withoutHidden } from '../edit';
 import { getCharge } from '../charges';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
+import { isEdging, tinctureClashes } from '../tincture/rule';
 import { contrast, outlineFix, type ContrastFinding, type ContrastKind, type Fix } from './contrast';
 import { tinctureOf } from './tinctures';
 import { list, lower, numberWord, unique } from './words';
@@ -24,6 +25,15 @@ const THUMBNAIL = 24;
 
 const colorsOf = (findings: readonly ContrastFinding[]) => findings.map((f) => f.colors.map((c) => tinctureOf(c).colorName));
 
+/** "The saltire (red) sits on the field (blue)", for up to two pairs. The rest come up once these are settled. */
+function namePairs(doc: FlagDoc, pairs: ReadonlyArray<readonly [string, readonly string[]]>, verb: string): string {
+  const parts = new Map(listParts(doc).map((p) => [p.layerId, p]));
+  const name = (id: string) => `the ${lower(parts.get(id)!.term)} (${tinctureOf(parts.get(id)!.hex).colorName})`;
+  const clauses = pairs.slice(0, 2).map(([a, others]) => `${name(a)} ${verb} ${list(others.map(name))}`);
+  return list(clauses).replace(/^./, (c) => c.toUpperCase());
+}
+const bothAre = (metal: boolean | undefined) => (metal ? 'light beside light' : 'dark beside dark');
+
 /** Merge findings of one kind into a single tip. */
 function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefined, all: readonly ContrastFinding[]): Tip | undefined {
   const found = all.filter((f) => f.kind === kind && f.metal === metal);
@@ -44,21 +54,19 @@ function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefine
       };
     }
     case 'tincture-rule': {
-      const pairs = unique(colorsOf(found).map(([shape, ...on]) => `${shape} on ${list(unique(on))}`));
-      const blackOnRed = pairs.some((p) => p.startsWith('black on red'));
+      const blackOnRed = colorsOf(found).some(([shape, ...on]) => shape === 'black' && on.includes('red'));
       return {
         id: metal ? 'light-on-light' : 'dark-on-dark',
-        observation: `${list(pairs)} can be hard to tell apart from far away.`.replace(/^./, (c) => c.toUpperCase()),
-        reason: metal
-          ? 'Heralds avoided putting one light color on top of another.'
-          : 'Heralds avoided putting one dark color on top of another.',
+        observation: `${namePairs(doc, found.map((f) => [f.layerIds[0]!, f.layerIds.slice(1)]), 'sits on')}: ${bothAre(metal)}.`,
+        reason:
+          'Light next to dark is easier to see from far away. Heralds call this the rule of tincture: a metal (white or yellow) on a color, or a color on a metal.',
         exception: metal
           ? 'The old arms of Jerusalem, gold on silver, are often said to have broken the rule on purpose.'
           : blackOnRed
             ? 'Bangladesh’s red disc on green breaks the rule and is easy to recognize.'
             : 'Albania’s black eagle on red breaks the rule and looks excellent.',
         dryLine: 'Flags are rarely inspected up close.',
-        ...(overlays.length ? { fix: outlineFix(doc, overlays, !!metal, found.flatMap((f) => f.colors)) } : {}),
+        ...(overlays.length ? { fix: outlineFix(doc, overlays) } : {}),
       };
     }
     case 'low-contrast':
@@ -95,6 +103,32 @@ function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefine
         dryLine: 'In a black-and-white photograph, this line would not appear.',
       };
   }
+}
+
+/**
+ * Parts that meet side by side and are both light or both dark, which the check above leaves out: stripes, and shapes
+ * that lie partly on their opposite. Symbols on a mix of light and dark are excused, as in heraldry.
+ */
+function neighborTip(doc: FlagDoc, metal: boolean, all: readonly ContrastFinding[]): Tip | undefined {
+  const charges = new Set(doc.charges.map((c) => c.id));
+  const found = tinctureClashes(doc).filter(
+    ({ metal: m, layerIds: ids }) =>
+      m === metal &&
+      !ids.every(isEdging) &&
+      !ids.some((id) => charges.has(id.split('.')[0]!)) &&
+      !all.some((f) => ids.every((id) => f.layerIds.includes(id))),
+  );
+  if (!found.length) return undefined;
+  const bare = unique(found.flatMap((c) => c.layerIds)).filter((id) => doc.overlays.some((o) => o.id === id && !o.fimbriation));
+  return {
+    id: metal ? 'light-beside-light' : 'dark-beside-dark',
+    observation: `${namePairs(doc, found.map(({ layerIds: [a, b] }) => [a, [b]]), 'touches')}: ${bothAre(metal)}.`,
+    reason:
+      'Light next to dark is easier to see from far away. Heralds call this the rule of tincture, and are less strict about parts that lie side by side.',
+    exception: metal ? 'Vatican City puts yellow beside white, and it works.' : 'Portugal puts green beside red, and it works.',
+    dryLine: 'Each was hoping the other would be brighter.',
+    ...(bare.length ? { fix: outlineFix(doc, bare) } : {}),
+  };
 }
 
 function colorTip(doc: FlagDoc): Tip | undefined {
@@ -190,6 +224,8 @@ export function tips(doc: FlagDoc): Tip[] {
     contrastTip(doc, 'edging', undefined, found),
     contrastTip(doc, 'merged-neighbors', undefined, found),
     contrastTip(doc, 'close-neighbors', undefined, found),
+    neighborTip(doc, false, found),
+    neighborTip(doc, true, found),
     colorTip(doc),
     chargeTip(doc),
     thumbnailTip(doc),
