@@ -146,7 +146,7 @@ export function constructionSheet(doc: FlagDoc, { fontSize = 10 }: ConstructionO
   const xs = points.xs.map(toUnits);
   const ys = points.ys.map(toUnits);
 
-  // Plex Mono is 0.6 em wide; the line box holds digits, which have no descenders.
+  // The mono faces of the drawing are 0.6 em wide; the line box holds digits, which have no descenders.
   const textWidth = (text: string) => text.length * fontSize * 0.6;
   const cap = fontSize * 0.75;
   const pad = fontSize * 0.4;

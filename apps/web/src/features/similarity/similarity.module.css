@@ -105,3 +105,73 @@
   padding-top: 12px;
   border-top: var(--hairline);
 }
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: -8px -4px;
+}
+.filter label {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.select {
+  flex: 0 1 230px;
+  min-width: 0;
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+}
+.select:hover {
+  border-color: var(--text);
+}
+/* What kind of place the flag stands for, set apart from how close it is. */
+.kind {
+  font: 400 var(--size-note) / 1.15 var(--font-ui);
+  color: var(--muted);
+}
+.members summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: var(--target);
+  font-size: var(--size-small);
+  font-weight: 600;
+  list-style: none;
+}
+.members summary::-webkit-details-marker {
+  display: none;
+}
+.members summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.members summary::after {
+  content: '+';
+  /* The empty text after the slash keeps the sign out of the summary's name. */
+  content: '+' / '';
+  font: 400 18px/1 var(--font-ui);
+}
+.members[open] summary::after {
+  content: '−';
+  content: '−' / '';
+}
+.members li {
+  padding: 7px 0 8px;
+  border-top: var(--hairline);
+  font: 400 17px/1.2 var(--font-serif);
+}
+.memberNote {
+  display: block;
+  margin-top: 2px;
+  font: 400 var(--size-note) / 1.35 var(--font-ui);
+  color: var(--muted);
+}
+.memberNote.version {
+  font-style: italic;
+}

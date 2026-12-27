@@ -1,6 +1,6 @@
 import type { Arrangement, Charge, DiagonalDirection, Field, FlagDoc, Overlay } from '../schema';
 import { CURRENT_VERSION } from '../limits';
-import type { ReferenceFlag } from './types';
+import type { EncodedFlag } from './types';
 
 /**
  * A small notation for writing flags by hand. Colors are hex strings here; `flag` collects them
@@ -39,7 +39,7 @@ export function flag(
   field: FieldInput,
   parts: ReadonlyArray<OverlayInput | ChargeInput | ReadonlyArray<OverlayInput | ChargeInput>> = [],
   extra: Extra = {},
-): ReferenceFlag {
+): EncodedFlag {
   const palette: string[] = [];
   const ref = (hex: string) => {
     const at = palette.indexOf(hex);

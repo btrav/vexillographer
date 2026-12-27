@@ -42,7 +42,10 @@ Matching outer bands blazon as "Gules, a pale Argent"/"a fess". Unsupported => l
 Every heraldic word has a one-sentence definition (see DEF in docs/mockup.dc.html).
 
 ## Similar flags
-Reference set ~250 national/territorial flags encoded as flag documents (source, license, ratio, review date, `simplified` flag if drawn without emblem/edging).
+Reference set ~850 flags of countries, territories, regions and cities, encoded as flag documents (kind, country, source, license, ratio, review date, `simplified` flag if drawn without emblem/edging).
+A flag that is a bare field only because its emblem is left out is never offered as a match; the panel says how many. A plain shape standing in for an emblem is capped at Distant relative.
+Flags of one design share one result ("Indonesia, Monaco and 11 others"): an exact match first, then nations, territories, regions, cities. Regions and cities are named with their country.
+Filter "Compare with": All flags / Countries and territories / Regions / Cities. Remembered; also drives the verdict. The national verdict comes first and changes only for a closer match.
 Two comparisons, in the browser: color-grid signature (OKLab, ~24x16 from the structured render) + structural (layout, color order, fimbriation, charges, ratio). Mirrored/inverted/swapped variants too.
 Word bands: Twin, Close cousin, Distant relative, Same layout, each with reasons. "Twin" only for complete designs (simplified refs capped at Close cousin). Never say "unique".
 Launch-blocking tests: Chad/Romania, Indonesia/Monaco, Ireland/Cote d'Ivoire surface as top matches.
@@ -67,6 +70,8 @@ Colors: one chart, six by two, with a hairline between swatches. The selected on
 Tab order with three columns: header, layout, views and flag, label, part, color, words, verdict, similar flags. With fewer columns it follows the page downward.
 Mobile: flag (stays in sight while editing), label with name and ratio, verdict, then layouts, parts, color, words, similar flags. Undo and redo sit beside the views.
 Share card, 1200x630: the flag and a white label with name, details, verdict and dry line, on the same gray wall. It must also read well without web fonts.
+Waving: the wind is a black marker on a line, its name in serif, its force beside it. No wind: captions are written on the wall in italic serif.
+Similar flags: one entry for look-alikes, its members under a "+" row; regional and city flags carry a small gray kind label.
 Targets >= 44px. Everything by keyboard, visible focus, nothing needs dragging. Colors always named in text.
 
 ## Safety

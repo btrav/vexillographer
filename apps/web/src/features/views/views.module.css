@@ -14,14 +14,42 @@
   background: var(--mat, #bebebe);
 }
 
+/* The mat of the Waving and No wind views, in the color chosen behind the flat flag. */
+.mat {
+  --pole: #2b2b2b;
+  background: var(--mat);
+  color: var(--mat-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .mat {
+    --pole: #d6d6d6;
+  }
+}
+
+.mat[data-backdrop='white'] {
+  --mat: #ffffff;
+  --mat-text: #111111;
+  --flag-edge: #6e6e6e;
+  --pole: #2b2b2b;
+  /* A white wall needs an edge on a white page. */
+  outline: 1px solid var(--divider);
+  outline-offset: -1px;
+}
+
+.mat[data-backdrop='black'] {
+  --mat: #000000;
+  --mat-text: #ffffff;
+  --flag-edge: #a8a8a8;
+  --pole: #d6d6d6;
+}
+
 .footer {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 14px 0 16px;
-  background: var(--panel, #ffffff);
-  text-align: center;
+  padding: 14px 0 18px;
 }
 
 /* On a phone the view runs to the edges of the screen, so its text needs a margin. */
@@ -29,14 +57,6 @@
   .footer {
     padding-inline: var(--page);
   }
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
 }
 
 .button {
@@ -73,11 +93,41 @@
   opacity: 0.6;
   color: var(--panel, #ffffff);
 }
+/* A line with a black marker on it. Ink, because magenta marks selections only. */
 .range {
+  appearance: none;
   width: 200px;
   height: 44px;
   margin: 0;
-  accent-color: var(--accent, #a3006b);
+  background: none;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--text);
+}
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--text);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 24px;
+  margin-top: -11px;
+  border: 2px solid var(--bg);
+  outline: 1px solid var(--text);
+  background: var(--text);
+}
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 24px;
+  border: 2px solid var(--bg);
+  border-radius: 0;
+  outline: 1px solid var(--text);
+  background: var(--text);
 }
 
 .mono {

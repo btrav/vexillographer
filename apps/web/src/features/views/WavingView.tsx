@@ -1,26 +1,40 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { aspectOf, flagDataUrl, rasterize } from './rasterize';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { BEAUFORT, inWords } from './beaufort';
+import { pose } from './breeze';
+import { sameBothSides, sewn } from './rasterize';
+import { BEHIND, frameScene, FRONT } from './scene';
+import { drawStill, poleColor } from './still';
 import { useReducedMotion } from './useReducedMotion';
+import { useDark, useStill } from './useStill';
+import type { Backdrop, Wave } from './wave';
 import shared from './views.module.css';
 import type { WaveScene } from './waveScene';
 import styles from './WavingView.module.css';
 
-const STRIPS = 32;
+export interface WavingViewProps {
+  doc: FlagDoc;
+  dry: boolean;
+  backdrop: Backdrop;
+  wave: Wave;
+  onWave: (wave: Wave) => void;
+}
 
-/** The flag on a pole in the wind, in 3D where the browser can and as a simple ripple where it cannot. */
-export function WavingView({ doc }: { doc: FlagDoc }) {
+/** The flag on a pole in the wind: moving in 3D where the browser can and may, and a still of the same scene elsewhere. */
+export function WavingView({ doc, dry, backdrop, wave, onWave }: WavingViewProps) {
+  const { force, reverse, paused } = wave;
   const holder = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<WaveScene | null>(null);
-  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [wind, setWind] = useState(5);
-  const [paused, setPaused] = useState(false);
-  const [reverse, setReverse] = useState(false);
   const reduced = useReducedMotion();
+  const dark = useDark();
   const windId = useId();
+  const start = useRef(wave);
+  start.current = wave;
 
   useEffect(() => {
+    // A flag that must hold still needs no 3D, and nothing to download.
+    if (reduced) return;
     let cancelled = false;
     let created: WaveScene | undefined;
     let observer: ResizeObserver | undefined;
@@ -31,9 +45,11 @@ export function WavingView({ doc }: { doc: FlagDoc }) {
       .then(({ createWaveScene }) => {
         if (cancelled) return;
         const element = holder.current!;
-        created = createWaveScene(fail);
+        created = createWaveScene(start.current.force, start.current.reverse, fail);
         element.append(created.canvas);
-        observer = new ResizeObserver(() => created!.resize(element.clientWidth, element.clientHeight));
+        const fit = () => created!.resize(element.clientWidth, element.clientHeight);
+        fit();
+        observer = new ResizeObserver(fit);
         observer.observe(element);
         setScene(created);
       })
@@ -43,55 +59,43 @@ export function WavingView({ doc }: { doc: FlagDoc }) {
       observer?.disconnect();
       created?.dispose();
       setScene(null);
-      setReady(false);
     };
-  }, []);
+  }, [reduced]);
 
-  useEffect(() => {
-    if (!scene) return;
-    let stale = false;
-    rasterize(doc).then(
-      (image) => {
-        if (stale) return;
-        scene.setFlag(image, aspectOf(doc));
-        setReady(true);
-      },
-      () => {
-        if (!stale) setFailed(true);
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, [scene, doc]);
-  useEffect(() => scene?.setWind(wind), [scene, wind]);
+  const flag = useMemo(() => sewn(doc), [doc]);
+  const same = useMemo(() => sameBothSides(doc), [doc]);
+  useEffect(() => scene?.setFlag(flag.canvas), [scene, flag]);
+  useEffect(() => scene?.setPole(poleColor(holder.current!)), [scene, dark, backdrop]);
+  useEffect(() => scene?.setPlaying(!paused), [scene, paused]);
+  useEffect(() => scene?.setWind(force), [scene, force]);
   useEffect(() => scene?.setReverse(reverse), [scene, reverse]);
-  useEffect(() => scene?.setPlaying(!paused && !reduced), [scene, paused, reduced]);
 
-  const in3d = ready && !failed;
-  const name = doc.name || 'Your flag';
-  const label = `${name} on a pole, ${reduced || paused ? 'still' : 'waving in the wind'}${reverse ? ', seen from the other side' : ''}`;
+  const in3d = scene !== null && !failed;
+  const still = reduced || failed;
+  const { name, fact, dry: dryLine } = BEAUFORT[force - 1]!;
+  const behind = same
+    ? ['This design looks the same from both sides.', 'Efficient.']
+    : ['From behind, the design is mirrored. The pole side is now on the right.', 'Half of all flag viewers get this one.'];
+  const [plain, joke] = reverse ? behind : [fact, dryLine];
+  const label = `${doc.name || 'Your flag'} on a pole, ${still || paused ? 'still,' : 'waving'} in ${inWords(force)}${reverse ? ', seen from behind' : ''}`;
 
   return (
     <div className={shared.view}>
-      <div className={shared.stage}>
-        <div className={styles.scene} role="img" aria-label={label}>
-          <div ref={holder} className={styles.canvas} hidden={!in3d} />
-          {/* Until the 3D view is up, a still of the same flag holds its place. */}
-          {!in3d && <Ripple doc={doc} wind={wind} moving={failed && !paused && !reduced} reverse={reverse} />}
-        </div>
+      <div className={`${shared.mat} ${styles.scene}`} data-backdrop={backdrop} role="img" aria-label={label}>
+        <div ref={holder} className={styles.layer} hidden={!in3d} />
+        {!in3d && <Still flag={flag} force={force} reverse={reverse} backdrop={backdrop} sharp={still ? 3 : 2} />}
       </div>
       <div className={shared.footer}>
-        <div className={shared.controls}>
-          {!reduced && (
-            <button type="button" className={shared.button} onClick={() => setPaused(!paused)}>
+        <div className={styles.controls}>
+          {!still && (
+            <button type="button" className={shared.button} onClick={() => onWave({ ...wave, paused: !paused })}>
               {paused ? 'Play' : 'Pause'}
             </button>
           )}
-          <button type="button" className={shared.button} onClick={() => setReverse(!reverse)}>
+          <button type="button" className={`${shared.button} ${styles.side}`} onClick={() => onWave({ ...wave, reverse: !reverse })}>
             {reverse ? 'See the front' : 'See the other side'}
           </button>
-          <span className={styles.wind}>
+          <div className={styles.wind}>
             <label htmlFor={windId}>Wind</label>
             <input
               id={windId}
@@ -100,56 +104,48 @@ export function WavingView({ doc }: { doc: FlagDoc }) {
               min={1}
               max={10}
               step={1}
-              value={wind}
-              aria-valuetext={`${wind} of 10`}
-              onChange={(e) => setWind(Number(e.target.value))}
+              value={force}
+              aria-valuetext={`Force ${force} of 10, ${name.toLowerCase()}`}
+              onChange={(e) => onWave({ ...wave, force: Number(e.target.value) })}
             />
-            <span className={shared.mono} aria-hidden="true">
-              {wind} of 10
+            <span className={styles.ticks} aria-hidden="true" />
+            <span className={styles.readout} aria-hidden="true">
+              <span>{name}</span> <span className={shared.mono}>Force {force}</span>
             </span>
-          </span>
+          </div>
         </div>
-        {reduced && <p className={shared.note}>Your device asks for reduced motion, so the flag stays still.</p>}
-        {failed && <p className={shared.note}>This browser cannot show the 3D version, so here is a simpler one.</p>}
+        <p className={styles.fact}>
+          {plain}
+          {dry && <span className={styles.joke}> {joke}</span>}
+        </p>
+        <p className={styles.scale}>Wind is given on the Beaufort scale, which is judged by what moves.</p>
+        {reduced && (
+          <p className={shared.note}>Your device asks for less motion, so the flag holds still. The wind setting still changes its shape.</p>
+        )}
+        {failed && !reduced && <p className={shared.note}>This browser cannot show the 3D version. This is a simpler drawing.</p>}
       </div>
     </div>
   );
 }
 
-interface RippleProps {
-  doc: FlagDoc;
-  wind: number;
-  moving: boolean;
+interface StillProps {
+  flag: CanvasRenderingContext2D;
+  force: number;
   reverse: boolean;
+  backdrop: Backdrop;
+  sharp: number;
 }
 
-/** The flag cut into upright strips that bob in turn, more toward the fly. Needs nothing but CSS. */
-function Ripple({ doc, wind, moving, reverse }: RippleProps) {
-  const url = useMemo(() => flagDataUrl(doc), [doc]);
-  const aspect = aspectOf(doc);
-  const duration = 3.4 - wind * 0.26;
-  return (
-    <div className={styles.ripple} style={{ transform: reverse ? 'scaleX(-1)' : undefined, '--aspect': aspect } as CSSProperties}>
-      <div className={styles.pole} />
-      <div className={styles.cloth}>
-        {Array.from({ length: STRIPS }, (_, i) => (
-          <div
-            key={i}
-            className={styles.strip}
-            style={
-              {
-                backgroundImage: `url("${url}")`,
-                backgroundSize: `${STRIPS * 100}% 100%`,
-                backgroundPosition: `${(i / (STRIPS - 1)) * 100}% 0`,
-                '--lift': `${((i / STRIPS) * (1.5 + wind * 0.45)).toFixed(2)}%`,
-                animationDuration: `${duration.toFixed(2)}s`,
-                animationDelay: `${((i / STRIPS) * duration * 1.1 - duration * 2).toFixed(3)}s`,
-                animationPlayState: moving ? 'running' : 'paused',
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
-    </div>
+/** The scene without WebGL, drawn once. */
+function Still({ flag, force, reverse, backdrop, sharp }: StillProps) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useStill(
+    ref,
+    (canvas) => {
+      const framing = frameScene(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight);
+      drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing, sharp);
+    },
+    [flag, force, reverse, backdrop, sharp],
   );
+  return <canvas ref={ref} className={styles.layer} />;
 }

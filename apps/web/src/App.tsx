@@ -23,7 +23,7 @@ const lost = () => {
   useEditor.getState().setStatus(LOST);
 };
 const ShareThisFlag = later(() => import('./features/share/ShareThisFlag').then((m) => m.ShareThisFlag), { onFail: lost });
-const MashupWithRealFlags = later(() => import('./features/views/MashupWithRealFlags').then((m) => m.MashupWithRealFlags), { onFail: lost });
+const MashupWithRealFlags = later(() => import('./features/similarity/MashupWithRealFlags').then((m) => m.MashupWithRealFlags), { onFail: lost });
 /** Small parts that are a click away come along once the page is up. */
 export const preloadRest = () =>
   whenIdle(() => {

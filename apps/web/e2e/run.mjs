@@ -116,11 +116,22 @@ test('opens a link to a wavy flag with its card on show', DESKTOP, async (page) 
 test('shows every view', DESKTOP, async (page) => {
   await open(page);
   await button(page, 'Waving').click();
-  await page.locator('#flag canvas').waitFor({ state: 'visible' });
+  const scene = page.locator('#flag [role="img"]');
+  const slider = page.getByRole('slider', { name: 'Wind' });
+  assert.equal(await scene.getAttribute('aria-label'), 'Your flag on a pole, waving in a moderate breeze');
+  await page.locator('#flag canvas[data-engine^="three.js"]').waitFor({ state: 'visible' });
   await button(page, 'Pause').click();
   assert.equal(await page.getByText('cannot show the 3D version').count(), 0);
+  await slider.fill('1');
+  await page.getByText('Smoke drifts. A flag mostly hangs. This one is trying.').waitFor();
+  await slider.press('ArrowRight');
+  assert.equal(await slider.getAttribute('aria-valuetext'), 'Force 2 of 10, light breeze');
+  await button(page, 'See the other side').click();
+  await page.getByText('From behind, the design is mirrored.').waitFor();
+  assert.equal(await scene.getAttribute('aria-label'), 'Your flag on a pole, still, in a light breeze, seen from behind');
   await button(page, 'No wind').click();
   await page.getByText('Hanging limp').waitFor();
+  await page.getByRole('img', { name: 'Your flag as it looks from 50, 100 and 200 meters' }).waitFor();
   const inked = () =>
     page.locator('#flag canvas').evaluate((c) => {
       const copy = Object.assign(document.createElement('canvas'), { width: 100, height: 100 }).getContext('2d', { willReadFrequently: true });
@@ -134,11 +145,50 @@ test('shows every view', DESKTOP, async (page) => {
     for (let i = 0; i < 40 && (await inked()) < 0.1; i++) await page.waitForTimeout(100);
     assert.ok((await inked()) >= 0.1, 'the hanging flag is empty');
   });
+  // The wind is as it was left.
+  await button(page, 'Waving').click();
+  assert.equal(await slider.inputValue(), '2');
+  await button(page, 'See the front').waitFor();
+  await button(page, 'Play').waitFor();
   await button(page, 'Measurements').click();
   await page.getByText('Measured in flag units').waitFor();
   assert.ok((await page.locator('#flag svg text').count()) >= 4);
   await button(page, 'Flat').click();
   assert.ok(await drawing(page));
+});
+
+test('compares with regions and cities too, or with one kind of flag', DESKTOP, async (page) => {
+  await open(page);
+  const panel = page.locator('#tab-panel');
+  // They come after the first verdict, which does not change for nothing.
+  await panel.getByText(/^Compared with \d+ national and territorial, \d+ regional and \d+ city flags\./).waitFor();
+  assert.equal(await verdict(page).textContent(), OPENING);
+  await (await layout(page, 'Bicolor')).click();
+  await page.locator('[data-layer="field.0"]').click();
+  const color = (name) => page.getByRole('toolbar', { name: /^Color of/ }).getByRole('button', { name });
+  await color('Red').click();
+  await page.locator('[data-layer="field.1"]').click();
+  await color('White').click();
+  await verdict(page).filter({ hasText: /^Very close to Indonesia, Monaco and \d+ others\.$/ }).waitFor();
+  await panel.getByText(/^About all \d+ flags$/).first().click();
+  await panel.getByText(/^Hesse \(Germany\)/).first().waitFor();
+
+  await panel.getByLabel('Compare with').selectOption({ label: 'Countries and territories' });
+  await verdict(page).filter({ hasText: /^Very close to Indonesia and Monaco\.$/ }).waitFor();
+  await page.reload();
+  await open(page);
+  assert.equal(await panel.getByLabel('Compare with').inputValue(), 'national');
+  await panel.getByLabel('Compare with').selectOption({ label: 'Cities' });
+  await panel.getByText(/^Compared with \d+ city flags\./).waitFor();
+  assert.doesNotMatch(await verdict(page).textContent(), /Indonesia/);
+});
+
+test('goes on without the regional flags when they do not arrive', DESKTOP, async (page) => {
+  await page.route(/assets\/regional-/, (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  assert.equal(await verdict(page).textContent(), OPENING);
+  await page.getByText('The regional and city flags could not be loaded.').waitFor();
+  return { expectErrors: true };
 });
 
 test('explains a word of the blazon', DESKTOP, async (page) => {
@@ -178,7 +228,7 @@ test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
   await button(page, 'Mashup').click();
   const dialog = page.getByRole('dialog');
   const names = await dialog.getByLabel('Colors from').locator('option').allTextContents();
-  assert.ok(names.length > 200);
+  assert.ok(names.length > 200 && names.length < 300);
   assert.ok(!names.includes('Saudi Arabia'));
   await dialog.getByLabel('Layout from').selectOption({ label: 'Sweden' });
   await dialog.getByLabel('Colors from').selectOption({ label: 'Jamaica' });
@@ -323,6 +373,8 @@ test('keeps a note off the flag at every width', DESKTOP, async (page) => {
     const apart = a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
     assert.ok(apart, `the note covers the flag at ${width}x${height}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the page scrolls sideways at ${width}`);
+    const cut = await page.locator('[aria-label="View"]').evaluate((e) => e.scrollWidth - e.clientWidth);
+    assert.ok(cut <= 0, `the views are cut off by ${cut} at ${width}`);
     if (width <= 1199) assert.ok(a.y + a.height <= height, `the note is out of sight at ${width}`);
   }
 });
@@ -458,15 +510,40 @@ test('puts the flag and the verdict first on a phone', PHONE, async (page) => {
 });
 
 test('stays still when reduced motion is asked for', { ...DESKTOP, reducedMotion: 'reduce' }, async (page) => {
+  const heavy = [];
+  page.on('request', (r) => /three|waveScene/.test(r.url()) && heavy.push(r.url()));
   await open(page);
+  await button(page, 'No wind').click();
+  await page.getByText('Hanging limp').waitFor();
   await button(page, 'Waving').click();
   await page.locator('#flag canvas').waitFor({ state: 'visible' });
-  await page.getByText('the flag stays still').waitFor();
+  await page.getByText('the flag holds still').waitFor();
+  assert.equal(await button(page, 'Pause').count(), 0);
   const shot = () => page.locator('#flag [role="img"]').first().screenshot();
   await page.waitForTimeout(300);
   const before = await shot();
   await page.waitForTimeout(500);
   assert.ok(before.equals(await shot()));
+  await page.getByRole('slider', { name: 'Wind' }).fill('1');
+  await page.waitForTimeout(300);
+  assert.ok(!before.equals(await shot()), 'the wind does not change the still flag');
+  assert.deepEqual(heavy, [], 'a still flag needs no 3D library');
+});
+
+test('draws the flag without WebGL', DESKTOP, async (page) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, ...rest);
+    };
+  });
+  await open(page);
+  await button(page, 'Waving').click();
+  await page.getByText('This is a simpler drawing.').waitFor();
+  assert.equal(await button(page, 'Pause').count(), 0);
+  // Not empty: the picture of a plain mat would compress to almost nothing.
+  assert.ok((await page.locator('#flag [role="img"]').screenshot()).length > 8000);
+  return { expectErrors: true };
 });
 
 test('has a privacy page', DESKTOP, async (page) => {

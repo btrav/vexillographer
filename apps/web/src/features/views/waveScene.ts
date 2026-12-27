@@ -1,164 +1,154 @@
 import {
-  CanvasTexture, CylinderGeometry, DoubleSide, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, PerspectiveCamera,
-  PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Camera, CanvasTexture, DataTexture, DoubleSide, DynamicDrawUsage, LinearMipmapLinearFilter, Matrix4, Mesh as Object3D,
+  Scene, ShaderMaterial, WebGLRenderer, type Texture,
 } from 'three';
+import { createBreeze } from './breeze';
+import { createCloth, lightCloth, shapeCloth, type Mesh } from './cloth';
+import { SHEEN } from './draw';
+import { BEHIND, createPole, frameScene, FRONT, lightPole, viewMatrix } from './scene';
 
 /**
  * The only module that imports three.js. WavingView loads it on demand, which keeps the library
- * in a chunk of its own.
+ * in a chunk of its own. The shape, the light and the view come from the modules it shares with the still drawing.
  */
 
-/** Everything is in flag heights. The cloth hangs from x = 0 (hoist) to x = aspect (fly). */
-const cloth = /* glsl */ `
-  uniform float uPhase;
-  uniform float uAmplitude;
-  uniform float uSag;
-  uniform float uAspect;
+const placing = /* glsl */ `
+  uniform mat4 uView;
+  attribute vec2 shade;
   varying vec2 vUv;
-  varying vec3 vNormal3;
-
-  vec3 cloth(vec2 p) {
-    float s = p.x / uAspect;
-    // Nothing moves at the pole; the fly end moves most.
-    float ramp = s * (1.6 - 0.6 * s);
-    // Three waves that run from hoist to fly at different speeds, slightly tilted.
-    float z = sin(5.2 * p.x + 0.5 * p.y - uPhase)
-      + 0.38 * sin(9.1 * p.x - 1.3 * p.y - 1.55 * uPhase + 1.0)
-      + 0.16 * sin(15.0 * p.x + 2.4 * p.y - 2.3 * uPhase + 2.2);
-    z *= uAmplitude * ramp;
-    // Cloth does not stretch: deep waves and slack both pull the fly end in.
-    float x = p.x * (1.0 - 4.0 * uAmplitude * uAmplitude - 0.25 * uSag * s);
-    float y = p.y - uSag * s * s * uAspect + 0.12 * z * s;
-    return vec3(x, y, z);
-  }
-
+  varying vec2 vShade;
   void main() {
     vUv = uv;
-    vec3 here = cloth(position.xy);
-    const float e = 0.004;
-    vec3 across = cloth(position.xy + vec2(e, 0.0)) - here;
-    vec3 up = cloth(position.xy + vec2(0.0, e)) - here;
-    vNormal3 = normalize(normalMatrix * cross(across, up));
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(here, 1.0);
+    vShade = shade;
+    gl_Position = uView * vec4(position, 1.0);
   }
 `;
 
 const shading = /* glsl */ `
-  uniform sampler2D uFlag;
-  uniform vec3 uLight;
+  uniform sampler2D uImage;
   varying vec2 vUv;
-  varying vec3 vNormal3;
-
+  varying vec2 vShade;
   void main() {
     // Seen from behind, the same texture coordinates give the mirrored flag, as on real cloth.
-    vec3 n = normalize(vNormal3) * (gl_FrontFacing ? 1.0 : -1.0);
-    // The light comes from well off to the side, so that even shallow folds show on white cloth.
-    float light = dot(n, uLight);
-    float shade = clamp(0.28 + 0.88 * light, 0.2, 1.04);
-    gl_FragColor = vec4(texture2D(uFlag, vUv).rgb * shade, 1.0);
-    #include <colorspace_fragment>
+    float light = gl_FrontFacing ? vShade.x : vShade.y;
+    vec3 color = texture2D(uImage, vUv).rgb;
+    float dark = 1.0 - max(color.r, max(color.g, color.b));
+    float sheen = ${SHEEN} * dark * dark * dark * clamp((light - 0.55) / 0.45, 0.0, 1.0);
+    gl_FragColor = vec4(color * light + sheen, 1.0);
   }
 `;
 
+/** Seconds to walk around the pole. */
+const WALK = 0.7;
+/** If frames take longer than this for a second, draw fewer pixels. */
+const SLOW = 0.024;
+
 export interface WaveScene {
   readonly canvas: HTMLCanvasElement;
-  setFlag(image: HTMLCanvasElement, aspect: number): void;
+  setFlag(image: HTMLCanvasElement): void;
+  setPole(color: readonly [number, number, number]): void;
   /** 1 to 10. */
-  setWind(wind: number): void;
+  setWind(force: number): void;
   setPlaying(playing: boolean): void;
   setReverse(reverse: boolean): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
 
-const POLE_TOP = 0.62;
-const POLE_BOTTOM = -3;
-/** The lowest part of the pole in view; the rest runs out of the frame. */
-const VIEW_BOTTOM = -0.95;
-
 /** Throws when WebGL is not available. `onLost` runs if the browser takes the context away later. */
-export function createWaveScene(onLost: () => void): WaveScene {
+export function createWaveScene(force: number, reverse: boolean, onLost: () => void): WaveScene {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const canvas = renderer.domElement;
-
-  const uniforms = {
-    uFlag: { value: null as CanvasTexture | null },
-    uPhase: { value: 1.2 },
-    uAmplitude: { value: 0 },
-    uSag: { value: 0 },
-    uAspect: { value: 1.5 },
-    uLight: { value: new Vector3() },
-  };
-  const material = new ShaderMaterial({ uniforms, vertexShader: cloth, fragmentShader: shading, side: DoubleSide });
-  const flag = new Mesh(new PlaneGeometry(), material);
-  // The shader moves the cloth outside the box that culling would use.
-  flag.frustumCulled = false;
-  flag.visible = false;
-
-  const poleMaterial = new MeshBasicMaterial({ color: '#2B2B2B' });
-  const pole = new Mesh(new CylinderGeometry(0.018, 0.018, POLE_TOP - POLE_BOTTOM, 16), poleMaterial);
-  pole.position.set(-0.018, (POLE_TOP + POLE_BOTTOM) / 2, 0);
-  const finial = new Mesh(new SphereGeometry(0.035, 20, 14), poleMaterial);
-  finial.position.set(-0.018, POLE_TOP + 0.02, 0);
-
-  const group = new Group();
-  group.add(flag, pole, finial);
   const scene = new Scene();
-  scene.add(group);
-  const camera = new PerspectiveCamera(28, 1.5, 0.1, 50);
+  const camera = new Camera();
+  const view = new Matrix4();
 
-  let aspect = 1.5;
-  let targetWind = 5;
-  let wind = 5;
+  const add = (mesh: Mesh, texture: Texture | null) => {
+    const geometry = new BufferGeometry();
+    for (const [name, size] of [['position', 3], ['uv', 2], ['shade', 2]] as const) {
+      geometry.setAttribute(name, new BufferAttribute(mesh[name], size).setUsage(DynamicDrawUsage));
+    }
+    geometry.setIndex(new BufferAttribute(mesh.index, 1));
+    const material = new ShaderMaterial({
+      uniforms: { uView: { value: view }, uImage: { value: texture } },
+      vertexShader: placing,
+      fragmentShader: shading,
+      side: DoubleSide,
+    });
+    const object = new Object3D(geometry, material);
+    object.frustumCulled = false;
+    scene.add(object);
+    return { mesh, geometry, material, object };
+  };
+  const drop = ({ geometry, material, object }: ReturnType<typeof add>) => {
+    scene.remove(object);
+    geometry.dispose();
+    material.dispose();
+  };
+
+  const poleShape = createPole();
+  const paint = new DataTexture(new Uint8Array([43, 43, 43, 255]), 1, 1);
+  paint.needsUpdate = true;
+  const pole = add(poleShape, paint);
+  let cloth = createCloth(1.5);
+  let flag: ReturnType<typeof add> | undefined;
+  let picture: CanvasTexture | undefined;
+
+  const breeze = createBreeze(force);
+  let target = force;
   let playing = false;
-  let reverse = false;
+  let inSight = true;
+  /** 0 in front, 1 behind. */
+  let side = reverse ? 1 : 0;
+  let goal = side;
+  let width = 1;
+  let height = 1;
   let frame = 0;
   let last = 0;
-
-  const applyWind = () => {
-    const t = (wind - 1) / 9;
-    // Long flags have room for deeper waves; on short ones they would look crumpled.
-    uniforms.uAmplitude.value = (0.055 + 0.08 * t) * Math.min(1.15, Math.sqrt(aspect / 1.5));
-    uniforms.uSag.value = 0.17 * (1 - t) ** 2;
-  };
+  let slow = 0;
 
   const draw = () => {
-    group.rotation.y = reverse ? Math.PI + 0.3 : -0.3;
-    // From the pole's side of the picture, whichever side that is.
-    uniforms.uLight.value.set(reverse ? 0.85 : -0.85, 0.3, 0.55).normalize();
-    // Fit pole and cloth, whichever of width and height is tighter.
-    const height = POLE_TOP - VIEW_BOTTOM + 0.1;
-    const width = aspect + 0.3;
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    const far = Math.max(height / 2 / half, width / 2 / (half * camera.aspect));
-    camera.position.set((reverse ? -1 : 1) * (aspect / 2) * Math.cos(0.3), (POLE_TOP + VIEW_BOTTOM) / 2 + 0.05, far);
-    camera.updateProjectionMatrix();
+    const eased = side * side * (3 - 2 * side);
+    const turn = FRONT + (BEHIND - FRONT) * eased;
+    shapeCloth(cloth, breeze.now);
+    lightCloth(cloth, turn);
+    lightPole(poleShape, turn);
+    // Halfway around, the pole is nearest; a step back keeps its top in the picture.
+    const { tall, x, y } = frameScene(cloth.aspect, width, height);
+    viewMatrix({ tall: tall * (1 + 0.25 * Math.sin(Math.PI * eased)), x, y }, turn, width, height, view.elements);
+    for (const part of [pole, flag]) {
+      if (!part) continue;
+      part.geometry.attributes.position!.needsUpdate = true;
+      part.geometry.attributes.shade!.needsUpdate = true;
+    }
     renderer.render(scene, camera);
   };
 
-  const tick = (now: number) => {
+  const tick = (time: number) => {
     frame = requestAnimationFrame(tick);
-    const dt = Math.min((now - last) / 1000, 0.1);
-    last = now;
-    // Ease toward a new wind, and add up the phase, so that moving the slider never makes the cloth jump.
-    wind += (targetWind - wind) * Math.min(1, dt * 3);
-    uniforms.uPhase.value += dt * (1.3 + 0.75 * wind);
-    applyWind();
+    const dt = Math.min((time - last) / 1000, 0.1);
+    last = time;
+    slow = dt > SLOW ? slow + dt : 0;
+    if (slow > 1 && renderer.getPixelRatio() > 1.5) {
+      renderer.setPixelRatio(1.5);
+      renderer.setSize(width, height, false);
+    }
+    breeze.blow(dt, target);
+    side = goal > side ? Math.min(goal, side + dt / WALK) : Math.max(goal, side - dt / WALK);
     draw();
   };
 
-  /** Run while playing in a visible tab; otherwise show one up-to-date still. */
+  /** Run while playing in sight; otherwise show one up-to-date still. */
   const update = () => {
-    const run = playing && !document.hidden;
+    const run = playing && inSight && !document.hidden;
     if (run && !frame) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     } else if (!run) {
       cancelAnimationFrame(frame);
       frame = 0;
-      wind = targetWind;
-      applyWind();
+      side = goal;
       if (!document.hidden) draw();
     }
   };
@@ -166,29 +156,41 @@ export function createWaveScene(onLost: () => void): WaveScene {
     event.preventDefault();
     onLost();
   };
+  const sight = new IntersectionObserver(([entry]) => {
+    inSight = entry!.isIntersecting;
+    update();
+  });
+  sight.observe(canvas);
   document.addEventListener('visibilitychange', update);
   canvas.addEventListener('webglcontextlost', lost);
 
   return {
     canvas,
-    setFlag(image, nextAspect) {
-      uniforms.uFlag.value?.dispose();
+    setFlag(image) {
       const texture = new CanvasTexture(image);
-      texture.colorSpace = SRGBColorSpace;
+      texture.flipY = false;
       texture.minFilter = LinearMipmapLinearFilter;
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      uniforms.uFlag.value = texture;
-      if (nextAspect !== aspect || !flag.visible) {
-        aspect = nextAspect;
-        uniforms.uAspect.value = aspect;
-        flag.geometry.dispose();
-        flag.geometry = new PlaneGeometry(aspect, 1, Math.round(80 * aspect), 28).translate(aspect / 2, 0, 0);
-        flag.visible = true;
+      const aspect = image.width / image.height;
+      if (!flag || aspect !== cloth.aspect) {
+        if (flag) drop(flag);
+        cloth = createCloth(aspect);
+        flag = add(cloth, texture);
+      } else {
+        flag.material.uniforms.uImage!.value = texture;
       }
+      picture?.dispose();
+      picture = texture;
+      update();
+    },
+    setPole(color) {
+      paint.image.data!.set(color);
+      paint.needsUpdate = true;
       update();
     },
     setWind(next) {
-      targetWind = next;
+      target = next;
+      if (!playing) breeze.settle(next);
       update();
     },
     setPlaying(next) {
@@ -196,25 +198,25 @@ export function createWaveScene(onLost: () => void): WaveScene {
       update();
     },
     setReverse(next) {
-      reverse = next;
+      goal = next ? 1 : 0;
       update();
     },
-    resize(width, height) {
-      if (width === 0 || height === 0) return;
+    resize(nextWidth, nextHeight) {
+      if (nextWidth === 0 || nextHeight === 0) return;
+      [width, height] = [nextWidth, nextHeight];
       renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      update();
       // Resizing clears the canvas; do not wait for the next frame.
-      if (frame) draw();
+      draw();
     },
     dispose() {
       cancelAnimationFrame(frame);
+      sight.disconnect();
       document.removeEventListener('visibilitychange', update);
       canvas.removeEventListener('webglcontextlost', lost);
-      uniforms.uFlag.value?.dispose();
-      for (const mesh of [flag, pole, finial]) mesh.geometry.dispose();
-      material.dispose();
-      poleMaterial.dispose();
+      if (flag) drop(flag);
+      drop(pole);
+      picture?.dispose();
+      paint.dispose();
       renderer.dispose();
       // Browsers allow few live contexts; give this one back now rather than at garbage collection.
       renderer.forceContextLoss();

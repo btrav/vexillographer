@@ -225,4 +225,36 @@ weapons other than one plain sword, letters and religious script.
 `FIXTURES` and `getFixture(id)`: real flags as documents, `{ id, name, doc, colors, simplified, note? }`.
 All colors are marked `approximate`, and no fixture has been checked against an official source yet.
 
+## Reference flags and similarity
+
+`REFERENCE_FLAGS` holds every real flag a design is compared with, in order of id: `NATIONAL_FLAGS` (countries and
+territories) and `SUBNATIONAL_FLAGS` (regions and cities). `REFERENCE_COUNTS` and `UNMATCHABLE_COUNTS` give the numbers by
+kind without loading the flags. `REFERENCE_SKIPPED` says what was left out and why. All were encoded from memory, those of
+Central Europe also from search summaries, and nobody has reviewed them. `REFERENCE_PROVENANCE` has one record per flag.
+
+| Property | Meaning |
+| --- | --- |
+| `kind` | `national`, `territory`, `regional` or `city` |
+| `country` | The country of a region or city |
+| `simplified`, `simplificationNote` | An emblem or detail is left out or only roughly drawn, and which |
+| `matchable` | `false` when only a plain field is left without the emblem. Such a flag is never offered as a match. |
+| `standIn` | A plain shape stands in for the emblem (`standIns.ts`). Never more than a distant relative. |
+| `excludeFromMashup` | The flag bears religious script and must not be cut up |
+
+| Function | Result |
+| --- | --- |
+| `findRelatives(doc, { limit?, kinds? })` | Real flags that look like this one, the closest first |
+| `groupRelatives(doc, { limit?, kinds? })` | The same, with flags of one design and one band as one result: an exact match first, then nations, territories, regions, cities |
+| `verdict(doc, { kinds? })` | The one-line answer |
+| `nameInFull(flag)`, `nameSeveral(flags)` | "Hesse (Germany)"; "Indonesia, Monaco and 11 others" |
+| `prepareReference(budgetMs?, flags?)` | Prepares a set of flags within a time budget and returns `true` when it has joined the comparison |
+
+Only `NATIONAL_FLAGS` are compared until you add the others with `prepareReference(Infinity, SUBNATIONAL_FLAGS)`. That keeps
+them out of a page that does not want them.
+
+**To add a flag:** write it in the notation of `reference/encode.ts` in the file for its part of the world, add its id to
+`provenance.ts`, correct `count.ts`, and look at it. The name must be clear inside a sentence, also next to a namesake
+("Georgia (U.S. state)"). If its drawing is the same as another's, declare the pair in `duplicates.ts`. If a plain shape stands
+in for its emblem, add it to `standIns.ts`.
+
 `LEDGER` records author, source and license of every charge and fixture. A test fails if one is missing.

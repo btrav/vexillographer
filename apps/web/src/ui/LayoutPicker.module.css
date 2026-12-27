@@ -127,13 +127,16 @@
   .scroller,
   .scroller:not(:last-child) {
     max-height: none;
+    margin: 0;
+    padding: 0;
     overflow: visible;
   }
   .cards {
     display: flex;
     gap: 14px;
-    margin: 0 -16px;
-    padding: 6px 16px 14px;
+    margin: 0 calc(-1 * var(--page));
+    padding: 6px var(--page) 14px;
+    scroll-padding: 0 var(--page);
     overflow-x: auto;
     scrollbar-width: none;
   }

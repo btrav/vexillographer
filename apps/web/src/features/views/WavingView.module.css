@@ -1,75 +1,130 @@
+/* The mat itself, from edge to edge. Its text color is the pole's. */
 .scene {
-  container-type: inline-size;
   position: relative;
-  width: 100%;
-  max-width: 760px;
-  aspect-ratio: 3 / 2;
-  max-height: 70vh;
+  height: clamp(420px, 58vh, 580px);
+  color: var(--pole);
+  overflow: hidden;
 }
 
-.canvas {
+.layer {
   position: absolute;
   inset: 0;
-}
-
-.canvas > canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.ripple {
-  position: absolute;
-  inset: 0;
+.layer[hidden] {
+  display: none;
+}
+
+.layer > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.controls {
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
-.pole {
-  flex: none;
-  width: 8px;
-  border-radius: 4px;
-  background: #2b2b2b;
-}
-
-.cloth {
-  display: flex;
-  align-self: flex-start;
-  /* As tall as fits, unless the flag is so long that its width decides. */
-  height: min(80%, 82cqw / var(--aspect));
-  aspect-ratio: var(--aspect);
-  margin-top: 5%;
-}
-
-.strip {
-  flex: 1 1 0;
-  min-width: 0;
-  /* Hides the hairlines between strips. */
-  margin-right: -0.5px;
-  background-repeat: no-repeat;
-  animation: bob 2s ease-in-out infinite;
-}
-
-@keyframes bob {
-  0%,
-  100% {
-    transform: translateY(calc(var(--lift) * -1));
-    filter: brightness(1.04);
-  }
-  50% {
-    transform: translateY(var(--lift));
-    filter: brightness(0.82);
-  }
+/* As wide as the longer of its two texts, so that nothing beside it moves. */
+.side {
+  min-width: 146px;
 }
 
 .wind {
-  display: inline-flex;
+  display: grid;
+  grid-template: 'label range name' 'label ticks name' / auto 240px 210px;
   align-items: center;
-  gap: 12px;
+  column-gap: 14px;
+}
+
+.wind label {
+  grid-area: label;
+  font-weight: 500;
 }
 
 .wind input {
-  flex: 0 1 200px;
-  min-width: 0;
+  grid-area: range;
+  width: 100%;
+}
+
+/* One mark per force, under the middle of where the thumb stops. */
+.ticks {
+  grid-area: ticks;
+  height: 5px;
+  margin: -14px 8px 9px;
+  background: repeating-linear-gradient(to right, var(--control-border) 0 1px, transparent 1px calc((100% - 1px) / 9));
+  pointer-events: none;
+}
+
+.readout {
+  grid-area: name;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+/* The name of the wind. */
+.readout > :first-child {
+  font: 500 var(--size-label) / 1.1 var(--font-serif);
+}
+.readout > :last-child {
+  color: var(--muted);
+}
+
+/* Holds the longest pair, so that nothing beneath it moves with the wind. */
+.fact {
+  max-width: 62ch;
+  min-height: 48px;
+  margin: 0;
+  font-size: var(--size-lead);
+}
+.joke {
+  display: block;
+  font: italic 400 20px/1.25 var(--font-serif);
+  color: var(--muted);
+}
+
+.scale {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-note);
+}
+
+@media (max-width: 860px) {
+  .scene {
+    height: clamp(260px, 38svh, 340px);
+  }
+
+  .controls {
+    align-self: stretch;
+  }
+
+  .controls > button {
+    flex: 1 1 0;
+    padding: 0 8px;
+  }
+
+  .wind {
+    grid-template: 'label name' 'range range' 'ticks ticks' / auto 1fr;
+    flex: 1 0 100%;
+  }
+
+  .readout {
+    justify-content: space-between;
+  }
+
+  .fact {
+    min-height: 70px;
+  }
+}
+
+@media (max-height: 480px) {
+  .scene {
+    height: min(240px, 66svh);
+  }
 }

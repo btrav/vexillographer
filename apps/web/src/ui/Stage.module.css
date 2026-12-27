@@ -206,6 +206,7 @@
 }
 .otherView .label > section {
   padding-inline: 0;
+  background: none;
 }
 
 .ratioBox {
@@ -387,19 +388,23 @@
     max-height: 30svh;
   }
 }
+/* Tighter still, so that all four views fit on the smallest screens. */
 @media (max-width: 375px) {
+  .toolbar {
+    gap: 0;
+  }
+  .views {
+    gap: 4px;
+  }
   .views button {
     font-size: 16px;
   }
 }
 @media (max-width: 340px) {
   .views {
-    gap: 5px;
+    gap: 2px;
   }
   .views button {
-    font-size: 14px;
-  }
-  .toolbar {
-    gap: 0;
+    font-size: 13.5px;
   }
 }

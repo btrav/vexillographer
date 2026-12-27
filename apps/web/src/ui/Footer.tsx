@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className={styles.footer}>
       <p>
-        The {REFERENCE_COUNT} flags used for comparison were drawn from memory and have not been checked yet. Colors and
+        The {REFERENCE_COUNT} flags of countries, regions and cities used for comparison were drawn mostly from memory and have not been checked yet. Colors and
         proportions are approximate.
       </p>
       <nav aria-label="About this site" className={styles.links}>

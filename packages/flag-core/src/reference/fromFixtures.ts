@@ -1,10 +1,10 @@
 import { FIXTURES } from '../fixtures';
-import type { ReferenceFlag } from './types';
+import type { EncodedFlag } from './types';
 
 const ARTICLE = new Set(['netherlands', 'united-kingdom', 'united-states']);
 
 /** The core fixtures, wrapped as reference records. The documents are the same objects. */
-export const FROM_FIXTURES: readonly ReferenceFlag[] = FIXTURES.map((f) => ({
+export const FROM_FIXTURES: readonly EncodedFlag[] = FIXTURES.map((f) => ({
   id: f.id,
   name: ARTICLE.has(f.id) ? `the ${f.name}` : f.name,
   doc: f.doc,

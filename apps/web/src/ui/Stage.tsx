@@ -1,7 +1,7 @@
 import { flagBox } from '@vexillographer/flag-core';
 import { useState, type CSSProperties } from 'react';
 import { VerdictStrip } from '../features/similarity';
-import { MeasurementsView, NoWindView, WavingView } from '../features/views';
+import { FIRST_WAVE, MeasurementsView, NoWindView, WavingView, type Backdrop } from '../features/views';
 import { useDry, useEditor, type View } from '../store';
 import { VISIONS, type Vision } from './colorVision';
 import { FlagCanvas } from './FlagCanvas';
@@ -29,7 +29,8 @@ const LONG = 1.8;
 export function Stage() {
   const { doc, view, setView } = useEditor();
   const dry = useDry();
-  const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number][0]>('gray');
+  const [backdrop, setBackdrop] = useState<Backdrop>('gray');
+  const [wave, setWave] = useState(FIRST_WAVE);
   const [vision, setVision] = useState<Vision>('full');
   const phone = useMedia(PHONE);
   const box = flagBox(doc);
@@ -60,8 +61,8 @@ export function Stage() {
           {/* The other views bring their own mat. */}
           <div id="flag" tabIndex={-1} className={flat ? styles.canvas : styles.view}>
             {view === 'flat' && <FlagCanvas vision={vision} />}
-            {view === 'waving' && <WavingView doc={doc} />}
-            {view === 'no-wind' && <NoWindView doc={doc} dry={dry} />}
+            {view === 'waving' && <WavingView doc={doc} dry={dry} backdrop={backdrop} wave={wave} onWave={setWave} />}
+            {view === 'no-wind' && <NoWindView doc={doc} dry={dry} backdrop={backdrop} />}
             {view === 'measurements' && <MeasurementsView doc={doc} />}
           </div>
           {flat && (

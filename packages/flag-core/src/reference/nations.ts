@@ -3,7 +3,7 @@ import {
   level, lozenge, pale, pall, perSaltire, pile, plain, quartered, repeating, ring, row, saltire, star, trapezoid, triangle,
   unionCanton, upright, wavy, type ChargeInput,
 } from './encode';
-import type { ReferenceFlag } from './types';
+import type { EncodedFlag } from './types';
 
 const W = '#FFFFFF';
 const K = '#000000';
@@ -26,7 +26,7 @@ const trigram = (x: number, y: number, tilt: number): ChargeInput[] =>
   });
 
 /** United Nations members and observers that are not already in the fixtures. */
-export const NATIONS: readonly ReferenceFlag[] = [
+export const NATIONS: readonly EncodedFlag[] = [
   flag('afghanistan', 'Afghanistan', [2, 3], upright([K, '#D32011', '#007A36']), [], {
     note: 'The white emblem with its inscription is left out.',
     versionNote: 'The tricolor of 2013, still flown at the United Nations. The authorities in Kabul fly a white flag with script.',

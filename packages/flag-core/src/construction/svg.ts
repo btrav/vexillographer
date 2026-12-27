@@ -8,7 +8,8 @@ const INK = '#1A1A1A';
 const DIMENSION = '#A3006B';
 const DIMENSION_TEXT = '#7A0050';
 const PAPER = '#FFFFFF';
-const FONT = "'IBM Plex Mono', monospace";
+/** An exported sheet cannot bring a font along, so it names those that systems have. All are about 0.6 em wide. */
+const FONT = "Menlo, 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New', monospace";
 /** Strength of the flag's colors on the sheet. */
 const TINT = 0.22;
 const CAPTION = 'Measured in flag units, the way official flag specifications are drawn.';

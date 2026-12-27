@@ -95,6 +95,12 @@
   }
 }
 
+@media (max-width: 340px) {
+  :root {
+    --page: 12px;
+  }
+}
+
 *,
 *::before,
 *::after {

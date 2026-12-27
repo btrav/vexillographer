@@ -1,2 +1,3 @@
-export { findRelatives, prepareReference, verdict } from './relatives';
-export type { Band, Relative, Verdict } from './relatives';
+export { nameInFull, nameSeveral } from './names';
+export { findRelatives, groupRelatives, prepareReference, verdict } from './relatives';
+export type { Band, Relative, RelativeGroup, RelativesOptions, Verdict } from './relatives';
