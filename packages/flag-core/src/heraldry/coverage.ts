@@ -10,6 +10,8 @@ export interface Coverage {
   painted(id: string): number;
   /** Share (0 to 1) of `id` that was painted over `other` as the top layer at that moment. */
   over(id: string, other: string): number;
+  /** Share (0 to 1) of the finished flag that shows this part. */
+  area(id: string): number;
   /** Visible border between two parts in the finished flag, in cell edges. */
   contact(a: string, b: string): number;
 }
@@ -115,6 +117,9 @@ function measure(doc: FlagDoc): Coverage {
     }
   }
 
+  const visible = new Float64Array(n);
+  for (const id of top) if (id >= 0) visible[id]!++;
+
   const ids = list.map((s) => s.layerId);
   const index = new Map(ids.map((id, i) => [id, i]));
   const pair = (table: Float64Array, a: string, b: string) => {
@@ -126,6 +131,7 @@ function measure(doc: FlagDoc): Coverage {
     ids,
     painted: size,
     over: (a, b) => (size(a) ? pair(over, a, b) / size(a) : 0),
+    area: (id) => (visible[index.get(id) ?? -1] ?? 0) / top.length,
     contact: (a, b) => pair(contact, a, b),
   };
 }

@@ -223,49 +223,56 @@ function swappedGrid(doc: FlagDoc, { area }: Signature): Float32Array | null {
   return signature({ ...doc, palette: doc.palette.map((hex) => (hex === a ? b : hex === b ? a : hex)) }).grid;
 }
 
+/** The same colors in the same places, or simply the same picture. Null for anything less. */
+function compareAlike({ signature: { grid }, structure: mine }: Look, entry: Entry, distance = gridDistance(grid, entry.signature.grid)): Finding | null {
+  const theirs = entry.structure;
+  const samePicture = distance < SAME_PICTURE;
+  const relation = mine.key === theirs.key ? compareGround(mine.ground, theirs.ground) : null;
+  if (relation?.kind !== 'match' && !samePicture) return null;
+  const symbols = symbolDifference(mine, entry);
+  const differences: string[] = [];
+  const [outline] = [...mine.outlines, ...theirs.outlines];
+  if (!samePicture) {
+    if (mine.outlines.length !== theirs.outlines.length) {
+      differences.push(`Only the ${colorName(outline!)} outline differs.`);
+    } else if (mine.outlines.some((hex, i) => compareColors(hex, theirs.outlines[i]!) === 'different')) {
+      differences.push('The outline is a different color.');
+    }
+    if (mine.stripes && theirs.stripes) {
+      if (mine.stripes.count !== theirs.stripes.count) {
+        differences.push(`Yours has ${mine.stripes.count} stripes. ${capitalized(entry.flag.name)} has ${theirs.stripes.count}.`);
+      } else if (mine.stripes.edges.some((e, i) => Math.abs(e - theirs.stripes!.edges[i]!) > 0.04)) {
+        differences.push('The stripes have different widths.');
+      }
+    }
+    // On a plain field a shade is all there is, so it counts for more there.
+    const plain = mine.ground.length === 1;
+    if (!plain && !differences.length && !symbols && distance > 0.2) differences.push('The parts have different sizes.');
+    if ((relation?.kind === 'match' && relation.far) || (plain && distance > 0.12)) differences.push('The shades are far apart.');
+  }
+  if (symbols) differences.push(symbols);
+  const shade = relation?.kind === 'match' && relation.shade;
+  const lead = !shade
+    ? 'Same layout and colors.'
+    : `Same layout and color order.${differences.length ? '' : ' Only the shade differs.'}`;
+  // A plain field with some symbol in the middle is a common idea; without a symbol in common it is not kinship.
+  const strangers = mine.key === 'plain+symbol' && !mine.symbols.some((m) => theirs.symbols.some((t) => t.kind === m.kind));
+  return {
+    band: !differences.length ? 'Twin' : strangers ? 'Distant relative' : 'Close cousin',
+    reasons: [lead, ...differences],
+    structural: differences.length ? Math.max(0.6, 1 - 0.13 * differences.length) : 1,
+    distance,
+  };
+}
+
 function compare(query: Query, entry: Entry): Finding | null {
   const [mine, theirs] = [query.structure, entry.structure];
   const distance = gridDistance(query.signature.grid, entry.signature.grid);
+  const alike = compareAlike(query, entry, distance);
+  if (alike) return alike;
   const symbols = symbolDifference(mine, entry);
-  const samePicture = distance < SAME_PICTURE;
   const sameKey = mine.key === theirs.key;
   const relation = sameKey ? compareGround(mine.ground, theirs.ground) : null;
-
-  if (relation?.kind === 'match' || samePicture) {
-    const differences: string[] = [];
-    const [outline] = [...mine.outlines, ...theirs.outlines];
-    if (!samePicture) {
-      if (mine.outlines.length !== theirs.outlines.length) {
-        differences.push(`Only the ${colorName(outline!)} outline differs.`);
-      } else if (mine.outlines.some((hex, i) => compareColors(hex, theirs.outlines[i]!) === 'different')) {
-        differences.push('The outline is a different color.');
-      }
-      if (mine.stripes && theirs.stripes) {
-        if (mine.stripes.count !== theirs.stripes.count) {
-          differences.push(`Yours has ${mine.stripes.count} stripes. ${capitalized(entry.flag.name)} has ${theirs.stripes.count}.`);
-        } else if (mine.stripes.edges.some((e, i) => Math.abs(e - theirs.stripes!.edges[i]!) > 0.04)) {
-          differences.push('The stripes have different widths.');
-        }
-      }
-      // On a plain field a shade is all there is, so it counts for more there.
-      const plain = mine.ground.length === 1;
-      if (!plain && !differences.length && !symbols && distance > 0.2) differences.push('The parts have different sizes.');
-      if ((relation?.kind === 'match' && relation.far) || (plain && distance > 0.12)) differences.push('The shades are far apart.');
-    }
-    if (symbols) differences.push(symbols);
-    const shade = relation?.kind === 'match' && relation.shade;
-    const lead = !shade
-      ? 'Same layout and colors.'
-      : `Same layout and color order.${differences.length ? '' : ' Only the shade differs.'}`;
-    // A plain field with some symbol in the middle is a common idea; without a symbol in common it is not kinship.
-    const strangers = mine.key === 'plain+symbol' && !mine.symbols.some((m) => theirs.symbols.some((t) => t.kind === m.kind));
-    return {
-      band: !differences.length ? 'Twin' : strangers ? 'Distant relative' : 'Close cousin',
-      reasons: [lead, ...differences],
-      structural: differences.length ? Math.max(0.6, 1 - 0.13 * differences.length) : 1,
-      distance,
-    };
-  }
 
   const extra: string[] = [];
   if (!mine.outlines.length !== !theirs.outlines.length) {
@@ -414,6 +421,21 @@ function everyRelative(doc: FlagDoc): readonly Relative[] {
     .sort((a, b) => b.score - a.score || Number(b.band === 'Twin') - Number(a.band === 'Twin') || betterKnown(a, b));
   cache.set(doc, { among: entries, found });
   return found;
+}
+
+/**
+ * Whether a design is taken: a twin of any flag prepared so far. Stricter than the band. Twins of our simplified drawings
+ * count too, although the list calls those close cousins, and so does the same picture made of other symbols.
+ */
+export function isTwin(doc: FlagDoc): boolean {
+  prepareReference();
+  const own = look(withoutHidden(doc));
+  return entries.some((entry) => {
+    // With another structure only the very same picture counts, and most flags are out after a few cells.
+    if (own.structure.key !== entry.structure.key && gridDistance(own.signature.grid, entry.signature.grid, SAME_PICTURE) >= SAME_PICTURE) return false;
+    const found = compareAlike(own, entry);
+    return found !== null && (found.band === 'Twin' || found.distance < SAME_PICTURE);
+  });
 }
 
 export interface RelativesOptions {

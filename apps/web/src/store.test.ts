@@ -84,8 +84,10 @@ describe('layouts', () => {
     expect(s().selectedLayerId).toBe('field.0');
   });
 
-  it('keeps the joke apart from the fact', () => {
-    s().surprise();
+  it('keeps the joke apart from the fact', async () => {
+    vi.useRealTimers();
+    await s().surprise();
+    vi.useFakeTimers();
     expect(s().status).toEqual({ fact: 'Here is a random flag. Change anything you like.', dryLine: 'Nobody asked for it.' });
     paint('#123456');
     expect(s().status).toBeNull();

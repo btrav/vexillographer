@@ -200,12 +200,13 @@ an entry in `heraldry/glossary.ts`, and in the app a family in `LAYOUT_GROUPS` a
 
 ## Light next to dark: the rule of tincture
 
-White and yellow (metals) are light, every other swatch (a color) is dark, and touching parts should alternate. `src/tincture/`
+White, yellow and light blue are light, every other swatch is dark, and touching parts should alternate. `src/tincture/`
 holds the rule. Nothing in it stops a person from choosing otherwise, and real flags are never altered.
 
-**Light or dark** is `tinctureOf(hex).metal`, or `isLight(hex)`. The nearest swatch decides, with two corrections by OKLab
-lightness: any color of 0.85 or more is light whatever its hue (pale pink, pale blue, mint), and gold or gray below 0.65 is
-dark. Light blue (bleu celeste) and orange are colors, so they go beside white and yellow and not beside red.
+**Light or dark** is `tinctureOf(hex).light`, or `isLight(hex)`. The nearest swatch decides, with two corrections by OKLab
+lightness: any color of 0.85 or more is light whatever its hue (pale pink, mint), and a gold, gray or light blue below 0.65 is
+dark (old gold, mid gray, steel blue, the blue of the United Nations). Orange is dark. Heralds count light blue (bleu celeste) as
+a color, not a metal; here it goes by the eye, beside dark colors and not beside white or yellow. `metal` keeps the heralds' view.
 
 **Touching** (`tincturePairs`) means sharing an edge that can be seen. Quarters beneath a wide cross do not touch, nor do
 corners. An overlay with edging touches only its edging. An edging in the very color of the part beyond it draws no line there
@@ -219,13 +220,24 @@ and does not clash with it.
 | `arrangeColors(doc, { slots, colors, spare, edging })` | The given colors in the nearest order that keeps the rule, or `null` |
 | `edgingColor(doc, overlayIds)` | The edging to offer: light around dark, dark around light, and unlike what lies beyond |
 | `standOut(doc, layerId, unlike, options?)` | The best everyday color for one part, such as a new symbol |
-| `randomFlag(random?, { layout?, variant?, ratio?, name? })` | "Surprise me". Two to four colors, and no clash in any layout |
+| `partAreas(doc)`, `lightShare(doc)` | The share of the finished flag that shows each part, and that is in light colors |
+| `randomFlag(random?, { layout?, variant?, ratio?, name?, taken? })` | "Surprise me". Two to four colors, and no clash in any layout |
 | `seededRandom(seed)` | Random numbers that can be repeated, for `randomFlag` |
 
 Three parts that all touch each other cannot alternate. That is so in `hoist-triangle`, `hoist-band`, `stripes-canton`,
 `bicolor-canton`, `hoist-triangle-stripes`, `hoist-band-stripes` and `hoist-trapezoid`. There the overlay gets an edging of the
 other kind, in the color of the stripe that it would match. Where an edging cannot help, as with a symbol across two colors,
 as few pairs as possible stay alike.
+
+`randomFlag` makes these choices, all from the same numbers, so that a seed always gives the same flag:
+
+- **Its light color**, once per flag and before anything else: white 60%, yellow 20%, light blue 20%. It goes on the largest light part.
+  A flag with several separate light parts sometimes has a second one, on one smaller part; white is always one of the two.
+- **Light as an accent**, also once per flag: 85% of the time light takes no more than about half of the cloth, and the less a way of
+  sharing out takes, the likelier it is. Eleven layouts, such as `bicolor` and `checky`, come out about even either way.
+- **Dark colors** that differ from the light ones in luminance by at least 1.6 to 1, so orange goes only with white.
+- **Another try** while `taken(flag)` is true: 20 in one layout, then another layout, 60 in all. After that comes one fixed design,
+  `lastResort`, which a test holds against every reference flag. The app passes `isTwin` and the blocklist check as `taken`.
 
 `contrast` and `tips` speak up in two steps: a shape on a field of its own kind, then parts side by side. `mashup` borrows
 colors in the nearest order that keeps the rule, and in their own order when none does.
@@ -281,6 +293,7 @@ Central Europe also from search summaries, and nobody has reviewed them. `REFERE
 | `findRelatives(doc, { limit?, kinds? })` | Real flags that look like this one, the closest first |
 | `groupRelatives(doc, { limit?, kinds? })` | The same, with flags of one design and one band as one result: an exact match first, then nations, territories, regions, cities |
 | `verdict(doc, { kinds? })` | The one-line answer |
+| `isTwin(doc)` | Whether the design is taken by any flag prepared so far. Counts twins of simplified drawings too, which the list holds down to close cousins, and any picture that looks the same. Much faster than the list |
 | `nameInFull(flag)`, `nameSeveral(flags)` | "Hesse (Germany)"; "Indonesia, Monaco and 11 others" |
 | `prepareReference(budgetMs?, flags?)` | Prepares a set of flags within a time budget and returns `true` when it has joined the comparison |
 

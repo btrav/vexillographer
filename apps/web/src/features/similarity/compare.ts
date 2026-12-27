@@ -1,7 +1,7 @@
 import { groupRelatives, verdict, type FlagDoc, type RelativeGroup, type Verdict } from '@vexillographer/flag-core';
 import { getComparison, KINDS, kindsCompared } from './state';
 
-export { prepareReference } from '@vexillographer/flag-core';
+export { isTwin, prepareReference } from '@vexillographer/flag-core';
 
 export interface Relatives {
   verdict: Verdict;

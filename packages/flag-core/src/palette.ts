@@ -11,6 +11,8 @@ export interface Swatch {
   tincture: string;
   /** Heralds call white and yellow "metals" and everything else "colors". */
   metal: boolean;
+  /** Light or dark to the eye: the metals and light blue are light. See `tinctureOf` for any other color. */
+  light: boolean;
   /** Broad hue family, shared by shades of one color. */
   family: 'white' | 'yellow' | 'orange' | 'red' | 'green' | 'blue' | 'black' | 'purple';
   /** Set when the heraldic name is missing, modern or only approximate. */
@@ -18,18 +20,18 @@ export interface Swatch {
 }
 
 export const PALETTE: readonly Swatch[] = [
-  { id: 'white', name: 'White', hex: '#FFFFFF', tincture: 'Argent', metal: true, family: 'white' },
-  { id: 'yellow', name: 'Yellow', hex: '#FCD116', tincture: 'Or', metal: true, family: 'yellow' },
-  { id: 'orange', name: 'Orange', hex: '#F77F00', tincture: 'Orange', metal: false, family: 'orange', note: 'Orange has no classic heraldic name.' },
-  { id: 'red', name: 'Red', hex: '#CE1126', tincture: 'Gules', metal: false, family: 'red' },
-  { id: 'green', name: 'Green', hex: '#007A3D', tincture: 'Vert', metal: false, family: 'green' },
-  { id: 'dark-green', name: 'Dark green', hex: '#14532D', tincture: 'Vert', metal: false, family: 'green' },
-  { id: 'light-blue', name: 'Light blue', hex: '#6CACE4', tincture: 'Bleu celeste', metal: false, family: 'blue', note: 'A modern addition to heraldry.' },
-  { id: 'blue', name: 'Blue', hex: '#0039A6', tincture: 'Azure', metal: false, family: 'blue' },
-  { id: 'navy', name: 'Navy', hex: '#0B1F4B', tincture: 'Azure', metal: false, family: 'blue' },
-  { id: 'black', name: 'Black', hex: '#111111', tincture: 'Sable', metal: false, family: 'black' },
-  { id: 'purple', name: 'Purple', hex: '#6B2C91', tincture: 'Purpure', metal: false, family: 'purple' },
-  { id: 'maroon', name: 'Maroon', hex: '#7B1E2B', tincture: 'Murrey', metal: false, family: 'red', note: 'The nearest heraldic name, and only approximate.' },
+  { id: 'white', name: 'White', hex: '#FFFFFF', tincture: 'Argent', metal: true, light: true, family: 'white' },
+  { id: 'yellow', name: 'Yellow', hex: '#FCD116', tincture: 'Or', metal: true, light: true, family: 'yellow' },
+  { id: 'orange', name: 'Orange', hex: '#F77F00', tincture: 'Orange', metal: false, light: false, family: 'orange', note: 'Orange has no classic heraldic name.' },
+  { id: 'red', name: 'Red', hex: '#CE1126', tincture: 'Gules', metal: false, light: false, family: 'red' },
+  { id: 'green', name: 'Green', hex: '#007A3D', tincture: 'Vert', metal: false, light: false, family: 'green' },
+  { id: 'dark-green', name: 'Dark green', hex: '#14532D', tincture: 'Vert', metal: false, light: false, family: 'green' },
+  { id: 'light-blue', name: 'Light blue', hex: '#6CACE4', tincture: 'Bleu celeste', metal: false, light: true, family: 'blue', note: 'A modern addition to heraldry.' },
+  { id: 'blue', name: 'Blue', hex: '#0039A6', tincture: 'Azure', metal: false, light: false, family: 'blue' },
+  { id: 'navy', name: 'Navy', hex: '#0B1F4B', tincture: 'Azure', metal: false, light: false, family: 'blue' },
+  { id: 'black', name: 'Black', hex: '#111111', tincture: 'Sable', metal: false, light: false, family: 'black' },
+  { id: 'purple', name: 'Purple', hex: '#6B2C91', tincture: 'Purpure', metal: false, light: false, family: 'purple' },
+  { id: 'maroon', name: 'Maroon', hex: '#7B1E2B', tincture: 'Murrey', metal: false, light: false, family: 'red', note: 'The nearest heraldic name, and only approximate.' },
 ];
 
 const byId = new Map(PALETTE.map((s) => [s.id, s]));

@@ -75,7 +75,7 @@ export function ColorPanel() {
               {tincture.note && <span className={ui.explanation}>{tincture.note}</span>}
             </dd>
             <dt>Group</dt>
-            <dd>{tincture.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
+            <dd>{tincture.light ? (tincture.metal ? 'Light (heralds say “metal”)' : 'Light (though heralds say “color”)') : 'Dark (heralds say “color”)'}</dd>
           </dl>
         )}
       </div>

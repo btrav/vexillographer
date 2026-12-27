@@ -135,13 +135,15 @@ export function turned(grid: Float32Array, turn: Turn): Float32Array {
   return out;
 }
 
-/** Mean color distance per cell. 0 is the same picture; two unrelated flags sit around 0.3. */
-export function gridDistance(a: Float32Array, b: Float32Array): number {
+/** Mean color distance per cell. 0 is the same picture; two unrelated flags sit around 0.3. Infinity once it passes `limit`. */
+export function gridDistance(a: Float32Array, b: Float32Array, limit = Infinity): number {
+  const most = (limit * a.length) / 3;
   let sum = 0;
   for (let i = 0; i < a.length; i += 3) {
     const [l, m, n] = [a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!];
     // Not Math.hypot: this runs several hundred thousand times per query, and hypot is many times slower.
     sum += Math.sqrt(l * l + m * m + n * n);
+    if (sum > most) return Infinity;
   }
   return (sum * 3) / a.length;
 }

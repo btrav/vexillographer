@@ -1,5 +1,5 @@
 import {
-  applyVariant, createFromLayout, currentVariant, detectLayout, FIXTURES, isLight, LAYOUTS, listParts, migrate, setHidden, setLayerColor, tinctureClashes, tincturePairs,
+  applyVariant, createFromLayout, currentVariant, detectLayout, FIXTURES, isLight, isTwin, LAYOUTS, listParts, migrate, setHidden, setLayerColor, tinctureClashes, tincturePairs,
   type FlagDoc, type LayoutId,
 } from '@vexillographer/flag-core';
 import { describe, expect, it } from 'vitest';
@@ -79,10 +79,11 @@ describe('layouts', () => {
 
   it('surprises with light next to dark, and keeps the ratio and the name', () => {
     for (let i = 0; i < 100; i++) {
-      const doc = surprise(createFromLayout('pall', [], { name: 'Test', ratio: { h: 1, w: 2 } }));
+      const doc = surprise(createFromLayout('pall', [], { name: 'Test', ratio: { h: 1, w: 2 } }), isTwin);
       valid(doc);
       expect(doc).toMatchObject({ name: 'Test', ratio: { h: 1, w: 2 } });
       expect(tinctureClashes(doc)).toEqual([]);
+      expect(isTwin(doc)).toBe(false);
     }
   });
 

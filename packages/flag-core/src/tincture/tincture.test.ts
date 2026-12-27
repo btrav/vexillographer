@@ -1,13 +1,12 @@
 import { describe, expect, it, test } from 'vitest';
 import { setFimbriation, setHidden } from '../edit';
 import { getFixture } from '../fixtures';
-import { createFromLayout, detectLayout, LAYOUTS, type LayoutId } from '../layouts';
-import { migrate } from '../migrate';
+import { createFromLayout, LAYOUTS, type LayoutId } from '../layouts';
 import { PALETTE } from '../palette';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
 import {
-  arrangeColors, edgingColor, isLight, randomFlag, seededRandom, tinctureCheck, tinctureClashes, tincturePairs, tincturePlans,
+  arrangeColors, edgingColor, lightShare, partAreas, tinctureCheck, tinctureClashes, tincturePairs, tincturePlans,
 } from '.';
 
 const [W, Y, R, G, B, K] = ['#FFFFFF', '#FCD116', '#CE1126', '#007A3D', '#0039A6', '#111111'] as const;
@@ -34,9 +33,9 @@ describe('which parts touch', () => {
 describe('tinctureClashes', () => {
   it('finds color beside color, metal beside metal and like beside like', () => {
     expect(tinctureClashes(createFromLayout('vertical-triband', [K, R, Y]))).toEqual([
-      { layerIds: ['field.0', 'field.1'], colors: [K, R], metal: false },
+      { layerIds: ['field.0', 'field.1'], colors: [K, R], light: false },
     ]);
-    expect(tinctureClashes(createFromLayout('bicolor', [W, Y]))).toMatchObject([{ metal: true }]);
+    expect(tinctureClashes(createFromLayout('bicolor', [W, Y]))).toMatchObject([{ light: true }]);
     expect(clashes(createFromLayout('saltire', [R, R]))).toEqual(['field.0 + saltire']);
     expect(clashes(createFromLayout('saltire', [B, W]))).toEqual([]);
   });
@@ -112,50 +111,28 @@ describe('edgingColor and tinctureCheck', () => {
   });
   const good = (doc: FlagDoc, id: string) => PALETTE.filter((s) => tinctureCheck(doc, id)(s.hex)).map((s) => s.id);
   it('marks the swatches that would keep light next to dark', () => {
-    expect(good(createFromLayout('saltire', [B, R]), 'saltire')).toEqual(['white', 'yellow']);
-    expect(good(createFromLayout('saltire', [W, Y]), 'saltire')).toHaveLength(10);
+    expect(good(createFromLayout('saltire', [B, R]), 'saltire')).toEqual(['white', 'yellow', 'light-blue']);
+    expect(good(createFromLayout('saltire', [W, Y]), 'saltire')).toHaveLength(9);
     // Between light and dark nothing works, and a part that touches nothing has nothing to keep.
     expect(good(createFromLayout('hoist-triangle', [W, R, B]), 'hoist-triangle')).toEqual([]);
     expect(good({ ...createFromLayout('disc'), charges: [] }, 'field.0')).toEqual([]);
   });
 });
 
-describe('randomFlag', () => {
-  /** Seeds per layout; each variant gets its turn. 39 layouts make 3,900 flags. */
-  const SEEDS = 100;
-  const flags = LAYOUTS.flatMap((l, n) => Array.from({ length: SEEDS }, (_, i) => ({ id: l.id, doc: randomFlag(seededRandom(n * SEEDS + i), { layout: l.id }) })));
-
-  it('never sets light beside light or dark beside dark, in any layout', () => {
-    for (const { id, doc } of flags) {
-      expect([id, clashes(doc)]).toEqual([id, []]);
-      expect(detectLayout(doc)).toBe(id);
-      expect(migrate(doc).ok).toBe(true);
-    }
-  }, 60_000);
-  it('holds at the ends of the range of ratios too', () => {
-    for (const ratio of [{ h: 2, w: 1 }, { h: 1, w: 1 }, { h: 1, w: 4 }]) {
-      LAYOUTS.forEach((l, i) => {
-        for (let k = 0; k < 4; k++) expect([l.id, clashes(randomFlag(seededRandom(i * 4 + k), { layout: l.id, ratio }))]).toEqual([l.id, []]);
-      });
-    }
-  }, 60_000);
-  it('gives the same flag for the same seed', () => {
-    expect(randomFlag(seededRandom(7))).toEqual(randomFlag(seededRandom(7)));
-    expect(randomFlag(seededRandom(7))).not.toEqual(randomFlag(seededRandom(8)));
+describe('partAreas', () => {
+  it('measures what shows of each part, to within a point', () => {
+    const near = (doc: FlagDoc, id: string, share: number) => expect(Math.abs(partAreas(doc).get(id)! - share)).toBeLessThan(0.01);
+    near(createFromLayout('spanish-fess'), 'field.1', 0.5);
+    near(createFromLayout('disc'), 'disc', (Math.PI * 0.3 ** 2) / 1.5);
+    near(createFromLayout('border'), 'field.0', (1.3 * 0.8) / 1.5);
+    // A quarter of the flag, less the star on it.
+    const canton = partAreas(createFromLayout('canton'));
+    expect(canton.get('canton')! + canton.get('star')!).toBeCloseTo(0.2, 2);
+    for (const l of LAYOUTS) expect([...partAreas(l.create()).values()].reduce((a, b) => a + b, 0), l.id).toBeCloseTo(1, 6);
   });
-  it('varies: two to four colors, both metals, either kind for the field', () => {
-    const any = Array.from({ length: 2000 }, (_, i) => randomFlag(seededRandom(i)));
-    const palettes = any.map((d) => [...d.palette].sort());
-    for (const p of palettes) expect(p.length >= 2 && p.length <= 4).toBe(true);
-    expect(new Set(palettes.map((p) => p.length))).toEqual(new Set([2, 3, 4]));
-    expect(new Set(palettes.map(String)).size).toBeGreaterThan(150);
-    expect(new Set(any.map((d) => detectLayout(d))).size).toBe(39);
-    const share = (test: (d: FlagDoc) => boolean) => any.filter(test).length / any.length;
-    expect(share((d) => d.palette.includes(W))).toBeGreaterThan(0.4);
-    expect(share((d) => d.palette.includes(Y))).toBeGreaterThan(0.4);
-    const lightField = share((d) => isLight(d.palette[d.field.colors[0]!]!));
-    expect(lightField).toBeGreaterThan(0.3);
-    expect(lightField).toBeLessThan(0.7);
-    for (const s of PALETTE) expect(share((d) => d.palette.includes(s.hex)), s.id).toBeGreaterThan(0.03);
-  }, 60_000);
+  it('adds up the light ones, light blue included', () => {
+    expect(lightShare(createFromLayout('horizontal-triband', [R, W, B]))).toBeCloseTo(1 / 3, 1);
+    expect(lightShare(createFromLayout('horizontal-triband', ['#6CACE4', W, B]))).toBeCloseTo(2 / 3, 1);
+    expect(lightShare(setHidden(createFromLayout('disc', [B, W]), 'disc', true))).toBe(0);
+  });
 });

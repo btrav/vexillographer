@@ -15,7 +15,8 @@ const ids = (doc: Parameters<typeof tips>[0]) => tips(doc).map((t) => t.id);
 
 describe('tinctureOf', () => {
   it('agrees with every swatch', () => {
-    for (const s of PALETTE) expect(tinctureOf(s.hex)).toMatchObject({ tincture: s.tincture, metal: s.metal, swatchId: s.id });
+    for (const s of PALETTE) expect(tinctureOf(s.hex)).toMatchObject({ tincture: s.tincture, metal: s.metal, light: s.light, swatchId: s.id });
+    expect(PALETTE.filter((s) => s.light).map((s) => s.id)).toEqual(['white', 'yellow', 'light-blue']);
   });
   test.each([
     ['#C0C0C0', 'Argent', 'light gray', true],
@@ -31,11 +32,15 @@ describe('tinctureOf', () => {
     expect(tinctureOf(hex)).toMatchObject({ tincture, colorName, approximate });
   });
   test.each([
-    // The borderline: light blue and orange are colors, however bright, until they are pale enough to be nearly white.
-    ['#6CACE4', false], ['#75AADB', false], ['#87CEEB', false], ['#F77F00', false], ['#FF9933', false], ['#C9E4F7', true], ['#00FFFF', true],
+    // Sky and celeste blues are light, down to about 3 to 1 against white. Orange is dark until it is nearly white.
+    ['#6CACE4', true], ['#75AADB', true], ['#87CEEB', true], ['#00A1DE', true], ['#1E90FF', true], ['#4B92DB', false], ['#4682B4', false], ['#4169E1', false], ['#F77F00', false], ['#FF9933', false], ['#C9E4F7', true], ['#00FFFF', true],
     ['#FFC0CB', true], ['#FF69B4', false], ['#C0C0C0', true], ['#808080', false], ['#F4F5F0', true], ['#D4AF37', true], ['#FFBF00', true],
     ['#808000', false], ['#8B4513', false], ['#228B22', false], ['#98FF98', true], ['#7F00FF', false], ['#E6E6FA', true],
-  ])('sorts %s as light: %s', (hex, light) => expect(tinctureOf(hex).metal).toBe(light));
+  ])('sorts %s as light: %s', (hex, light) => expect(tinctureOf(hex).light).toBe(light));
+  it('leaves light blue out of the metals', () => {
+    expect(tinctureOf('#6CACE4')).toMatchObject({ light: true, metal: false });
+    expect(tinctureOf('#808000')).toMatchObject({ light: false, metal: false });
+  });
   it('explains orange', () => expect(tinctureOf('#FF883E').note).toMatch(/no classic heraldic name/));
 });
 
@@ -47,9 +52,9 @@ describe('contrast', () => {
   });
   it('checks a shape against its field', () => {
     expect(contrast(createFromLayout('saltire', [B, R]))).toMatchObject([
-      { kind: 'tincture-rule', metal: false, layerIds: ['saltire', 'field.0'], message: 'Red on blue can be hard to tell apart from far away.' },
+      { kind: 'tincture-rule', light: false, layerIds: ['saltire', 'field.0'], message: 'Red on blue can be hard to tell apart from far away.' },
     ]);
-    expect(contrast(createFromLayout('saltire', [W, Y]))).toMatchObject([{ kind: 'tincture-rule', metal: true }]);
+    expect(contrast(createFromLayout('saltire', [W, Y]))).toMatchObject([{ kind: 'tincture-rule', light: true }]);
     expect(contrast(createFromLayout('saltire', [B, W]))).toEqual([]);
   });
   it('checks a symbol against what is directly under it, not the field', () => {
@@ -127,6 +132,21 @@ describe('tips', () => {
       expect(tip!.fix!.label).toBe(`Add fimbriation (a ${light} outline)`);
       expect(ids(tip!.fix!.apply(doc))).toEqual(['nothing']);
     }
+  });
+  it('counts light blue as light, says that heralds do not, and cites a flag that fits', () => {
+    const S = '#74ACDF';
+    const tip = (id: Parameters<typeof createFromLayout>[0], colors: string[]) => tips(createFromLayout(id, colors))[0]!;
+    expect(tip('horizontal-triband', [S, W, S])).toMatchObject({
+      id: 'light-beside-light',
+      observation: 'The top stripe (light blue) touches the middle stripe (white) and the middle stripe (white) touches the bottom stripe (light blue): light beside light.',
+      reason: 'Light next to dark is easier to see from far away. Heralds count light blue as a color and would let this pass. From a distance it is light.',
+      exception: 'Argentina puts light blue beside white, and it works.',
+    });
+    expect(tip('horizontal-triband', [S, Y, G]).exception).toMatch(/^Rwanda/);
+    expect(tip('disc', [S, Y])).toMatchObject({ id: 'light-on-light', exception: 'Palau puts a yellow disc on light blue, and it works.' });
+    expect(tip('plain-charge', [S, W]).exception).toMatch(/^Micronesia/);
+    expect(tip('disc', [W, Y]).exception).toMatch(/Jerusalem/);
+    expect(ids(createFromLayout('horizontal-triband', [S, B, S]))).toEqual(['nothing']);
   });
   it('merges repeats', () => {
     for (const l of LAYOUTS) {

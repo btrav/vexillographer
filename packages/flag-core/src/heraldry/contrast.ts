@@ -33,8 +33,8 @@ export interface ContrastFinding {
   layerIds: string[];
   /** Colors in the same order, #RRGGBB. */
   colors: string[];
-  /** For 'tincture-rule': whether the clash is between two metals (light) or two colors (dark). */
-  metal?: boolean;
+  /** For 'tincture-rule': whether the clash is between two light colors or two dark ones. */
+  light?: boolean;
   /** One plain sentence. */
   message: string;
   fix?: Fix;
@@ -55,7 +55,7 @@ interface Ground {
 }
 
 const name = (hex: string) => tinctureOf(hex).colorName;
-const isMetal = (hex: string) => tinctureOf(hex).metal;
+const isLight = (hex: string) => tinctureOf(hex).light;
 const the = (term: string) => `the ${lower(term)}`;
 
 /** What a set of layers visibly sits on: the earlier parts that it touches in the finished flag. */
@@ -100,7 +100,7 @@ export function contrast(doc: FlagDoc): ContrastFinding[] {
       const same = grounds.filter((g) => looksSame(g.hex, hex));
       const sameShare = same.reduce((sum, g) => sum + g.share, 0);
       const others = grounds.filter((g) => !same.includes(g));
-      const metal = isMetal(hex);
+      const light = isLight(hex);
       const where = (gs: readonly Ground[]) => ({
         layerIds: [slot, ...gs.map((g) => g.id)],
         colors: [hex, ...gs.map((g) => g.hex)],
@@ -122,22 +122,22 @@ export function contrast(doc: FlagDoc): ContrastFinding[] {
       }
       if (!others.length) continue;
 
-      const clash = others.every((g) => isMetal(g.hex) === metal);
-      const edged = edgeShows && others.every((g) => isMetal(g.hex) !== isMetal(edgeHex));
+      const clash = others.every((g) => isLight(g.hex) === light);
+      const edged = edgeShows && others.every((g) => isLight(g.hex) !== isLight(edgeHex));
       if (clash) {
         if (!edged) {
           const names = unique(others.map((g) => name(g.hex)));
           out.push({
             kind: 'tincture-rule',
             ...where(others),
-            metal,
+            light,
             message: `${cap(name(hex))} on ${list(names)} can be hard to tell apart from far away.`,
             ...fix(),
           });
         }
         continue;
       }
-      const close = others.filter((g) => isMetal(g.hex) !== metal && g.share >= 0.3 && luminanceRatio(g.hex, hex) < MIN_RATIO);
+      const close = others.filter((g) => isLight(g.hex) !== light && g.share >= 0.3 && luminanceRatio(g.hex, hex) < MIN_RATIO);
       if (close.length && !edgeShows) {
         out.push({
           kind: 'low-contrast',

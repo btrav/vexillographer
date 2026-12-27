@@ -1,5 +1,6 @@
 import { checkCharges, checkDesign, createFromLayout, listParts, type FlagDoc, type LayoutId } from '@vexillographer/flag-core';
 import { create } from 'zustand';
+import { loadTwinCheck, readyTwinCheck } from './features/similarity/load';
 import { layoutColors, ownerId, surprise, switchLayout } from './lib/editing';
 
 export type View = 'flat' | 'waving' | 'no-wind' | 'measurements';
@@ -41,6 +42,8 @@ export interface EditorState {
   blocked: boolean;
   /** Owner ids (see `ownerId`) of parts protected from clicks on the flag and from edits. */
   locked: readonly string[];
+  /** A random flag has been asked for, and the real flags it must not match are still on their way. */
+  surprising: boolean;
   past: readonly FlagDoc[];
   future: readonly FlagDoc[];
 
@@ -59,7 +62,8 @@ export interface EditorState {
   toggleLock(layerId: string): void;
   /** Switch layout and keep colors, name, ratio and added symbols. */
   pickLayout(id: LayoutId): void;
-  surprise(): void;
+  /** A random flag that is no twin of a real one. Settled when it is on show: at once, if the real flags are here. */
+  surprise(): Promise<void>;
 }
 
 export const BURST_MS = 1500;
@@ -108,6 +112,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     arrival: null,
     blocked: false,
     locked: [],
+    surprising: false,
     past: [],
     future: [],
 
@@ -171,11 +176,17 @@ export const useEditor = create<EditorState>()((set, get) => {
       set({ locked: [] });
       setDoc(switchLayout(doc, id, colorMemory), { select: 'field.0' });
     },
-    surprise() {
+    async surprise() {
+      if (get().surprising) return;
+      let isTwin = readyTwinCheck();
+      if (!isTwin) {
+        set({ surprising: true });
+        isTwin = await loadTwinCheck();
+      }
       const { doc, setDoc, setStatus } = get();
       colorMemory = [];
-      set({ locked: [] });
-      setDoc(surprise(doc), { select: 'field.0' });
+      set({ locked: [], surprising: false });
+      setDoc(surprise(doc, isTwin), { select: 'field.0' });
       setStatus('Here is a random flag. Change anything you like.', 'Nobody asked for it.');
     },
   };

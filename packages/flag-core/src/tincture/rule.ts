@@ -6,13 +6,13 @@ import { getSwatch, hexToOklab } from '../palette';
 import { listParts } from '../parts';
 import type { FlagDoc } from '../schema';
 
-/** Two parts that share a visible edge although both are light (metals) or both dark (colors). */
+/** Two parts that share a visible edge although both are light or both dark. */
 export interface TinctureClash {
   layerIds: [string, string];
   /** In the same order, #RRGGBB. */
   colors: [string, string];
   /** True for light beside light, false for dark beside dark. */
-  metal: boolean;
+  light: boolean;
 }
 
 /** Cells of the coverage grid (100 to the height of the flag). Less than this is a corner or a tip, not an edge. */
@@ -26,7 +26,7 @@ const EDGING = '.fimbriation';
 export const isEdging = (id: string): boolean => id.endsWith(EDGING);
 /** The overlay an edging belongs to; any other id stays as it is. */
 const ownerOf = (id: string): string => (isEdging(id) ? id.slice(0, -EDGING.length) : id);
-export const isLight = (hex: string): boolean => tinctureOf(hex).metal;
+export const isLight = (hex: string): boolean => tinctureOf(hex).light;
 
 const cache = new WeakMap<FlagDoc, Array<[string, string]>>();
 
@@ -65,6 +65,22 @@ export const canMerge = (a: string, b: string, doc: FlagDoc): boolean => {
   return (isEdging(a) || isEdging(b)) && ownerOf(a) !== ownerOf(b) && !charge(a) && !charge(b);
 };
 
+/**
+ * How much of the finished flag shows each part, 0 to 1, by layer id. Measured on a grid of 100 cells to the height of the
+ * flag, the same one that finds the edges, so it costs nothing once those are known.
+ */
+export function partAreas(input: FlagDoc): Map<string, number> {
+  const cov = coverage(withoutHidden(input));
+  return new Map(cov.ids.map((id) => [id, cov.area(id)]));
+}
+
+/** How much of the flag is in light colors, 0 to 1. */
+export function lightShare(input: FlagDoc): number {
+  const doc = withoutHidden(input);
+  const hexes = hexesOf(doc);
+  return [...partAreas(doc)].reduce((sum, [id, area]) => sum + (isLight(hexes.get(id)!) ? area : 0), 0);
+}
+
 const breaks = (doc: FlagDoc, [a, b]: readonly [string, string], p: string, q: string) =>
   isLight(p) === isLight(q) && !(looksSame(p, q) && canMerge(a, b, doc));
 
@@ -80,7 +96,7 @@ export function tinctureClashes(input: FlagDoc): TinctureClash[] {
 export function clashesIn(doc: FlagDoc, hexes: ReadonlyMap<string, string>): TinctureClash[] {
   return tincturePairs(doc).flatMap(([a, b]): TinctureClash[] => {
     const colors: [string, string] = [hexes.get(a)!, hexes.get(b)!];
-    return breaks(doc, [a, b], ...colors) ? [{ layerIds: [a, b], colors, metal: isLight(colors[0]) }] : [];
+    return breaks(doc, [a, b], ...colors) ? [{ layerIds: [a, b], colors, light: isLight(colors[0]) }] : [];
   });
 }
 

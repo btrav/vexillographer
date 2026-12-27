@@ -211,7 +211,7 @@ const PRESETS: Preset[] = [
     term: 'Bend',
     explanation: 'A diagonal band on one color.',
     examples: ['Trinidad and Tobago', 'Democratic Republic of the Congo'],
-    colors: ['light-blue', 'white'],
+    colors: ['navy', 'light-blue'],
     variants: DIAGONALS,
     build: (v) => ({
       field: { type: 'plain', colors: [0] },
@@ -392,7 +392,7 @@ const PRESETS: Preset[] = [
     term: 'Hoist triangle with stripes',
     explanation: 'A triangle at the pole over three level stripes.',
     examples: ['Sudan', 'Jordan'],
-    colors: ['light-blue', 'white', 'green', 'navy'],
+    colors: ['maroon', 'white', 'green', 'navy'],
     edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
@@ -464,7 +464,7 @@ const PRESETS: Preset[] = [
     term: 'Hoist trapezoid',
     explanation: 'A shape at the pole that narrows to a flat end, over three level stripes.',
     examples: ['Kuwait'],
-    colors: ['orange', 'white', 'light-blue', 'maroon'],
+    colors: ['orange', 'white', 'navy', 'maroon'],
     edging: 'white',
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
@@ -476,7 +476,7 @@ const PRESETS: Preset[] = [
     term: 'Rays from a corner',
     explanation: 'Bands that fan out from a corner by the pole.',
     examples: ['Seychelles', 'Marshall Islands'],
-    colors: ['navy', 'yellow', 'light-blue', 'white', 'orange'],
+    colors: ['navy', 'yellow', 'green', 'white', 'orange'],
     variants: [
       { id: 'lower-hoist', term: 'From below', explanation: 'Start at the bottom corner by the pole.' },
       { id: 'upper-hoist', term: 'From above', explanation: 'Start at the top corner by the pole.' },

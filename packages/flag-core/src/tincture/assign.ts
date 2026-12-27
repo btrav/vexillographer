@@ -7,7 +7,7 @@ import { canMerge, clashesIn, isEdging, isLight, tincturePairs } from './rule';
 export interface TincturePlan {
   /** The flag, with edging added where the rule cannot hold without it. Its colors mean nothing yet. */
   doc: FlagDoc;
-  /** Whether each part is to be light (a metal) or dark (a color). */
+  /** Whether each part is to be light or dark. */
   light: ReadonlyMap<string, boolean>;
   /** Parts that must have one color: an edging and what it runs into. Every part is in exactly one group. */
   groups: ReadonlyArray<readonly string[]>;

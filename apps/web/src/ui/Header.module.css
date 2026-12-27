@@ -10,6 +10,9 @@
 .actions .invite {
   color: var(--accent);
 }
+.actions .invite[aria-busy='true'] {
+  cursor: progress;
+}
 .strip {
   flex: 0 1 auto;
   font-size: var(--size-small);

@@ -331,6 +331,9 @@ test('goes on without the regional flags when they do not arrive', DESKTOP, asyn
   await open(page);
   assert.equal(await verdict(page).textContent(), OPENING);
   await page.getByText('The regional and city flags could not be loaded.').waitFor();
+  // A random flag then goes by the flags that are there.
+  await button(page, 'Surprise me').click();
+  await page.locator('#status').filter({ hasText: 'random flag' }).waitFor();
   return { expectErrors: true };
 });
 
@@ -364,9 +367,10 @@ test('marks the colors that keep light next to dark, and allows the others', DES
   const chart = page.getByRole('toolbar', { name: /^Color of/ });
   const marked = () => chart.getByRole('button', { description: 'Keeps light next to dark' }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
   // The hoist stripe lies beside yellow.
-  assert.equal((await marked()).length, 10);
+  assert.equal((await marked()).length, 9);
+  assert.ok(!(await marked()).includes('Light blue'));
   await page.getByRole('toolbar', { name: /^Parts/ }).getByRole('button', { name: /^Middle stripe/ }).click();
-  assert.deepEqual(await marked(), ['White', 'Yellow']);
+  assert.deepEqual(await marked(), ['White', 'Yellow', 'Light blue']);
   await chart.getByRole('button', { name: 'Black' }).click();
   assert.match(await drawing(page), /field\.1 #111111/);
   await page.getByRole('tab', { name: 'Tips' }).click();
@@ -378,6 +382,8 @@ test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
   const strip = page.locator('#status');
   const start = await drawing(page);
   await button(page, 'Surprise me').click();
+  // The first one may wait for the flags it must not match.
+  await strip.filter({ hasText: 'random flag' }).waitFor();
   assert.equal(await strip.textContent(), 'Here is a random flag. Change anything you like. Nobody asked for it.');
   const random = await drawing(page);
   assert.notEqual(random, start);

@@ -32,11 +32,29 @@ function namePairs(doc: FlagDoc, pairs: ReadonlyArray<readonly [string, readonly
   const clauses = pairs.slice(0, 2).map(([a, others]) => `${name(a)} ${verb} ${list(others.map(name))}`);
   return list(clauses).replace(/^./, (c) => c.toUpperCase());
 }
-const bothAre = (metal: boolean | undefined) => (metal ? 'light beside light' : 'dark beside dark');
+const bothAre = (light: boolean | undefined) => (light ? 'light beside light' : 'dark beside dark');
+
+type Pairs = ReadonlyArray<{ colors: readonly string[] }>;
+/**
+ * When light blue is a party to every one of these clashes of light with light: the light color it meets in the first.
+ * Undefined for all others, white with yellow included.
+ */
+function skyBlue(found: Pairs): 'white' | 'yellow' | undefined {
+  const ids = found.map((f) => f.colors.map((c) => tinctureOf(c)));
+  if (!ids.every((all) => all.every((t) => t.light) && all.some((t) => t.swatchId === 'light-blue'))) return undefined;
+  return ids[0]!.some((t) => t.swatchId === 'yellow') ? 'yellow' : 'white';
+}
+const SKY_REASON = 'Light next to dark is easier to see from far away. Heralds count light blue as a color and would let this pass. From a distance it is light.';
+const lightNeighbors = (found: Pairs): string =>
+  ({
+    yellow: 'Rwanda puts light blue beside yellow, and it works.',
+    white: 'Argentina puts light blue beside white, and it works.',
+    none: 'Vatican City puts yellow beside white, and it works.',
+  })[skyBlue(found) ?? 'none'];
 
 /** Merge findings of one kind into a single tip. */
-function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefined, all: readonly ContrastFinding[]): Tip | undefined {
-  const found = all.filter((f) => f.kind === kind && f.metal === metal);
+function contrastTip(doc: FlagDoc, kind: ContrastKind, light: boolean | undefined, all: readonly ContrastFinding[]): Tip | undefined {
+  const found = all.filter((f) => f.kind === kind && f.light === light);
   if (!found.length) return undefined;
   const overlays = unique(found.filter((f) => f.fix).map((f) => f.layerIds[0]!));
   const observation = unique(found.map((f) => f.message)).join(' ');
@@ -56,12 +74,17 @@ function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefine
     case 'tincture-rule': {
       const blackOnRed = colorsOf(found).some(([shape, ...on]) => shape === 'black' && on.includes('red'));
       return {
-        id: metal ? 'light-on-light' : 'dark-on-dark',
-        observation: `${namePairs(doc, found.map((f) => [f.layerIds[0]!, f.layerIds.slice(1)]), 'sits on')}: ${bothAre(metal)}.`,
-        reason:
-          'Light next to dark is easier to see from far away. Heralds call this the rule of tincture: a metal (white or yellow) on a color, or a color on a metal.',
-        exception: metal
-          ? 'The old arms of Jerusalem, gold on silver, are often said to have broken the rule on purpose.'
+        id: light ? 'light-on-light' : 'dark-on-dark',
+        observation: `${namePairs(doc, found.map((f) => [f.layerIds[0]!, f.layerIds.slice(1)]), 'sits on')}: ${bothAre(light)}.`,
+        reason: skyBlue(found)
+          ? SKY_REASON
+          : 'Light next to dark is easier to see from far away. Heralds call this the rule of tincture: a metal (white or yellow) on a color, or a color on a metal.',
+        exception: light
+          ? {
+              yellow: 'Palau puts a yellow disc on light blue, and it works.',
+              white: 'Micronesia puts white stars on light blue, and it works.',
+              none: 'The old arms of Jerusalem, gold on silver, are often said to have broken the rule on purpose.',
+            }[skyBlue(found) ?? 'none']
           : blackOnRed
             ? 'Bangladesh’s red disc on green breaks the rule and is easy to recognize.'
             : 'Albania’s black eagle on red breaks the rule and looks excellent.',
@@ -97,8 +120,8 @@ function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefine
         id: 'close-neighbors',
         observation,
         reason: 'Colors of the same brightness blur together when a flag is far away, faded or seen by someone who is color-blind.',
-        exception: found.some((f) => f.colors.every((c) => tinctureOf(c).metal))
-          ? 'Vatican City puts yellow beside white, and it works.'
+        exception: found.some((f) => f.colors.every((c) => tinctureOf(c).light))
+          ? lightNeighbors(found)
           : 'Portugal puts green beside red, and it works.',
         dryLine: 'In a black-and-white photograph, this line would not appear.',
       };
@@ -109,11 +132,11 @@ function contrastTip(doc: FlagDoc, kind: ContrastKind, metal: boolean | undefine
  * Parts that meet side by side and are both light or both dark, which the check above leaves out: stripes, and shapes
  * that lie partly on their opposite. Symbols on a mix of light and dark are excused, as in heraldry.
  */
-function neighborTip(doc: FlagDoc, metal: boolean, all: readonly ContrastFinding[]): Tip | undefined {
+function neighborTip(doc: FlagDoc, light: boolean, all: readonly ContrastFinding[]): Tip | undefined {
   const charges = new Set(doc.charges.map((c) => c.id));
   const found = tinctureClashes(doc).filter(
-    ({ metal: m, layerIds: ids }) =>
-      m === metal &&
+    ({ light: l, layerIds: ids }) =>
+      l === light &&
       !ids.every(isEdging) &&
       !ids.some((id) => charges.has(id.split('.')[0]!)) &&
       !all.some((f) => ids.every((id) => f.layerIds.includes(id))),
@@ -121,11 +144,12 @@ function neighborTip(doc: FlagDoc, metal: boolean, all: readonly ContrastFinding
   if (!found.length) return undefined;
   const bare = unique(found.flatMap((c) => c.layerIds)).filter((id) => doc.overlays.some((o) => o.id === id && !o.fimbriation));
   return {
-    id: metal ? 'light-beside-light' : 'dark-beside-dark',
-    observation: `${namePairs(doc, found.map(({ layerIds: [a, b] }) => [a, [b]]), 'touches')}: ${bothAre(metal)}.`,
-    reason:
-      'Light next to dark is easier to see from far away. Heralds call this the rule of tincture, and are less strict about parts that lie side by side.',
-    exception: metal ? 'Vatican City puts yellow beside white, and it works.' : 'Portugal puts green beside red, and it works.',
+    id: light ? 'light-beside-light' : 'dark-beside-dark',
+    observation: `${namePairs(doc, found.map(({ layerIds: [a, b] }) => [a, [b]]), 'touches')}: ${bothAre(light)}.`,
+    reason: skyBlue(found)
+      ? SKY_REASON
+      : 'Light next to dark is easier to see from far away. Heralds call this the rule of tincture, and are less strict about parts that lie side by side.',
+    exception: light ? lightNeighbors(found) : 'Portugal puts green beside red, and it works.',
     dryLine: 'Each was hoping the other would be brighter.',
     ...(bare.length ? { fix: outlineFix(doc, bare) } : {}),
   };

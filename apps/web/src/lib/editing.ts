@@ -114,14 +114,13 @@ function insertCharge(doc: FlagDoc, charge: Charge, hexes: string[]): FlagDoc {
   });
 }
 
-/** A random flag with light next to dark throughout. The ratio and the name stay. */
-export function surprise(doc: FlagDoc, random: () => number = Math.random): FlagDoc {
-  const next = () => randomFlag(random, { ratio: doc.ratio, name: doc.name });
-  let flag = next();
-  // Chance should never hand anyone a design the tool would not make a picture of.
-  for (let i = 0; i < 10 && checkDesign(flag).blocked; i++) flag = next();
-  return flag;
-}
+/**
+ * A random flag with light next to dark throughout, mostly dark, and no twin of a real flag as far as `isTwin` can tell.
+ * The ratio and the name stay.
+ */
+export const surprise = (doc: FlagDoc, isTwin: (doc: FlagDoc) => boolean, random: () => number = Math.random): FlagDoc =>
+  // Chance should never hand anyone a design the tool would not make a picture of, either.
+  randomFlag(random, { ratio: doc.ratio, name: doc.name, taken: (flag) => isTwin(flag) || checkDesign(flag).blocked });
 
 export const canAddCharge = (doc: FlagDoc): boolean => {
   const { symbolsLeft, groupsLeft } = checkCharges(doc);

@@ -35,10 +35,13 @@ Each preset: id, term, plain explanation, part names (term + explanation, e.g. "
 ## Palette and heraldry
 12 swatches: White/Argent(metal), Yellow/Or(metal), Orange/"Orange"(no classic name), Red/Gules, Green/Vert, Dark green/Vert,
 Light blue/Bleu celeste(modern), Blue/Azure, Navy/Azure, Black/Sable, Purple/Purpure, Maroon/Murrey(approximate). Free hex too; nearest tincture is inferred.
-Rule of tincture: light (metals: white, yellow) next to dark (colors: all others, light blue and orange included) wherever two parts visibly touch, stripes side by side too.
-Free colors: pale enough to be nearly white = light; dull gold and mid gray = dark. An edging in the color of the part beyond it merges with it and does not clash.
-We always follow it in what we make: every layout's default, Surprise me (2-4 colors, white and yellow, light and dark fields), a new symbol's color, the outline on offer. Mashup and
+Rule of tincture: light (white, yellow, light blue) next to dark (all others, orange included) wherever two parts visibly touch, stripes side by side too.
+Light blue is a color to heralds, but light to the eye, and we go by the eye. The tip for light blue on or beside white or yellow says so, and cites Argentina, Rwanda, Micronesia or Palau.
+Free colors: pale enough to be nearly white, or a sky or celeste blue = light; dull gold, mid gray and mid blue = dark. An edging in the color of the part beyond it merges with it and does not clash.
+We always follow it in what we make: every layout's default, Surprise me, a new symbol's color, the outline on offer. Mashup and
 switching layouts follow it when the same colors allow, by reordering them, never by replacing them. Seven layouts in which three parts all touch (triangle, band, trapezoid or canton at the pole over stripes) have an edging for it.
+Surprise me: 2-4 colors. Its light color is white 60%, yellow 20%, light blue 20%. Light is mostly the accent: the dark colors get the larger part 85% of the time where the layout allows either.
+It is never a twin of any of the 847 real flags, regions, cities and our simplified drawings included; it tries again until it is not. The first press may wait for the regional and city flags. Offline it goes by what has loaded.
 The person's own choices are never blocked or changed. The color chart marks the swatches that keep light next to dark with a small dot, explained in a line beneath it and in the button's description.
 Contrast check = the rule for a shape ON another, then a milder tip for parts side by side, + luminance ratio. Shape same color as its field = "cannot be seen".
 Tips: observation (names both parts), reason ("light next to dark" before the heraldic term), famous exception, one-tap fix (add fimbriation). Never block, no score.

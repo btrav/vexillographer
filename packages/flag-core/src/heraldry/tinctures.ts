@@ -9,7 +9,9 @@ export interface Tincture {
   /** Heraldic name: "Gules". */
   tincture: string;
   term: GlossaryKey;
-  /** White and yellow are "metals", which are light; everything else is a "color", which counts as dark. See `metalOf`. */
+  /** Whether it counts as light next to a dark color: white, yellow, light blue and anything pale. See `lightOf`. */
+  light: boolean;
+  /** Whether heralds call it a "metal": a light white or yellow. Light blue is light, but to them a "color". */
   metal: boolean;
   /** True when the heraldic name is missing or only roughly right. */
   approximate: boolean;
@@ -22,7 +24,9 @@ const TERMS: Record<SwatchId, GlossaryKey> = {
   'light-blue': 'bleu-celeste', blue: 'azure', navy: 'azure', black: 'sable', purple: 'purpure', maroon: 'murrey',
 };
 
-const from = (id: SwatchId, colorName?: string, note?: string): Tincture => {
+type Name = Omit<Tincture, 'light' | 'metal'>;
+
+const from = (id: SwatchId, colorName?: string, note?: string): Name => {
   const s = getSwatch(id);
   const caveat = note ?? (id === 'maroon' ? 'Murrey, a mulberry red, is the nearest heraldic name for maroon and only approximate.' : s.note);
   return {
@@ -30,7 +34,6 @@ const from = (id: SwatchId, colorName?: string, note?: string): Tincture => {
     colorName: colorName ?? s.name.toLowerCase(),
     tincture: s.tincture,
     term: TERMS[id],
-    metal: s.metal,
     // Bleu celeste is modern but exact.
     approximate: note !== undefined || id === 'orange' || id === 'maroon',
     ...(caveat ? { note: caveat } : {}),
@@ -39,23 +42,28 @@ const from = (id: SwatchId, colorName?: string, note?: string): Tincture => {
 
 /** OKLab lightness from which any color at all is light next to a dark one: pale pink, pale blue, mint. */
 const PALE = 0.85;
-/** Gold and silver darker than this no longer read as light: old gold, khaki, mid gray. */
+/**
+ * Gold, silver and light blue darker than this no longer read as light: old gold, khaki, mid gray, steel blue. For blues
+ * it is about where the contrast with white passes 3 to 1.
+ */
 const DULL = 0.65;
 
 /**
- * Light (a metal) or dark (a color), for the rule of tincture. The nearest swatch decides, but for two cases that its
- * name would get wrong: a color so pale that it is light whatever its hue, and a gold or gray too dull to be a metal.
- * Orange and light blue (bleu celeste) stay colors, as heralds have it, so they go beside white and yellow.
+ * Light or dark, for the rule of tincture. The nearest swatch decides, but for two cases that its name would get wrong:
+ * a color so pale that it is light whatever its hue, and a gold, gray or light blue too dull to be light. Heralds count
+ * light blue (bleu celeste) as a color. We go by the eye: it belongs beside dark colors, not beside white or yellow.
+ * Orange stays dark.
  */
-const metalOf = (metal: boolean, lightness: number): boolean => (metal ? lightness >= DULL : lightness >= PALE);
+const lightOf = (id: SwatchId, lightness: number): boolean => lightness >= (getSwatch(id).light ? DULL : PALE);
 
 /** The nearest heraldic tincture for any "#RRGGBB" color. Everyday names outside heraldry (gray, pink, brown) are kept. */
 export function tinctureOf(hex: string): Tincture {
   const nearest = nameOf(hex);
-  return { ...nearest, metal: metalOf(nearest.metal, hexToOklab(hex)[0]) };
+  const light = lightOf(nearest.swatchId, hexToOklab(hex)[0]);
+  return { ...nearest, light, metal: light && getSwatch(nearest.swatchId).metal };
 }
 
-function nameOf(hex: string): Tincture {
+function nameOf(hex: string): Name {
   const [l, a, b] = hexToOklab(hex);
   const chroma = Math.hypot(a, b);
   const hue = (Math.atan2(b, a) * 180) / Math.PI;

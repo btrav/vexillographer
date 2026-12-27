@@ -54,7 +54,7 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `load(doc, arrival?, status?)` | Start over with a flag from outside. Clears the history. |
 | `select(id)`, `undo()`, `redo()`, `setStatus(fact, dryLine?)`, `setDry(dry)`, `toggleLock(id)` | As named. |
 | `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. Edging keeps its own color. If the kept colors would put dark beside dark or light beside light, they change places when an order exists that avoids it; the colors themselves never change. |
-| `surprise()` | A random layout in random colors, light next to dark throughout (`randomFlag` in the core). |
+| `surprise()` | A random layout in random colors, light next to dark throughout and never a twin of a real flag (`randomFlag` in the core). Returns a promise: the first one waits for the regional and city flags if they are not here yet, at most 3 seconds, and `surprising` is true meanwhile. |
 
 Edits in a row with the same `coalesceKey` become one undo step if each follows the last within
 `BURST_MS` (1.5 seconds). A key that starts with `drag:` has no time limit; use a new one for each drag.
@@ -68,7 +68,7 @@ Show a dry line only when `useDry()` is true: it is false in the Plain voice and
 In the color chart a small dot marks the swatches that would leave the selected part light next to dark on every side it
 touches; the line under the chart says so, and each marked button points to it with `aria-describedby`. It is a hint: every
 color can be chosen, and nothing is recolored after an edit. A new symbol, the outline on offer and Mashup start from colors that
-contrast. The rule itself lives in the core, under `src/tincture/`.
+contrast. White, yellow and light blue count as light. The rule itself lives in the core, under `src/tincture/`.
 
 ## What loads when
 
@@ -77,7 +77,7 @@ The first download holds the editor and the flat view. The rest comes on its own
 - At once, alongside the editor: the flags of countries and territories and the comparison, the flag in words, the learning cards.
 - When the browser is idle, or when first opened: the other views, the dialogs, Tips, About, sizes of a part.
 - When the browser is idle, after the first verdict: the flags of regions and cities. They load at once when the filter asks
-  for them alone, and not at all when it is on countries and territories.
+  for them alone or somebody presses "Surprise me", and otherwise not at all when it is on countries and territories.
 - Only when needed: three.js for the waving view, the code that writes files, and the validator, which reads links and checks typed sizes.
 
 `src/ui/later.tsx` wraps a component that loads this way. A `features/*/index.ts` must not export one
@@ -104,7 +104,8 @@ scene (`Backdrop`) and draws the strip of thumbnails.
 
 ## Similar flags
 
-`src/features/similarity/state.ts` holds the "Compare with" filter, which is kept in `localStorage`, and what has loaded. The
+`src/features/similarity/state.ts` holds the "Compare with" filter, which is kept in `localStorage`, and what has loaded;
+`load.ts` does the loading and hands "Surprise me" its check for twins, which ignores the filter. The
 panel, the verdict strip and the share card all follow it. With the filter on all flags, the verdict starts from countries and
 territories. When the regions and cities arrive, the verdict of the flag on show changes only if one of them is a closer match.
 The mashup dialog offers countries and territories only.

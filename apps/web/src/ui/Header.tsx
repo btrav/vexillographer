@@ -5,11 +5,11 @@ import { Masthead } from './Masthead';
 import ui from './ui.module.css';
 
 export function Header() {
-  const { doc, dry, setDialog, setDry, surprise } = useEditor();
+  const { doc, dry, setDialog, setDry, surprise, surprising } = useEditor();
   return (
     <Masthead aside={<StatusStrip />}>
       <div className={styles.actions}>
-        <button type="button" className={`${ui.quiet} ${styles.invite}`} onClick={surprise}>Surprise me</button>
+        <button type="button" className={`${ui.quiet} ${styles.invite}`} aria-busy={surprising} onClick={surprise}>Surprise me</button>
         <button type="button" className={ui.quiet} aria-haspopup="dialog" onClick={() => setDialog('mashup')}>Mashup</button>
         <button
           type="button"
