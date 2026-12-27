@@ -38,7 +38,7 @@ npm run dev        # the editor, with live reload
 ## Before launch
 
 - Choose a name and a feedback address, both in `apps/web/src/config.ts`. The address there cannot receive mail.
-- Choose a host that reads `public/_headers`, or set the same headers another way.
+- The site is served by GitHub Pages at https://benjamintravis.com/vexillographer/, deployed by `.github/workflows/pages.yml` on every push to main. GitHub Pages sends no custom headers, so the content security policy is a tag in each built page; `frame-ancestors` cannot be set that way. `public/_headers` keeps the full policy for a host that reads it, and the end-to-end check serves the build with it.
 - Decide on analytics. There are none. The privacy page promises to count visits only, without cookies.
 
 ## Not verified

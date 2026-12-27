@@ -14,7 +14,7 @@ The editor. `npm run dev` from the repository root starts it. It draws flags wit
 | `src/fonts.css` | The font files the site serves, shared with the privacy page |
 | `src/ui/ui.module.css` | Buttons, fields, headings and other shared pieces |
 | `privacy.html` | The privacy page |
-| `public/_headers` | Security headers, in the format of Cloudflare Pages and Netlify |
+| `public/_headers` | Security headers, in the format of Cloudflare Pages and Netlify. GitHub Pages, the current host, ignores it; the end-to-end check uses it |
 | `e2e/` | The browser check, run with `npm run e2e` after a build |
 
 ## Style
