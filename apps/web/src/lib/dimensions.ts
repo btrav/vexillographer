@@ -1,6 +1,6 @@
 import {
   LIMITS, OVERLAY_RANGES, RANGES, type Arrangement, type Charge, type Field, type FlagDoc, type Overlay, type OverlayType, type Range,
-} from '@flag-maker/flag-core';
+} from '@vexillographer/flag-core';
 import { findCharge, findOverlay } from './editing';
 
 /** One editable number of a part, with its range from the core schema. */

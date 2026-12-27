@@ -1,4 +1,4 @@
-import { FIXTURES, mashup, type FlagDoc } from '@flag-maker/flag-core';
+import { FIXTURES, mashup, type FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FlagPicture } from './FlagPicture';
 import styles from './MashupDialog.module.css';

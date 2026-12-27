@@ -1,11 +1,11 @@
-# @flag-maker/flag-core
+# @vexillographer/flag-core
 
 The flag model: document schema, renderer, layouts, palette, charges and fixtures. Framework-free
 TypeScript with no DOM access. Everything public is exported from `src/index.ts`; the app imports it
 straight from source, with no build step:
 
 ```ts
-import { createFromLayout, listParts, render, setLayerColor, shapes } from '@flag-maker/flag-core';
+import { createFromLayout, listParts, render, setLayerColor, shapes } from '@vexillographer/flag-core';
 
 const doc = createFromLayout('saltire');                 // a FlagDoc
 listParts(doc);                                          // [{ layerId: 'field.0', term: 'Field', ... }, { layerId: 'saltire', ... }]

@@ -352,7 +352,7 @@ test('has a privacy page', DESKTOP, async (page) => {
   await page.getByRole('link', { name: 'Privacy' }).click();
   await page.getByRole('heading', { name: 'Privacy' }).waitFor();
   assert.doesNotMatch(await page.content(), /%[A-Z_]+%/);
-  await page.getByRole('link', { name: 'Back to the flag maker' }).click();
+  await page.getByRole('link', { name: 'Back to Vexillographer' }).click();
   await verdict(page).waitFor();
 });
 

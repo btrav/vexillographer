@@ -1,4 +1,4 @@
-import { getSwatch, listParts, PALETTE, setLayerColor, tinctureOf } from '@flag-maker/flag-core';
+import { getSwatch, listParts, PALETTE, setLayerColor, tinctureOf } from '@vexillographer/flag-core';
 import { useId, useState } from 'react';
 import { describeColor, parseHex, toRgb } from '../lib/colors';
 import { ownerId } from '../lib/editing';

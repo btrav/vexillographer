@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createFromLayout, LAYOUTS, type FlagDoc } from '@flag-maker/flag-core';
+import { createFromLayout, LAYOUTS, type FlagDoc } from '@vexillographer/flag-core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AboutPanel } from './AboutPanel';

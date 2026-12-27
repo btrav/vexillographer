@@ -1,4 +1,4 @@
-import { applyVariant, currentVariant, detectLayout, getLayout, LAYOUTS } from '@flag-maker/flag-core';
+import { applyVariant, currentVariant, detectLayout, getLayout, LAYOUTS } from '@vexillographer/flag-core';
 import { useEffect, useRef } from 'react';
 import { LAYOUT_GROUPS } from '../lib/editing';
 import { useEditor } from '../store';

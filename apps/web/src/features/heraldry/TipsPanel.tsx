@@ -1,4 +1,4 @@
-import { tips, type FlagDoc } from '@flag-maker/flag-core';
+import { tips, type FlagDoc } from '@vexillographer/flag-core';
 import { useMemo } from 'react';
 import styles from './heraldry.module.css';
 

@@ -1,4 +1,4 @@
-import { checkName, type FlagDoc } from '@flag-maker/flag-core';
+import { checkName, type FlagDoc } from '@vexillographer/flag-core';
 import { flushDocToLocation, readDocFromLocation, writeDocToLocation } from './features/share';
 import { openingFlag, useEditor } from './store';
 

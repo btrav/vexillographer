@@ -1,4 +1,4 @@
-# Flag maker: build spec (condensed from the PRD)
+# Vexillographer: build spec (condensed from the PRD)
 
 Free, no-login, client-side web tool. Build a flag from fundamental layouts; the tool names the real
 flags it resembles, describes it in plain words and heraldic blazon, and shows it waving.

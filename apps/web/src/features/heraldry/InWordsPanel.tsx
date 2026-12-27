@@ -1,4 +1,4 @@
-import { blazon, describe, GLOSSARY, type FlagDoc, type GlossaryKey } from '@flag-maker/flag-core';
+import { blazon, describe, GLOSSARY, type FlagDoc, type GlossaryKey } from '@vexillographer/flag-core';
 import { useMemo, useState } from 'react';
 import { EvidenceLabel } from './EvidenceLabel';
 import styles from './heraldry.module.css';

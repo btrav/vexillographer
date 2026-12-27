@@ -1,6 +1,6 @@
-# @flag-maker/web
+# @vexillographer/web
 
-The editor. `npm run dev` from the repository root starts it. It draws flags with `@flag-maker/flag-core`.
+The editor. `npm run dev` from the repository root starts it. It draws flags with `@vexillographer/flag-core`.
 
 | Path | Contents |
 | --- | --- |

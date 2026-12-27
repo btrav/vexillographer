@@ -134,7 +134,7 @@ describe('share card', () => {
   it('is a 1200 by 630 picture with every text', () => {
     const svg = card({ dryLine: 'They have already discussed this.' });
     expect(svg).toContain('viewBox="0 0 1200 630"');
-    for (const s of ['Romania', 'Very close to Chad.', 'Three upright', 'flag maker', 'italic']) expect(svg).toContain(s);
+    for (const s of ['Romania', 'Very close to Chad.', 'Three upright', 'Vexillographer', 'italic']) expect(svg).toContain(s);
     expect(card()).not.toContain('italic');
     expect(card({ name: ' ' })).toContain('Untitled flag');
   });

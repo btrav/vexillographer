@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createFromLayout, encodeShare, setLayerColor } from '@flag-maker/flag-core';
+import { createFromLayout, encodeShare, setLayerColor } from '@vexillographer/flag-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readDocFromLocation } from './features/share';
 import { startNewFlag, startSession } from './session';

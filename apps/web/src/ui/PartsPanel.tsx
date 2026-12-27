@@ -1,4 +1,4 @@
-import { CHARGES, listParts, setHidden } from '@flag-maker/flag-core';
+import { CHARGES, listParts, setHidden } from '@vexillographer/flag-core';
 import { useId, useRef, useState } from 'react';
 import { colorName } from '../lib/colors';
 import { addCharge, canAddCharge, moveLayer, ownerId, removeLayer } from '../lib/editing';

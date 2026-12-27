@@ -1,4 +1,4 @@
-import { encodeShare, looksLikeShare, type FlagDoc } from '@flag-maker/flag-core';
+import { encodeShare, looksLikeShare, type FlagDoc } from '@vexillographer/flag-core';
 
 const DELAY_MS = 300;
 /** Kept in the history entry, to tell a visitor's own work (after a reload) from a link they were sent. */

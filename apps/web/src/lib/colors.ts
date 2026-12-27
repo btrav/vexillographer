@@ -1,4 +1,4 @@
-import { PALETTE, tinctureOf } from '@flag-maker/flag-core';
+import { PALETTE, tinctureOf } from '@vexillographer/flag-core';
 
 const swatchOf = (hex: string) => PALETTE.find((s) => s.hex === hex.toUpperCase());
 

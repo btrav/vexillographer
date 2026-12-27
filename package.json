@@ -1,5 +1,5 @@
 {
-  "name": "flag-maker",
+  "name": "vexillographer",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,12 +8,12 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @flag-maker/web --",
-    "build": "npm run typecheck && npm run build -w @flag-maker/web",
+    "dev": "npm run dev -w @vexillographer/web --",
+    "build": "npm run typecheck && npm run build -w @vexillographer/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "npm run e2e -w @flag-maker/web --"
+    "e2e": "npm run e2e -w @vexillographer/web --"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

@@ -1,4 +1,4 @@
-import { render, type FlagDoc } from '@flag-maker/flag-core';
+import { render, type FlagDoc } from '@vexillographer/flag-core';
 import { useMemo } from 'react';
 
 interface Props {

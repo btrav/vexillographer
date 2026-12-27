@@ -1,4 +1,4 @@
-import { REFERENCE_COUNT, type FlagDoc } from '@flag-maker/flag-core';
+import { REFERENCE_COUNT, type FlagDoc } from '@vexillographer/flag-core';
 import { FlagImage } from './FlagImage';
 import styles from './similarity.module.css';
 import { NO_ANSWER, useRelatives } from './useRelatives';

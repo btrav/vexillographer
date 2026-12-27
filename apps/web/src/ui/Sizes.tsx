@@ -1,4 +1,4 @@
-import { getCharge, listParts, migrate, type Arrangement, type FlagDoc } from '@flag-maker/flag-core';
+import { getCharge, listParts, migrate, type Arrangement, type FlagDoc } from '@vexillographer/flag-core';
 import { dimensionsOf, patchCharge, setArrangement, setSerrated } from '../lib/dimensions';
 import { findCharge, findOverlay, ownerId, splitCharge } from '../lib/editing';
 import { useEditor } from '../store';

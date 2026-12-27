@@ -1,4 +1,4 @@
-import type { FlagDoc } from '@flag-maker/flag-core';
+import type { FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useRef } from 'react';
 import { drapeSize, drawDrape } from './drape';
 import { FlagPicture } from './FlagPicture';

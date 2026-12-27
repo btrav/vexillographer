@@ -1,4 +1,4 @@
-import { LIMITS } from '@flag-maker/flag-core';
+import { LIMITS } from '@vexillographer/flag-core';
 import { useRef, useState } from 'react';
 import { parseExpression } from '../lib/expression';
 import { useEditor } from '../store';

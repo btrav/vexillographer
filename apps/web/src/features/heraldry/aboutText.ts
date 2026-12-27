@@ -1,4 +1,4 @@
-import type { LayoutId } from '@flag-maker/flag-core';
+import type { LayoutId } from '@vexillographer/flag-core';
 
 /** Draft copy, one short paragraph per layout. Not fact-checked: history is hedged on purpose. */
 export const ABOUT_TEXT: Readonly<Record<LayoutId, string>> = {

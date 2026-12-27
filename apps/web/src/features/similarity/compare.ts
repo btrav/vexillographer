@@ -1,6 +1,6 @@
-import { findRelatives, getReferenceFlag, verdict, type FlagDoc, type Relative, type Verdict } from '@flag-maker/flag-core';
+import { findRelatives, getReferenceFlag, verdict, type FlagDoc, type Relative, type Verdict } from '@vexillographer/flag-core';
 
-export { prepareReference } from '@flag-maker/flag-core';
+export { prepareReference } from '@vexillographer/flag-core';
 
 export interface ListedRelative extends Relative {
   /** Set when the country flies more than one version of its flag. */

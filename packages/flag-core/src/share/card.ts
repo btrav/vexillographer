@@ -96,7 +96,7 @@ interface TextStyle {
 }
 
 /** The picture for a shared link: the flat flag on a wall with a small museum placard. A 1200 by 630 SVG. */
-export function renderShareCard({ doc, name, verdict, description, dryLine, fontCss, siteName = 'flag maker' }: ShareCardOptions): string {
+export function renderShareCard({ doc, name, verdict, description, dryLine, fontCss, siteName = 'Vexillographer' }: ShareCardOptions): string {
   const { width: W, height: H } = SHARE_CARD;
   const box = flagBox(doc);
   const scale = Math.min(FLAG_MAX.w / box.w, FLAG_MAX.h / box.h);

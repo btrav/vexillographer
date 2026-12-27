@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createFromLayout, REFERENCE_FLAGS } from '@flag-maker/flag-core';
+import { createFromLayout, REFERENCE_FLAGS } from '@vexillographer/flag-core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mashupStatus } from '.';

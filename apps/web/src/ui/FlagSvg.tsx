@@ -1,4 +1,4 @@
-import { flagBox, SEAM_STROKE, shapes, type FlagDoc } from '@flag-maker/flag-core';
+import { flagBox, SEAM_STROKE, shapes, type FlagDoc } from '@vexillographer/flag-core';
 import { memo } from 'react';
 
 /** The flag's shapes. Neighboring field colors get a hairline of their own fill to close the seams. */

@@ -1,4 +1,4 @@
-import { REFERENCE_COUNT } from '@flag-maker/flag-core';
+import { REFERENCE_COUNT } from '@vexillographer/flag-core';
 import { feedbackLink } from '../config';
 import { useLearn } from '../features/learn';
 import styles from './Footer.module.css';

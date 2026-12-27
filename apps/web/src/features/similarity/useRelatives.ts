@@ -1,4 +1,4 @@
-import type { FlagDoc } from '@flag-maker/flag-core';
+import type { FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useMemo, useState } from 'react';
 import type { Relatives } from './compare';
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { CardId } from './cards';
 
-const KEY = 'flag-maker:notes';
+const KEY = 'vexillographer:notes';
 /** A quick run through the layouts should not deal out a card per click. */
 const PAUSE_MS = 6000;
 

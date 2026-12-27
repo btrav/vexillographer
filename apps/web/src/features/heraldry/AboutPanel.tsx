@@ -1,4 +1,4 @@
-import { detectLayout, getLayout, GLOSSARY, listParts, type FlagDoc } from '@flag-maker/flag-core';
+import { detectLayout, getLayout, GLOSSARY, listParts, type FlagDoc } from '@vexillographer/flag-core';
 import { useMemo } from 'react';
 import { ABOUT_TEXT, PLAIN_FIELD_TEXT } from './aboutText';
 import { EvidenceLabel } from './EvidenceLabel';

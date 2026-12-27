@@ -1,4 +1,4 @@
-import { checkName, LIMITS } from '@flag-maker/flag-core';
+import { checkName, LIMITS } from '@vexillographer/flag-core';
 import { useState } from 'react';
 import { ExportMenu } from '../features/share';
 import { openingFlag, useDry, useEditor } from '../store';

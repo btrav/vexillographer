@@ -1,4 +1,4 @@
-import type { FlagDoc } from '@flag-maker/flag-core';
+import type { FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { aspectOf, flagDataUrl, rasterize } from './rasterize';
 import { useReducedMotion } from './useReducedMotion';

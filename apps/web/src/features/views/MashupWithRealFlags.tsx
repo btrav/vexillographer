@@ -1,4 +1,4 @@
-import { REFERENCE_FLAGS } from '@flag-maker/flag-core';
+import { REFERENCE_FLAGS } from '@vexillographer/flag-core';
 import { MashupDialog, type MashupDialogProps } from './MashupDialog';
 
 /** The mashup dialog with the reference set to choose from. Loaded when it is first opened. */

@@ -1,4 +1,4 @@
-import { detectLayout, GLOSSARY, listParts, type FlagDoc } from '@flag-maker/flag-core';
+import { detectLayout, GLOSSARY, listParts, type FlagDoc } from '@vexillographer/flag-core';
 import { LAYOUT_GROUPS } from '../../lib/editing';
 
 export interface Card {

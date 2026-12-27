@@ -1,4 +1,4 @@
-import { flagBox, render, type FlagDoc } from '@flag-maker/flag-core';
+import { flagBox, render, type FlagDoc } from '@vexillographer/flag-core';
 
 export const aspectOf = (doc: FlagDoc): number => {
   const { w, h } = flagBox(doc);

@@ -1,4 +1,4 @@
-import { constructionSheet, constructionSvg, type FlagDoc } from '@flag-maker/flag-core';
+import { constructionSheet, constructionSvg, type FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './MeasurementsView.module.css';
 import shared from './views.module.css';

@@ -1,4 +1,4 @@
-import { checkCharges, checkDesign, createFromLayout, listParts, type FlagDoc, type LayoutId } from '@flag-maker/flag-core';
+import { checkCharges, checkDesign, createFromLayout, listParts, type FlagDoc, type LayoutId } from '@vexillographer/flag-core';
 import { create } from 'zustand';
 import { layoutColors, ownerId, surprise, switchLayout } from './lib/editing';
 
@@ -64,7 +64,7 @@ export interface EditorState {
 
 export const BURST_MS = 1500;
 const HISTORY = 200;
-const VOICE_KEY = 'flag-maker:voice';
+const VOICE_KEY = 'vexillographer:voice';
 
 const readDry = (): boolean => {
   try {

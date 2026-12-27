@@ -1,4 +1,4 @@
-import { flagBox, SEAM_STROKE, shapes } from '@flag-maker/flag-core';
+import { flagBox, SEAM_STROKE, shapes } from '@vexillographer/flag-core';
 import { useRef, type PointerEvent } from 'react';
 import { useWords } from '../features/heraldry';
 import { patchCharge } from '../lib/dimensions';

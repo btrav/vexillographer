@@ -1,4 +1,4 @@
-import { flagBox, SEAM_STROKE, shapes, type FlagDoc } from '@flag-maker/flag-core';
+import { flagBox, SEAM_STROKE, shapes, type FlagDoc } from '@vexillographer/flag-core';
 import { memo } from 'react';
 
 /** A real flag at its true proportions. Give the height in CSS; the width follows. */

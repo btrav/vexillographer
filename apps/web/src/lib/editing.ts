@@ -2,7 +2,7 @@ import {
   checkCharges, checkDesign, createFromLayout, detectLayout, getCharge, getLayout, hexToOklab, LAYOUTS, listParts, normalizePalette,
   PALETTE, uniqueLayerId,
   type Charge, type FlagDoc, type LayoutId,
-} from '@flag-maker/flag-core';
+} from '@vexillographer/flag-core';
 
 /** The layout picker's sections. Every layout appears exactly once. */
 export const LAYOUT_GROUPS: ReadonlyArray<{ name: string; ids: readonly LayoutId[] }> = [

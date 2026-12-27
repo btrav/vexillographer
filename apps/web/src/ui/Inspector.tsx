@@ -1,4 +1,4 @@
-import { setFimbriation } from '@flag-maker/flag-core';
+import { setFimbriation } from '@vexillographer/flag-core';
 import { useState } from 'react';
 import { colorName, withArticle } from '../lib/colors';
 import { dimensionsOf } from '../lib/dimensions';

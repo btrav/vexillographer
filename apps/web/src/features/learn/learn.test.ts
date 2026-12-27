@@ -1,4 +1,4 @@
-import { createFromLayout, setFimbriation, setLayerColor } from '@flag-maker/flag-core';
+import { createFromLayout, setFimbriation, setLayerColor } from '@vexillographer/flag-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LAYOUT_GROUPS } from '../../lib/editing';
 import { openingFlag, useEditor } from '../../store';

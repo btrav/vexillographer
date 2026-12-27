@@ -1,4 +1,4 @@
-import { checkDesign, checkName, renderShareCard, type FlagDoc } from '@flag-maker/flag-core';
+import { checkDesign, checkName, renderShareCard, type FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SITE_NAME } from '../../config';
 import { cardFontCss, downloadBlob, fileName, shareCardPng } from './exportFlag';

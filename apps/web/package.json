@@ -1,5 +1,5 @@
 {
-  "name": "@flag-maker/web",
+  "name": "@vexillographer/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,7 +11,7 @@
     "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
-    "@flag-maker/flag-core": "*",
+    "@vexillographer/flag-core": "*",
     "@fontsource-variable/newsreader": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/ibm-plex-sans": "^6.0.0",

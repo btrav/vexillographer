@@ -1,4 +1,4 @@
-import { EVIDENCE_INFO, type Evidence } from '@flag-maker/flag-core';
+import { EVIDENCE_INFO, type Evidence } from '@vexillographer/flag-core';
 import type { ReactNode } from 'react';
 import styles from './heraldry.module.css';
 

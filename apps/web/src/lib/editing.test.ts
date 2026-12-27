@@ -1,4 +1,4 @@
-import { applyVariant, createFromLayout, currentVariant, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@flag-maker/flag-core';
+import { applyVariant, createFromLayout, currentVariant, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@vexillographer/flag-core';
 import { describe, expect, it } from 'vitest';
 import { dimensionsOf, setArrangement, setStripeCount } from './dimensions';
 import {

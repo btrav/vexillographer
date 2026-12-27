@@ -1,4 +1,4 @@
-import { listParts, setLayerColor } from '@flag-maker/flag-core';
+import { listParts, setLayerColor } from '@vexillographer/flag-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addCharge } from './lib/editing';
 import { setArrangement } from './lib/dimensions';

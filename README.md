@@ -1,10 +1,10 @@
-# Flag maker
+# Vexillographer
 
 A free web tool for making flags. It says which real flags a design resembles, describes the design in plain
 words and in blazon, and shows it waving, hanging limp and as a measured drawing. There is no server: a flag
 lives in its own link.
 
-"Flag maker" is a placeholder name.
+"Vexillographer" is a placeholder name.
 
 ## Run it
 

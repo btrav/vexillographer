@@ -1,4 +1,4 @@
-import { flagBox, render, renderShareCard, SHARE_CARD, type FlagDoc, type ShareCardOptions } from '@flag-maker/flag-core';
+import { flagBox, render, renderShareCard, SHARE_CARD, type FlagDoc, type ShareCardOptions } from '@vexillographer/flag-core';
 import newsreaderItalic from '@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2?url';
 import newsreader from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
 
