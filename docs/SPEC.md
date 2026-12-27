@@ -52,14 +52,22 @@ Verdict strip under the flag: fact line large ("Very close to Romania and Chad."
 Dry by default (deadpan museum curator), Plain toggle remembered. Every dry line follows a plain fact; Plain = same copy minus the joke.
 Jokes about the design only, never a person, nation or culture.
 
-## UI ("Construction Sheet")
-See docs/mockup.dc.html for the intended screen, copy and behavior (it is a mock-up in a template format, not code to reuse verbatim).
-Tokens light: bg #F3F3F3, panel #FFFFFF, text #1A1A1A, muted #5E5E5E, divider #CFCFCF, control border #767676, accent #A3006B, canvas mat #BEBEBE.
-Dark: bg #161616, panel #222222, text #EDEDED, accent #F07CC4, mat #6E6E6E. Neutral gray chrome; the flag is the only saturated thing; magenta only for focus/selection/dimension lines.
-Fonts: IBM Plex Sans, IBM Plex Sans Condensed (section labels), IBM Plex Mono (values), Newsreader (header line, verdict, blazon, dry lines). Self-host via @fontsource.
-Layout: header (one-line pitch h1, flag name, Surprise me, Mashup, Voice, Share, Export); prompt strip; left 240px (1. Pick a layout, 2. Pick a part);
-center (views Flat / Waving / No wind / Measurements, flag on mat, hoist/fly labels, verdict strip); right 320px (3. Choose its color; In words; tabs Similar flags / Tips / About).
-Mobile: flag + verdict first, then layouts, parts, color. Targets >= 44px. Everything by keyboard, visible focus, nothing needs dragging. Colors always named in text.
+## UI ("Wall Label")
+The page is a museum wall: the flag hangs on it, and a label beside it says what it is. Type, hairlines and white space do the work; no boxes,
+tints, shadows or rounded corners. docs/mockup.dc.html is the older "Construction Sheet" mock-up: still the reference for copy and behavior, no longer for looks.
+Tokens light: bg #FFFFFF, text #111111, muted #595959, divider #C9C9C9, control border #767676, accent #A3006B, wall (mat) #CBCBCB.
+Dark: bg #121212, card #1C1C1C, text #F0F0F0, muted #B4B4B4, divider #444444, control border #8C8C8C, accent #F07CC4, wall #4E4E4E.
+Pure neutral gray everywhere; the flag is never tinted and is the only saturated thing. Magenta only for selection, dimension lines and "Surprise me". The focus ring is ink, so it cannot be mistaken for a selection.
+Fonts: Libre Caslon Condensed (400, 500, 400 italic) for names, headings, the verdict, blazon and dry lines; Instrument Sans for everything else, values included. No third typeface. Self-host via @fontsource.
+Header: masthead (site name large, a heavy rule, then the pitch as h1 and the status line). Actions are plain words; only Export is filled.
+Three columns from 1200px: left 1. Pick a layout; center the views, undo, redo and ratio, the wall with the flag and its label, the verdict as a headline,
+then Similar flags / Tips / About; right 2. Pick a part, 3. Choose its color, In words. From 861px to 1199px the right column moves beneath the verdict.
+Wall: hoist and fly labels, background, color vision. The label holds the flag's name (the title is the input), layout, ratio and colors. It hangs beside the flag, and beneath it when the flag is long (5:9 or longer) or the wall narrow.
+Colors: one chart, six by two, with a hairline between swatches. The selected one has a ring of white, magenta and page color.
+Tab order with three columns: header, layout, views and flag, label, part, color, words, verdict, similar flags. With fewer columns it follows the page downward.
+Mobile: flag (stays in sight while editing), label with name and ratio, verdict, then layouts, parts, color, words, similar flags. Undo and redo sit beside the views.
+Share card, 1200x630: the flag and a white label with name, details, verdict and dry line, on the same gray wall. It must also read well without web fonts.
+Targets >= 44px. Everything by keyboard, visible focus, nothing needs dragging. Colors always named in text.
 
 ## Safety
 No image upload, no freehand drawing, no text on the flag, curated charges, charge cap. Flag name is the only free text (filtered).

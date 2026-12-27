@@ -6,14 +6,28 @@ The editor. `npm run dev` from the repository root starts it. It draws flags wit
 | --- | --- |
 | `src/store.ts` | The Zustand store: the flag, selection, history, voice, view |
 | `src/session.ts` | Opening a share link, keeping the address in step with the flag |
-| `src/config.ts` | Site name and feedback address. Both are placeholders. |
+| `src/config.ts` | Site name, pitch and feedback address. The name and the address are placeholders. |
 | `src/features/` | Verdict and similar flags, blazon and tips, views, share and export, learning cards |
 | `src/lib/` | Pure functions: switching layouts, sizes of a part, colors, number expressions |
 | `src/ui/` | The editor's components |
 | `src/tokens.css` | Colors, fonts and sizes as CSS variables, light and dark; the focus ring |
+| `src/fonts.css` | The font files the site serves, shared with the privacy page |
+| `src/ui/ui.module.css` | Buttons, fields, headings and other shared pieces |
 | `privacy.html` | The privacy page |
 | `public/_headers` | Security headers, in the format of Cloudflare Pages and Netlify |
 | `e2e/` | The browser check, run with `npm run e2e` after a build |
+
+## Style
+
+The look is called Wall Label and is described in `docs/SPEC.md`. Use the variables in `tokens.css` and the
+classes in `ui.module.css` rather than new values.
+
+- `--font-serif` is for names, headings and the verdict, `--font-ui` for the rest. `--font-mono` is the same
+  sans; there is no monospaced face. Add `font-variant-numeric: tabular-nums` where figures line up.
+- `--accent` marks a selection, a dimension line or "Surprise me", and nothing else.
+- `--mat` is the wall around the flag. Keep it a pure gray, and let nothing tint the flag.
+- `src/App.tsx` sets the order of the parts of the page for each width, so that Tab follows what is on screen.
+  `e2e/run.mjs` checks it.
 
 ## Store
 
@@ -30,7 +44,7 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `selectedLayerId` | Always a layer id that exists in `doc`. |
 | `dry` | `true` for the Dry voice, `false` for Plain. Remembered in `localStorage`. |
 | `view`, `tab` | `flat`, `waving`, `no-wind`, `measurements`; `similar`, `tips`, `about`. Set with `setView`, `setTab`. |
-| `status` | `{ fact, dryLine? }` for the strip under the header, or `null` for the start prompt. A joke goes in `dryLine`, never in `fact`. |
+| `status` | `{ fact, dryLine? }` for the line beside the pitch, or `null` for the start prompt. A joke goes in `dryLine`, never in `fact`. |
 | `dialog` | `share`, `mashup` or `null`. Set with `setDialog`. |
 | `arrival` | How the visitor came: by a shared link, by a broken one, by one that could not be read because the page did not load in full, or `null`. |
 | `blocked` | The design is too close to one on the blocklist. Kept up to date by `watchDesign`. |
