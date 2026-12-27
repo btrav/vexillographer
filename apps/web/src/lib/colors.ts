@@ -7,6 +7,7 @@ export const colorName = (hex: string): string => tinctureOf(hex).colorName;
 /** "blue", or "a custom color close to blue". */
 export const describeColor = (hex: string): string =>
   swatchOf(hex) ? colorName(hex) : `a custom color close to ${colorName(hex)}`;
+export const capitalized = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 export const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 
 /** Accepts "#0039A6", "0039a6" and "#03a". Returns #RRGGBB, or null. */

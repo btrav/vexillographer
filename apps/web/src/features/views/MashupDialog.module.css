@@ -3,21 +3,22 @@
   width: min(560px, 100vw - 24px);
   max-height: calc(100dvh - 24px);
   margin: auto;
-  padding: 20px;
+  padding: 22px 28px 28px;
   overflow: auto;
-  border: 1px solid var(--border, #767676);
-  border-radius: 6px;
-  background: var(--panel, #ffffff);
+  border: 0;
+  border-top: var(--rule-heavy);
+  background: var(--card, #ffffff);
   color: var(--text, #1a1a1a);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 60%);
 }
 
 .dialog h2 {
   margin: 0 0 4px;
-  font: 500 24px/1.25 var(--font-serif, Georgia, serif);
+  font: 500 var(--size-title) / 1.1 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 
 .sources {
@@ -35,23 +36,24 @@
 }
 
 .source label {
-  font-weight: 500;
+  font: 500 var(--size-label) / 1.2 var(--font-serif);
 }
 
 .select {
   width: 100%;
   min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--border, #767676);
-  border-radius: 4px;
-  background: var(--panel, #ffffff);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border, #767676);
+  border-radius: 0;
+  background: none;
   color: var(--text, #1a1a1a);
   font: inherit;
 }
 
 .small,
 .result {
-  outline: 1px solid var(--border, #767676);
+  outline: 1px solid var(--thumb-edge);
 }
 
 .small > svg,

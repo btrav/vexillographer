@@ -16,11 +16,9 @@
 }
 
 .figure figcaption {
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--panel, #ffffff);
-  font-size: 13px;
-  font-weight: 500;
+  padding: 6px 12px;
+  background: var(--card, #ffffff);
+  font: italic 400 17px/1.2 var(--font-serif);
 }
 
 .tiny,

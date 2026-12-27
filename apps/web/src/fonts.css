@@ -1,0 +1,6 @@
+/* Self-hosted, under the SIL Open Font License. The extended files load only for letters that need them. */
+@import '@fontsource/libre-caslon-condensed/latin-400.css';
+@import '@fontsource/libre-caslon-condensed/latin-500.css';
+@import '@fontsource/libre-caslon-condensed/latin-400-italic.css';
+@import '@fontsource/libre-caslon-condensed/latin-ext-500.css';
+@import '@fontsource-variable/instrument-sans/index.css';

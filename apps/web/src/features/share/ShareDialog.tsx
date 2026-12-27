@@ -1,6 +1,7 @@
 import { checkDesign, checkName, renderShareCard, type FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SITE_NAME } from '../../config';
+import { PITCH, SITE_NAME } from '../../config';
+import { wallLabel } from '../../lib/wallLabel';
 import { cardFontCss, downloadBlob, fileName, shareCardPng } from './exportFlag';
 import { shareUrl } from './location';
 import { BlockedNotice } from './Notices';
@@ -11,7 +12,7 @@ export interface ShareDialogProps {
   onClose: () => void;
   /** The fact line for the share card, e.g. "Very close to Romania and Chad." */
   verdict?: string;
-  /** The flag in plain words. */
+  /** The flag in plain words, for people who cannot see the picture. */
   description?: string;
   /** Suggested joke. The visitor can change or remove it. */
   dryLine?: string;
@@ -56,12 +57,14 @@ export function ShareDialog({ doc, onClose, verdict = '', description = '', dryL
     };
   }, [withheld]);
 
+  const { layout, medium } = wallLabel(doc);
   const card = {
     siteName: SITE_NAME,
+    pitch: PITCH,
     doc,
     name: nameOk ? doc.name : '',
+    details: [`${layout}, ${doc.ratio.h}:${doc.ratio.w}`, medium],
     verdict,
-    description,
     ...(withDryLine && dryOk && dryText.trim() ? { dryLine: dryText } : {}),
   };
 
@@ -107,7 +110,7 @@ export function ShareDialog({ doc, onClose, verdict = '', description = '', dryL
         <h2 id={`${id}-title`} className={styles.title}>
           Share this flag
         </h2>
-        <button type="button" className={styles.secondary} onClick={onClose}>
+        <button type="button" className={styles.quiet} onClick={onClose}>
           Close
         </button>
       </div>

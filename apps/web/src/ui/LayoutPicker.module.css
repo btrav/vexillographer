@@ -1,57 +1,48 @@
 .scroller {
-  max-height: 46vh;
-  min-height: 300px;
+  /* Tall enough for all twelve basic layouts on a common screen; the rest scrolls beside the flag. */
+  max-height: max(440px, 100vh - 225px);
   margin: 0 -16px;
-  padding: 0 16px 8px;
+  padding: 0 16px;
   overflow-y: auto;
-  border-block: 1px solid var(--divider);
   scrollbar-width: thin;
 }
-/* With no kinds to choose from beneath it, the list runs to the end of the section. */
-.scroller:last-child {
-  margin-bottom: -16px;
-  border-bottom: 0;
+/* The kinds of a layout go beneath the list, so leave them room on the same screen. */
+.scroller:not(:last-child) {
+  max-height: max(440px, 100vh - 320px);
 }
 .groupName {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 0 -4px;
-  padding: 10px 4px 6px;
-  background: var(--panel);
-  font-size: 13px;
-  font-weight: 600;
-}
-.basic .card {
-  scroll-margin-bottom: 64px;
+  padding: 18px 0 8px;
+  font: 500 20px/1.2 var(--font-serif);
 }
 /* Stays at the bottom edge of the list until the section beneath it scrolls into view. */
 .more {
   position: sticky;
-  bottom: -8px;
+  bottom: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  width: calc(100% + 32px);
+  width: 100%;
   min-height: 48px;
-  margin: 12px -16px -8px;
-  padding: 0 16px;
+  padding: 0;
   text-align: left;
   font-weight: 600;
-  background: var(--panel);
-  border: solid var(--divider);
+  background: var(--bg);
+  border: solid var(--text);
   border-width: 1px 0;
+  /* Covers the selection marks that pass beneath it, which reach past the list's edges. */
+  box-shadow: -14px 0 var(--bg), 4px 0 var(--bg);
 }
 .more:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .more:focus-visible {
   outline-offset: -3px;
 }
 .more[aria-expanded='true'] {
-  margin-bottom: 0;
+  top: 0;
 }
 .more[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -59,99 +50,121 @@
 .more svg {
   flex: none;
 }
-.cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
+
+/* A catalog index: picture, term, explanation, one to a row. */
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 8px;
+  position: relative;
+  display: grid;
+  grid-template: 'thumb term' auto 'thumb explanation' auto / 54px minmax(0, 1fr);
+  gap: 0 14px;
+  align-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 0;
+  border: 0;
+  border-top: var(--hairline);
+  background: none;
   text-align: left;
-  font-size: 13px;
-  background: var(--panel);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  scroll-margin: 44px 16px 16px;
+  scroll-margin: 56px 16px;
 }
-.card:hover {
-  border-color: var(--text);
+.card > :nth-child(2) {
+  align-self: end;
 }
-.card[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--accent-tint);
+.card > :nth-child(3) {
+  align-self: start;
+}
+.card:hover > :nth-child(2) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.card:focus-visible {
+  outline-offset: -1px;
+}
+.card[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--hang));
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--accent);
 }
 .thumb {
+  grid-area: thumb;
   display: block;
   width: 100%;
-  border: 1px solid var(--divider);
+  outline: 1px solid var(--thumb-edge);
 }
+.card[aria-pressed='true'] .thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .variants {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0 16px;
 }
 .variants button {
-  padding: 6px 8px;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
+}
+.variants button:hover {
+  border-color: var(--divider);
 }
 .variants button[aria-pressed='true'] {
-  background: var(--accent-tint);
   border-color: var(--accent);
-  color: var(--text);
 }
 
 @media (max-width: 860px) {
-  .scroller {
-    display: flex;
-    gap: 20px;
+  .scroller,
+  .scroller:not(:last-child) {
     max-height: none;
-    min-height: 0;
-    padding-bottom: 12px;
-    overflow: auto hidden;
-    border: 0;
-  }
-  .groupName {
-    position: static;
-    padding-top: 2px;
-    white-space: nowrap;
+    overflow: visible;
   }
   .cards {
     display: flex;
+    gap: 14px;
+    margin: 0 -16px;
+    padding: 6px 16px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .advanced:not([hidden]) {
+  .card {
     display: flex;
-    gap: 20px;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    align-content: start;
+    gap: 3px;
+    width: 124px;
+    padding: 0;
+    border: 0;
+  }
+  .card > :nth-child(n) {
+    align-self: stretch;
+  }
+  .card[aria-pressed='true']::before {
+    display: none;
+  }
+  .card:focus-visible {
+    outline-offset: 3px;
+  }
+  .thumb {
+    margin-bottom: 5px;
+  }
+  .groupName {
+    padding-bottom: 2px;
   }
   .more,
   .more[aria-expanded='true'] {
     position: static;
-    flex: none;
-    flex-direction: column;
-    justify-content: center;
-    width: 116px;
-    margin: 0;
-    padding: 8px;
-    text-align: center;
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius);
-  }
-  .more svg {
-    transform: rotate(-90deg);
-  }
-  .more[aria-expanded='true'] svg {
-    transform: rotate(90deg);
-  }
-  .card {
-    flex: none;
-    width: 116px;
-  }
-  .variants {
-    max-width: 420px;
   }
 }

@@ -1,69 +1,136 @@
 /* Pieces shared by several panels. */
+
+/* An outlined button. Most actions are plain words instead: see .quiet. */
 .button {
   min-width: var(--target);
   min-height: var(--target);
   padding: 0 14px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: none;
+  font-weight: 500;
   white-space: nowrap;
 }
 .button:hover:not(:disabled) {
   border-color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.button[aria-pressed='true'],
 .solid {
   background: var(--solid);
   border-color: var(--solid);
   color: var(--on-solid);
 }
-.solid {
+/* A plain word that acts. */
+.quiet {
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
   font-weight: 500;
+  white-space: nowrap;
 }
-.accent {
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 500;
+.quiet:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
+/* Fields are a line to write on. */
 .input,
 .select {
   height: var(--target);
   min-width: 0;
-  padding: 0 10px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.input:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  border-color: var(--text);
 }
 .input[aria-invalid='true'] {
-  border: 2px solid var(--error);
+  border-bottom: 3px solid var(--error);
 }
-.heading {
-  font: 600 13px/1.4 var(--font-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
+
 .section {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px;
-  border-bottom: 1px solid var(--divider);
+  padding: 18px 0 20px;
+  border-bottom: var(--hairline);
 }
+.section:last-child {
+  border-bottom: 0;
+}
+/* "1 Pick a layout": the numeral is part of the heading's text. */
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 500 var(--size-heading) / 1.1 var(--font-serif);
+}
+.numeral {
+  min-width: 26px;
+  font-size: var(--size-numeral);
+  line-height: 0.8;
+}
+.subheading {
+  font: 500 20px/1.2 var(--font-serif);
+}
+
+/* A row that opens something beneath it. */
+.disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: var(--hairline);
+  background: none;
+  text-align: left;
+  font-weight: 600;
+  list-style: none;
+}
+.disclosure::-webkit-details-marker {
+  display: none;
+}
+.disclosure:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.disclosure::after {
+  content: '+';
+  /* The empty text after the slash keeps the sign out of the button's name. */
+  content: '+' / '';
+  flex: none;
+  font: 400 20px/1 var(--font-ui);
+}
+.disclosure[aria-expanded='true']::after,
+details[open] > .disclosure::after {
+  content: '−';
+  content: '−' / '';
+}
+
 .note {
-  font-size: 12px;
+  font-size: var(--size-note);
   color: var(--muted);
 }
 .error {
-  font-size: 13px;
+  font-size: var(--size-small);
   color: var(--error);
-  font-weight: 500;
+  font-weight: 600;
 }
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 16px;
 }
 .check {
   display: flex;
@@ -80,12 +147,12 @@
 }
 .term {
   display: block;
-  font-weight: 500;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .explanation {
   display: block;
-  font-size: 12px;
+  font-size: var(--size-note);
   line-height: 1.25;
   color: var(--muted);
 }
@@ -98,5 +165,5 @@
   white-space: nowrap;
 }
 .waiting {
-  padding: 16px 20px;
+  padding: 16px 0;
 }

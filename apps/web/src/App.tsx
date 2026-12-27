@@ -7,13 +7,14 @@ import { startNewFlag } from './session';
 import { useDry, useEditor } from './store';
 import { ColorPanel } from './ui/ColorPanel';
 import { Footer } from './ui/Footer';
-import { Header, PITCH, StatusStrip } from './ui/Header';
+import { Header } from './ui/Header';
 import { preloadSizes } from './ui/Inspector';
-import { InfoPanel } from './ui/InfoPanel';
+import { InWords, MoreAboutFlag } from './ui/InfoPanel';
 import { later, LOST, whenIdle } from './ui/later';
 import { LayoutPicker } from './ui/LayoutPicker';
+import { Masthead } from './ui/Masthead';
 import { PartsPanel } from './ui/PartsPanel';
-import { Stage } from './ui/Stage';
+import { Stage, VerdictLine } from './ui/Stage';
 import { PHONE, TWO_COLUMNS, useMedia } from './ui/useMedia';
 import styles from './App.module.css';
 
@@ -63,8 +64,8 @@ export function App() {
   if (arrival?.kind !== 'broken' && arrival?.kind !== 'unread') return <Editor />;
   return (
     <div className={styles.app}>
+      <Masthead />
       <main className={styles.broken}>
-        <h1 className={styles.brokenPitch}>{PITCH}</h1>
         {arrival.kind === 'broken' ? <BrokenLinkNotice reason={arrival.reason} onStartNew={startNew} /> : <UnreadLinkNotice />}
       </main>
       <Footer />
@@ -75,37 +76,46 @@ export function App() {
 function Editor() {
   useUndoKeys();
   const phone = useMedia(PHONE);
-  // Beneath the flag it would push the panels away, and over them it would cover the flag.
-  const noteBesideFlag = useMedia(TWO_COLUMNS);
+  const twoColumns = useMedia(TWO_COLUMNS);
   const shared = useEditor((s) => s.arrival?.kind === 'shared');
-  const steps = (
-    <div key="steps" className={styles.steps}>
+  const layout = (
+    <div key="layout" className={styles.layout}>
       <LayoutPicker />
-      <PartsPanel />
-      {noteBesideFlag && <LearnCard />}
+      {/* Beneath the flag it would push the panels away, and over them it would cover the flag. */}
+      {twoColumns && <LearnCard />}
     </div>
   );
   const stage = (
-    <main key="stage" className={styles.stage}>
+    <div key="stage" className={styles.stage}>
       <Stage />
-      {!noteBesideFlag && <LearnCard />}
-    </main>
+    </div>
   );
+  const note = !twoColumns && <div key="note" className={styles.note}><LearnCard /></div>;
+  const controls = (
+    <div key="controls" className={styles.controls}>
+      <PartsPanel />
+      <ColorPanel />
+      <InWords />
+    </div>
+  );
+  const verdict = <VerdictLine key="verdict" className={styles.verdict} />;
+  const related = <MoreAboutFlag key="related" className={styles.related} />;
+  /*
+   * The order in the document is the order of Tab and of a screen reader. On a wide screen it goes through
+   * the steps before the result, although the verdict hangs under the flag. Narrower screens read downward.
+   */
+  const order = phone
+    ? [stage, verdict, note, layout, controls, related]
+    : twoColumns
+      ? [layout, stage, verdict, controls, related]
+      : [layout, stage, note, controls, verdict, related];
   return (
     <div className={styles.app}>
       {/* A button and not a link: the address bar's fragment holds the flag. */}
       <button type="button" className={styles.skip} onClick={focusFlag}>Skip to the flag</button>
       <Header />
       {shared && <SharedFlagBanner onMakeYourOwn={startNew} />}
-      <StatusStrip />
-      <div className={styles.columns}>
-        {/* The order in the document follows the order on screen, so that Tab does too. */}
-        {phone ? [stage, steps] : [steps, stage]}
-        <div className={styles.panels}>
-          <ColorPanel />
-          <InfoPanel />
-        </div>
-      </div>
+      <main className={styles.columns}>{order}</main>
       <Footer />
       <Dialogs />
     </div>

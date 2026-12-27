@@ -5,6 +5,7 @@ import { ownerId } from '../lib/editing';
 import { useEditor } from '../store';
 import { Inspector } from './Inspector';
 import { onRovingKeys } from './roving';
+import { StepHeading } from './StepHeading';
 import styles from './ColorPanel.module.css';
 import ui from './ui.module.css';
 
@@ -20,7 +21,7 @@ export function ColorPanel() {
 
   return (
     <section className={ui.section} aria-labelledby="step-color">
-      <h2 id="step-color" className={ui.heading}>3. Choose its color</h2>
+      <StepHeading id="step-color" step={3}>Choose its color</StepHeading>
       <p className={styles.current}>
         <strong>{part.term}</strong> is {describeColor(part.hex)}
       </p>
@@ -41,26 +42,28 @@ export function ColorPanel() {
         ))}
       </div>
       <HexField key={selectedLayerId} hex={part.hex} disabled={isLocked} onPaint={paint} />
-      <Inspector />
-      <button type="button" className={`${ui.button} ${styles.toggle}`} aria-expanded={details} onClick={() => setDetails(!details)}>
-        {details ? 'Hide color codes' : 'Show color codes and heraldic name'}
-      </button>
-      {details && (
-        <dl className={styles.details}>
-          <dt>Hex</dt>
-          <dd className={styles.mono}>{part.hex}</dd>
-          <dt>RGB</dt>
-          <dd className={styles.mono}>{toRgb(part.hex)}</dd>
-          <dt>Heraldic name</dt>
-          <dd>
-            <span className={styles.serif}>{tincture.tincture}</span>
-            {!exact && ' (the nearest)'}
-            {tincture.note && <span className={ui.explanation}>{tincture.note}</span>}
-          </dd>
-          <dt>Group</dt>
-          <dd>{tincture.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
-        </dl>
-      )}
+      <div className={styles.rows}>
+        <Inspector />
+        <button type="button" className={ui.disclosure} aria-expanded={details} onClick={() => setDetails(!details)}>
+          {details ? 'Hide color codes' : 'Show color codes and heraldic name'}
+        </button>
+        {details && (
+          <dl className={styles.details}>
+            <dt>Hex</dt>
+            <dd className={styles.value}>{part.hex}</dd>
+            <dt>RGB</dt>
+            <dd className={styles.value}>{toRgb(part.hex)}</dd>
+            <dt>Heraldic name</dt>
+            <dd>
+              <span className={styles.serif}>{tincture.tincture}</span>
+              {!exact && ' (the nearest)'}
+              {tincture.note && <span className={ui.explanation}>{tincture.note}</span>}
+            </dd>
+            <dt>Group</dt>
+            <dd>{tincture.metal ? 'Light (heralds say “metal”)' : 'Dark (heralds say “color”)'}</dd>
+          </dl>
+        )}
+      </div>
     </section>
   );
 }
@@ -85,7 +88,7 @@ function HexField({ hex, disabled, onPaint }: { hex: string; disabled: boolean; 
   };
   return (
     <div>
-      <div className={ui.row}>
+      <div className={styles.other}>
         <label htmlFor={id}>Any other color</label>
         <input
           id={id}

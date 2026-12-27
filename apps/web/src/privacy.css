@@ -1,23 +1,55 @@
-@import '@fontsource-variable/newsreader/index.css';
-@import '@fontsource/ibm-plex-sans/latin-400.css';
-@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import './fonts.css';
 @import './tokens.css';
 
-main {
-  max-width: 62ch;
+header {
+  max-width: 1800px;
   margin: 0 auto;
-  padding: 40px 20px 64px;
+  padding: 12px var(--page) 0;
+}
+.name {
+  padding-bottom: 14px;
+  border-bottom: var(--rule-heavy);
+  font: 500 var(--size-masthead) / 0.95 var(--font-serif);
+  letter-spacing: -0.022em;
+}
+.name a {
+  text-decoration: none;
+}
+.pitch {
+  padding: 9px 0 8px;
+  border-bottom: var(--rule);
+  font: italic 400 20px/1.2 var(--font-serif);
+}
+main {
+  max-width: calc(1800px - 2 * var(--page));
+  margin: 0 auto;
+  padding: 32px var(--page) 64px;
   font-size: 16px;
   line-height: 1.55;
 }
 h1 {
-  font: 500 32px/1.2 var(--font-serif);
+  font: 500 var(--size-verdict) / 1 var(--font-serif);
+  letter-spacing: -0.022em;
+}
+main > p {
+  max-width: 62ch;
+  margin-top: 10px;
 }
 h2 {
-  margin-top: 28px;
-  font-size: 16px;
-  font-weight: 600;
+  max-width: 62ch;
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: var(--hairline);
+  font: 500 var(--size-heading) / 1.15 var(--font-serif);
 }
-p {
-  margin-top: 8px;
+main > h2 + p {
+  margin-top: 6px;
+}
+@media (max-width: 860px) {
+  .name {
+    border-bottom-width: 3px;
+  }
+  .pitch {
+    font-size: 18px;
+  }
 }

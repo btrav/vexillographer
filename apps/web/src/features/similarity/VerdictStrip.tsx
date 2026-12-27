@@ -29,6 +29,7 @@ export function VerdictStrip({ doc, dry, onSeeWhy }: VerdictStripProps) {
           {/* Only the fact is announced, and only when its words change. */}
           <p className={styles.fact} aria-live="polite" aria-atomic="true">{typeof found === 'string' ? NO_ANSWER[found] : found.verdict.fact}</p>
           {dry && answer && <p className={styles.dry}>{answer.dryLine}</p>}
+          {dry && found === 'waiting' && <p className={styles.dry}>The label is being printed.</p>}
         </div>
       </div>
       {onSeeWhy && (

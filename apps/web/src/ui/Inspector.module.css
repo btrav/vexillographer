@@ -1,16 +1,16 @@
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 12px 16px;
   align-items: end;
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--size-small);
+  font-weight: 600;
 }
 .field label span {
   font-weight: 400;
@@ -21,11 +21,10 @@
 }
 .stepper {
   display: grid;
-  grid-template-columns: var(--target) minmax(40px, 1fr) var(--target);
-  height: calc(var(--target) + 2px);
+  grid-template-columns: var(--target) minmax(36px, 1fr) var(--target);
+  height: calc(var(--target) + 1px);
   max-width: 220px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
+  border-bottom: 1px solid var(--control-border);
 }
 .stepper button,
 .stepper input {
@@ -37,37 +36,23 @@
 }
 .stepper button {
   padding: 0;
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 400;
 }
 .stepper input {
   padding: 0 2px;
-  border-inline: 1px solid var(--divider);
-  font: 400 13px var(--font-mono);
+  font-size: var(--size-lead);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .stepper:has([aria-invalid]) {
-  border: 2px solid var(--error);
-}
-.summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--target);
-  font-weight: 500;
-}
-.summary::marker {
-  content: '';
-}
-.summary::before {
-  content: '+';
-  width: 20px;
-  font: 18px var(--font-mono);
-}
-details[open] > .summary::before {
-  content: '−';
+  border-bottom: 3px solid var(--error);
 }
 .body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-bottom: 16px;
 }
 .select {
   width: 100%;

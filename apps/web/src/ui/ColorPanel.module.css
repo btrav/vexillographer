@@ -1,56 +1,92 @@
+/*
+ * One color chart, six by two. The hairline between swatches keeps white apart from the page and like
+ * colors apart from each other, and is the same gray on every side.
+ */
 .swatches {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 340px;
+  gap: 1px;
+  max-width: 420px;
+  padding: 1px;
+  background: var(--control-border);
 }
 .swatch {
+  position: relative;
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  height: 48px;
   padding: 0;
-  border: 1px solid var(--flag-edge);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 0;
 }
 .swatch[aria-pressed='true'] {
-  /* White between the color and the ring, so the mark shows on every swatch. */
-  box-shadow: inset 0 0 0 3px #a3006b, inset 0 0 0 6px #ffffff;
+  z-index: 1;
+  /* White, magenta, then the page's own color: no swatch, inside or beside, can blend with the mark. */
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    0 0 0 3px var(--accent),
+    0 0 0 5px var(--bg);
+}
+.swatch:focus-visible {
+  z-index: 2;
+}
+.swatch[aria-pressed='true']:focus-visible {
+  outline-offset: 5px;
 }
 .current {
-  font-size: 15px;
+  font-size: var(--size-lead);
 }
 .current strong {
   font-weight: 600;
 }
+.other {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.other label {
+  flex: 1;
+  color: var(--muted);
+}
 .hex {
-  width: 108px;
-  font-family: var(--font-mono);
+  width: 92px;
+  text-align: right;
+  font-size: var(--size-lead);
+  font-weight: 500;
 }
 .picker {
   width: var(--target);
   height: var(--target);
-  padding: 4px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  padding: 7px 0 7px 14px;
+  border: 0;
+  background: none;
   cursor: pointer;
+}
+.picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.picker::-webkit-color-swatch {
+  border: 1px solid var(--control-border);
+  border-radius: 0;
 }
 .details {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 16px;
-  font-size: 13px;
+  gap: 6px 20px;
+  padding-bottom: 8px;
+  font-size: var(--size-small);
 }
 .details dt {
   color: var(--muted);
 }
-.mono {
-  font-family: var(--font-mono);
+.value {
+  font-variant-numeric: tabular-nums;
 }
 .serif {
-  font: 15px var(--font-serif);
+  font: italic var(--size-band) / 1.1 var(--font-serif);
 }
-.toggle {
-  align-self: flex-start;
+/* Rows that open, one hairline between them, flush with the end of the section. */
+.rows {
+  margin-bottom: -20px;
 }

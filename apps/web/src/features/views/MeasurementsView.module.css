@@ -13,6 +13,13 @@
   max-height: 75vh;
 }
 
+/* The drawing asks for a mono face. The page has none, and its own figures are as even. */
+.drawing text {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .colors,
 .notes {
   display: flex;

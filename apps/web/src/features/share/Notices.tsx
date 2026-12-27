@@ -39,7 +39,7 @@ export function SharedFlagBanner({ onMakeYourOwn }: { onMakeYourOwn: () => void 
   return (
     <aside className={styles.banner} aria-label="Shared flag">
       <p>Someone sent you this flag. Change anything, or make your own.</p>
-      <button type="button" className={styles.secondary} onClick={onMakeYourOwn}>
+      <button type="button" className={styles.quiet} onClick={onMakeYourOwn}>
         Make your own
       </button>
     </aside>

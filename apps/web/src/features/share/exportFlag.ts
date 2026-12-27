@@ -1,6 +1,7 @@
 import { flagBox, render, renderShareCard, SHARE_CARD, type FlagDoc, type ShareCardOptions } from '@vexillographer/flag-core';
-import newsreaderItalic from '@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2?url';
-import newsreader from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
+import instrumentSans from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
+import caslonItalic from '@fontsource/libre-caslon-condensed/files/libre-caslon-condensed-latin-400-italic.woff2?url';
+import caslon from '@fontsource/libre-caslon-condensed/files/libre-caslon-condensed-latin-500-normal.woff2?url';
 
 /** File name without extension: lower-case words joined by hyphens, or "flag". */
 export function fileName(name: string): string {
@@ -63,15 +64,23 @@ const asDataUrl = async (url: string): Promise<string> => {
   });
 };
 
+/** The card's three fonts, under the names that `renderShareCard` asks for. The page already holds the same files. */
+const CARD_FONTS = [
+  { family: 'Libre Caslon Condensed', url: caslon, weight: '500', style: 'normal' },
+  { family: 'Libre Caslon Condensed', url: caslonItalic, weight: '400', style: 'italic' },
+  { family: 'Instrument Sans', url: instrumentSans, weight: '400 700', style: 'normal' },
+];
+
 let fontCss: Promise<string> | undefined;
-/** The placard font as CSS with the font inside. A picture cannot load the page's fonts. Empty if unavailable. */
+/** The fonts as CSS with the files inside. A picture cannot load the page's fonts. Empty if any is unavailable. */
 export function cardFontCss(): Promise<string> {
-  fontCss ??= Promise.all([asDataUrl(newsreader), asDataUrl(newsreaderItalic)])
-    .then(([normal, italic]) =>
-      [[normal, 'normal'], [italic, 'italic']]
-        .map(([src, style]) => `@font-face{font-family:'Newsreader';font-weight:200 800;font-style:${style};src:url(${src}) format('woff2')}`)
-        .join(''),
-    )
+  fontCss ??= Promise.all(
+    CARD_FONTS.map(
+      async ({ family, url, weight, style }) =>
+        `@font-face{font-family:'${family}';font-weight:${weight};font-style:${style};src:url(${await asDataUrl(url)}) format('woff2')}`,
+    ),
+  )
+    .then((rules) => rules.join(''))
     .catch(() => {
       fontCss = undefined;
       return '';
@@ -79,7 +88,7 @@ export function cardFontCss(): Promise<string> {
   return fontCss;
 }
 
-/** Whether any dark pixel was drawn in a region that is otherwise near-white. */
+/** Whether any dark pixel was drawn in a region that is otherwise white or the gray of the wall. */
 function hasInk(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): boolean {
   const { data } = context.getImageData(x, y, w, h);
   for (let i = 0; i < data.length; i += 4) if (data[i]! < 160 && data[i + 3]! > 128) return true;
@@ -91,13 +100,18 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /**
  * Browsers report an SVG image as ready before they have decoded the fonts inside it, and draw no text
- * at all until then. So draw a sample of both styles until each one shows. False if that never happens.
+ * at all until then. So draw a sample of every font until each one shows. False if that never happens.
  */
-async function fontIsReady(css: string): Promise<boolean> {
-  const sample = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><style>${css}</style><g font-family="Newsreader" font-size="30"><text x="4" y="30">M</text><text x="44" y="30" font-style="italic">M</text></g></svg>`;
+async function fontsAreReady(css: string): Promise<boolean> {
+  const letters = CARD_FONTS.map(
+    ({ family, weight, style }, i) =>
+      `<text x="${i * 40 + 4}" y="30" font-family="${family}" font-weight="${weight.split(' ')[0]}" font-style="${style}">M</text>`,
+  ).join('');
+  const width = CARD_FONTS.length * 40;
+  const sample = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="40"><style>${css}</style><g font-size="30">${letters}</g></svg>`;
   for (let i = 0; i < TRIES; i++) {
-    const context = await drawSvg(sample, 80, 40);
-    if (hasInk(context, 0, 0, 40, 40) && hasInk(context, 40, 0, 40, 40)) return true;
+    const context = await drawSvg(sample, width, 40);
+    if (CARD_FONTS.every((_, i) => hasInk(context, i * 40, 0, 40, 40))) return true;
     await pause();
   }
   return false;
@@ -107,16 +121,16 @@ async function fontIsReady(css: string): Promise<boolean> {
 export async function shareCardPng(options: Omit<ShareCardOptions, 'fontCss'>): Promise<Blob> {
   const { width, height } = SHARE_CARD;
   const css = await cardFontCss();
-  if (css && (await fontIsReady(css))) {
+  if (css && (await fontsAreReady(css))) {
     const svg = renderShareCard({ ...options, fontCss: css });
     for (let i = 0; i < TRIES; i++) {
       const context = await drawSvg(svg, width, height);
-      // The site name, in the upper left corner of every card.
-      if (hasInk(context, 30, 30, 120, 30)) return toPng(context);
+      // The site name, in the lower left corner of every card.
+      if (hasInk(context, 60, 550, 160, 36)) return toPng(context);
       await pause();
     }
   }
-  // Without the font inside, the browser uses a serif it already has.
+  // Without the font inside, the browser uses a serif and a sans it already has.
   return svgToPng(renderShareCard(options), width, height);
 }
 

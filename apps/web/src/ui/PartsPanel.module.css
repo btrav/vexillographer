@@ -1,78 +1,115 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 420px;
-  /* Room for the focus ring, which the scroll area would clip. */
-  margin: -5px;
-  padding: 5px;
+  max-height: 432px;
+  /* Room for the selection bar and the focus ring, which the scroll area would clip. */
+  margin: 0 -5px 0 calc(-1 * var(--hang));
+  padding: 0 5px 0 var(--hang);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 .part {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 4px 8px;
+  gap: 12px;
+  min-height: 47px;
+  padding: 5px 0;
+  border: 0;
+  border-top: var(--hairline);
+  background: none;
   text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
 }
-.part[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--accent-tint);
+.part:hover .color {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.part:focus-visible {
+  outline-offset: -2px;
+}
+.part[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--hang));
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--accent);
 }
 .part[data-hidden] .swatch {
   opacity: 0.35;
 }
 .swatch {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--flag-edge);
 }
+.color {
+  margin-left: auto;
+  padding-right: 1px;
+  font: italic 400 var(--size-band) / 1.2 var(--font-serif);
+  text-align: right;
+}
 .tools {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  max-width: 420px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: -10px;
+  border-top: var(--hairline);
 }
 .tools button {
-  padding: 0 6px;
-  font-size: 13px;
+  text-align: left;
+  font-size: var(--size-small);
+}
+.tools > div {
+  display: flex;
+  gap: 18px;
+}
+.tools > span {
+  margin-left: auto;
+}
+.browser {
+  margin: -10px 0 -20px;
+}
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
 }
 .symbols {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
   gap: 6px;
-  max-height: 420px;
+  max-height: 330px;
   /* Room for the focus ring, as in the list of parts. */
   margin: -5px;
   padding: 5px;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 .symbol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-height: 72px;
-  padding: 8px 4px;
-  background: var(--panel);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
+  gap: 6px;
+  min-height: 76px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--size-note);
 }
 .symbol:hover:not(:disabled) {
-  border-color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .symbol svg {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   fill: var(--text);
 }
 .symbol path + path {
@@ -80,9 +117,4 @@
 }
 .search {
   width: 100%;
-}
-.browser {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }

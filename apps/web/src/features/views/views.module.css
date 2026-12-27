@@ -19,9 +19,16 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 14px 0 16px;
   background: var(--panel, #ffffff);
   text-align: center;
+}
+
+/* On a phone the view runs to the edges of the screen, so its text needs a margin. */
+@media (max-width: 860px) {
+  .footer {
+    padding-inline: var(--page);
+  }
 }
 
 .controls {
@@ -37,11 +44,18 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--border, #767676);
-  border-radius: 4px;
-  background: var(--panel, #ffffff);
-  color: var(--text, #1a1a1a);
+  border-radius: var(--radius, 0);
+  background: none;
+  color: var(--text, #111111);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--text, #111111);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .button:disabled {
@@ -68,8 +82,9 @@
 
 .mono {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--size-note, 12.5px);
+  font-variant-numeric: tabular-nums;
 }
 
 .note {
@@ -79,6 +94,5 @@
 
 .serif {
   margin: 0;
-  font-family: 'Newsreader Variable', Newsreader, Georgia, serif;
-  font-size: 17px;
+  font: italic 400 22px/1.25 var(--font-serif);
 }

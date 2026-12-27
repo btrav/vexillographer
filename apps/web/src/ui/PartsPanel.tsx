@@ -1,9 +1,10 @@
 import { CHARGES, listParts, setHidden } from '@vexillographer/flag-core';
 import { useId, useRef, useState } from 'react';
-import { colorName } from '../lib/colors';
+import { capitalized, colorName } from '../lib/colors';
 import { addCharge, canAddCharge, moveLayer, ownerId, removeLayer } from '../lib/editing';
 import { useEditor } from '../store';
 import { onRovingKeys } from './roving';
+import { StepHeading } from './StepHeading';
 import styles from './PartsPanel.module.css';
 import ui from './ui.module.css';
 
@@ -20,7 +21,7 @@ export function PartsPanel() {
 
   return (
     <section className={ui.section} aria-labelledby="step-part">
-      <h2 id="step-part" className={ui.heading}>2. Pick a part</h2>
+      <StepHeading id="step-part" step={2}>Pick a part</StepHeading>
       <div ref={list} role="toolbar" aria-orientation="vertical" aria-label="Parts, from back to front" className={styles.list} onKeyDown={onRovingKeys}>
         {parts.map((p) => (
           <button
@@ -40,46 +41,53 @@ export function PartsPanel() {
                 {p.hidden && ' (hidden)'}
               </span>
               <span className={ui.explanation}>{p.explanation}</span>
-              <span className={ui.srOnly}>, {colorName(p.hex)}</span>
             </span>
+            <span className={styles.color}>{capitalized(colorName(p.hex))}</span>
           </button>
         ))}
       </div>
-      <p className={ui.note}>Or click the flag itself.</p>
       <div role="group" aria-label={`Actions for ${selected.term}`} className={styles.tools}>
+        <div>
+          <button type="button" className={ui.quiet} onClick={() => toggleLock(selectedLayerId)}>
+            {isLocked ? 'Unlock' : 'Lock'}
+          </button>
+          {movable && (
+            <>
+              <button
+                type="button"
+                className={ui.quiet}
+                disabled={isLocked || (selected.hidden && !ownHidden)}
+                title={selected.hidden && !ownHidden ? 'It is drawn in a canton that is hidden. Show the canton first.' : undefined}
+                onClick={() => setDoc(setHidden(doc, selectedLayerId, !ownHidden))}
+              >
+                {selected.hidden ? 'Show' : 'Hide'}
+              </button>
+              <button
+                type="button"
+                className={ui.quiet}
+                disabled={isLocked}
+                onClick={() => {
+                  setDoc(removeLayer(doc, selectedLayerId));
+                  // This button goes away with the part, so hand the focus to the part selected instead.
+                  requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+                }}
+              >
+                Remove
+              </button>
+            </>
+          )}
+        </div>
         {movable && (
-          <>
-            <button type="button" className={ui.button} disabled={!back || isLocked} onClick={() => back && setDoc(back)}>
+          <div>
+            <button type="button" className={ui.quiet} disabled={!back || isLocked} onClick={() => back && setDoc(back)}>
               Send back
             </button>
-            <button type="button" className={ui.button} disabled={!forward || isLocked} onClick={() => forward && setDoc(forward)}>
+            <button type="button" className={ui.quiet} disabled={!forward || isLocked} onClick={() => forward && setDoc(forward)}>
               Bring forward
             </button>
-          </>
+          </div>
         )}
-        <button type="button" className={ui.button} onClick={() => toggleLock(selectedLayerId)}>
-          {isLocked ? 'Unlock' : 'Lock'}
-        </button>
-        {movable && (
-          <button
-            type="button"
-            className={ui.button}
-            disabled={isLocked || (selected.hidden && !ownHidden)}
-            title={selected.hidden && !ownHidden ? 'It is drawn in a canton that is hidden. Show the canton first.' : undefined}
-            onClick={() => setDoc(setHidden(doc, selectedLayerId, !ownHidden))}
-          >
-            {selected.hidden ? 'Show' : 'Hide'}
-          </button>
-        )}
-        {movable && (
-          <button type="button" className={ui.button} disabled={isLocked} onClick={() => {
-              setDoc(removeLayer(doc, selectedLayerId));
-              // This button goes away with the part, so hand the focus to the part selected instead.
-              requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
-            }}>
-            Remove
-          </button>
-        )}
+        {!movable && <span className={ui.note}>Or click the flag itself.</span>}
       </div>
       <ChargeBrowser />
     </section>
@@ -100,11 +108,11 @@ function ChargeBrowser() {
 
   return (
     <div className={styles.browser}>
-      <button type="button" className={ui.button} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button type="button" className={ui.disclosure} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         {open ? 'Close the symbols' : 'Add a charge (a symbol)'}
       </button>
       {open && (
-        <div id={id} className={styles.browser}>
+        <div id={id} className={styles.found}>
           <input
             type="search"
             className={`${ui.input} ${styles.search}`}

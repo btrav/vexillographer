@@ -4,9 +4,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px 32px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--divider);
-  font-size: 13px;
+  margin: 0 var(--page);
+  padding: 8px 0 12px;
+  border-top: var(--rule);
+  font-size: var(--size-small);
   color: var(--muted);
 }
 .footer p {

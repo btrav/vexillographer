@@ -1,72 +1,53 @@
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--divider);
-}
-.pitch {
-  flex: 1 1 260px;
-  font: 500 20px/1.25 var(--font-serif);
-}
-.name {
-  display: flex;
-  flex: 1 1 280px;
-  align-items: center;
-  gap: 12px;
-  max-width: 370px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.name span {
-  flex: none;
-}
-.name input {
-  flex: 1;
-  color: var(--text);
-  font-size: 14px;
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 22px;
+}
+.actions > button {
+  font-size: var(--size-lead);
+}
+.actions .invite {
+  color: var(--accent);
 }
 .strip {
-  padding: 10px 16px;
-  background: var(--accent-tint);
-  border-bottom: 1px solid var(--divider);
+  flex: 0 1 auto;
+  font-size: var(--size-small);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.strip b {
+  font-weight: 600;
+  color: var(--text);
 }
 
 @media (max-width: 860px) {
-  .header {
-    gap: 8px;
-    padding: 10px 12px;
-  }
-  .pitch {
-    flex-basis: 100%;
-    font-size: 19px;
-  }
-  .name {
-    flex-basis: 100%;
-    max-width: none;
-  }
   .actions {
     position: relative;
-    gap: 5px;
-    width: 100%;
-  }
-  .actions > * {
-    flex: 1 0 auto;
-  }
-  .actions > button,
-  .actions > div > button {
-    width: 100%;
-    padding: 0 6px;
-    font-size: 13px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 6px;
   }
   .actions > button {
-    width: auto;
+    font-size: 14px;
+  }
+}
+@media (max-width: 375px) {
+  .actions > button {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-width: 340px) {
+  .actions {
+    gap: 2px;
+  }
+  .actions > button {
+    padding-inline: 0;
+    font-size: 12px;
+  }
+  .actions > button:last-of-type {
+    padding-inline: 8px;
   }
 }

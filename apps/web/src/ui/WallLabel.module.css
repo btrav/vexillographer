@@ -1,0 +1,47 @@
+.label {
+  min-width: 0;
+  padding: 14px 14px 16px;
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: 1.4;
+}
+.name {
+  display: block;
+  width: 100%;
+  min-height: var(--target);
+  max-height: 110px;
+  /* Grows with the name where the browser can; elsewhere a long name scrolls. */
+  field-sizing: content;
+  margin-top: -6px;
+  padding: 10px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  background: none;
+  resize: none;
+  overflow-wrap: anywhere;
+  font: 500 var(--size-label) / 1.15 var(--font-serif);
+}
+.name:hover {
+  border-color: var(--text);
+}
+.name[aria-invalid='true'] {
+  border-bottom: 3px solid var(--error);
+}
+.facts {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.line {
+  animation: appear 150ms ease-out;
+}
+.lent {
+  margin-top: 10px;
+  font: italic 400 16px/1.25 var(--font-serif);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

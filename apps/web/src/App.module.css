@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  max-width: 1800px;
+  margin: 0 auto;
 }
 .skip {
   position: absolute;
@@ -11,7 +13,6 @@
   min-height: var(--target);
   padding: 0 16px;
   border: 1px solid var(--solid);
-  border-radius: var(--radius);
   background: var(--solid);
   color: var(--on-solid);
 }
@@ -19,52 +20,91 @@
   clip-path: inset(50%);
   pointer-events: none;
 }
+/* The notice hangs alone on the wall. */
 .broken {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  margin: 24px var(--page);
   padding: 48px 20px;
+  background: var(--mat);
+  color: var(--mat-text);
 }
-.brokenPitch {
-  font: 500 20px/1.25 var(--font-serif);
-}
+
 .columns {
   display: grid;
   flex: 1;
-  grid-template: 'steps stage panels' 1fr / 240px minmax(0, 1fr) 320px;
+  grid-template:
+    'layout stage   controls' auto
+    'layout verdict controls' auto
+    'layout note    controls' auto
+    'layout related controls' 1fr
+    / 252px minmax(0, 1fr) 288px;
+  gap: 0 var(--gutter);
+  padding: 0 var(--page);
 }
-.steps {
-  grid-area: steps;
+.columns > * {
   min-width: 0;
-  background: var(--panel);
-  border-right: 1px solid var(--divider);
+}
+.layout {
+  grid-area: layout;
 }
 .stage {
   grid-area: stage;
-  min-width: 0;
 }
-.panels {
-  grid-area: panels;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--panel);
-  border-left: 1px solid var(--divider);
+.note {
+  grid-area: note;
 }
-.steps > section:last-child {
-  border-bottom: 0;
+.controls {
+  grid-area: controls;
+}
+.verdict {
+  grid-area: verdict;
+}
+.related {
+  grid-area: related;
+  padding: 12px 0 32px;
 }
 
-@media (max-width: 1100px) {
+/* Narrow three columns: what the sides can spare goes to the flag. */
+@media (min-width: 1200px) and (max-width: 1360px) {
   .columns {
-    grid-template: 'steps stage' auto 'steps panels' 1fr / 240px minmax(0, 1fr);
+    grid-template-columns: 224px minmax(0, 1fr) 268px;
   }
-  .panels {
-    border-left: 0;
+}
+@media (max-width: 1199px) {
+  .columns {
+    grid-template:
+      'layout stage' auto
+      'layout verdict' auto
+      'layout controls' auto
+      'layout related' 1fr
+      / 236px minmax(0, 1fr);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--gutter);
+    border-bottom: var(--hairline);
+  }
+  .controls > :last-child {
+    grid-column: 1 / -1;
+    border-top: var(--hairline);
+  }
+  .controls > :not(:last-child) {
+    border-bottom: 0;
+  }
+}
+@media (min-width: 861px) and (max-width: 1199px) {
+  :root {
+    --page: 24px;
+    --size-masthead: 58px;
+    --size-verdict: 50px;
+  }
+}
+@media (min-width: 861px) and (max-width: 960px) {
+  .columns {
+    grid-template-columns: 212px minmax(0, 1fr);
   }
 }
 @media (max-width: 860px) {
@@ -76,13 +116,21 @@
   .stage {
     display: contents;
   }
-  .steps {
-    border: 0;
-    border-bottom: 1px solid var(--divider);
+  .controls {
+    display: block;
+  }
+  .controls > :not(:last-child) {
+    border-bottom: var(--hairline);
+  }
+  .controls > :last-child {
+    border-top: 0;
+  }
+  .broken {
+    padding: 24px 16px;
   }
 }
 @media (max-width: 860px) and (min-height: 600px) {
   :global(html) {
-    scroll-padding-top: 34svh;
+    scroll-padding-top: 36svh;
   }
 }

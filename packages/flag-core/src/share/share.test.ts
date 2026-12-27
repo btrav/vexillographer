@@ -150,12 +150,12 @@ describe('share links', () => {
 
 describe('share card', () => {
   const card = (over: Partial<Parameters<typeof renderShareCard>[0]> = {}) =>
-    renderShareCard({ doc: doc('romania'), name: 'Romania', verdict: 'Very close to Chad.', description: 'Three upright stripes.', ...over });
+    renderShareCard({ doc: doc('romania'), name: 'Romania', verdict: 'Very close to Chad.', details: ['Vertical triband, 2:3'], ...over });
 
   it('is a 1200 by 630 picture with every text', () => {
-    const svg = card({ dryLine: 'They have already discussed this.' });
+    const svg = card({ dryLine: 'They have already discussed this.', pitch: 'Make a flag.' });
     expect(svg).toContain('viewBox="0 0 1200 630"');
-    for (const s of ['Romania', 'Very close to Chad.', 'Three upright', 'Vexillographer', 'italic']) expect(svg).toContain(s);
+    for (const s of ['Romania', 'Very close', 'to Chad.', 'Vertical triband, 2:3', 'Vexillographer', 'Make a flag.', 'italic']) expect(svg).toContain(s);
     expect(card()).not.toContain('italic');
     expect(card({ name: ' ' })).toContain('Untitled flag');
   });
@@ -166,19 +166,31 @@ describe('share card', () => {
     expect(svg).toContain('&lt;b&gt;&amp;&quot;');
   });
 
-  it('keeps the placard on the card and clear of the flag for any ratio and any text', () => {
+  it('keeps the label on the card and clear of the flag, and every line on the label, for any ratio and any text', () => {
     const long = 'Wwwwww wide words make the longest lines and mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm breaks. '.repeat(20);
     for (const [h, w] of [[2, 1], [1, 1], [2, 3], [1, 2], [1, 4]] as const) {
-      const svg = card({ doc: { ...doc('romania'), ratio: { h, w } }, name: long, verdict: long, description: long, dryLine: long });
+      const svg = card({ doc: { ...doc('romania'), ratio: { h, w } }, name: long, verdict: long, details: [long, long], dryLine: long });
       const [, fx, , fw, fh] = /<svg x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/.exec(svg)!.map(Number);
-      const py = Number(/translate\(36 ([\d.]+)\)/.exec(svg)![1]);
-      const pw = Number(/<rect x="0.5" y="0.5" width="(\d+)"/.exec(svg)![1]);
-      expect(py).toBeGreaterThan(56);
-      expect(36 + pw).toBeLessThan(fx!);
-      expect(fx! + fw!).toBeLessThanOrEqual(1200 - 36);
+      const [, lx, ly, lw, lh] = /<rect data-label="" x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/.exec(svg)!.map(Number);
+      expect(fx).toBeGreaterThanOrEqual(60);
+      expect(fx! + fw!).toBeLessThan(lx!);
+      expect(lx! + lw!).toBeLessThanOrEqual(1200 - 60);
       expect(fw! / fh!).toBeCloseTo(w / h, 1);
+      const lines = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"/g)].map((m) => m.slice(1).map(Number)).slice(0, -1);
+      for (const [x] of lines) expect(x).toBe(lx! + 31);
+      const ys = lines.map(([, y]) => y!);
+      expect(ys).toEqual([...ys].sort((a, b) => a - b));
+      expect(ys.at(-1)).toBeLessThan(ly! + lh!);
       expect(svg).toContain('…');
     }
+  });
+
+  it('sets a longer verdict smaller, and cuts nothing that fits', () => {
+    const size = (verdict: string) => Math.max(...[...card({ verdict }).matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1])));
+    const long = 'Very close to Bosnia and Herzegovina and the Central African Republic.';
+    expect(size('Very close to Chad.')).toBe(60);
+    expect(size(long)).toBeLessThan(60);
+    expect(card({ verdict: long })).not.toContain('…');
   });
 
   it('wraps text', () => {

@@ -5,7 +5,6 @@ import { dimensionsOf } from '../lib/dimensions';
 import { defaultEdging, findCharge, findOverlay, ownerId } from '../lib/editing';
 import { useEditor } from '../store';
 import { later } from './later';
-import styles from './Inspector.module.css';
 import ui from './ui.module.css';
 
 const Sizes = later(() => import('./Sizes').then((m) => m.Sizes), { waiting: 'Loading.' });
@@ -46,7 +45,7 @@ export function Inspector() {
       {isLocked && <p className={ui.note}>This part is locked. Unlock it in the list of parts to change it.</p>}
       {dimensions.length > 0 && (
         <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-          <summary className={styles.summary}>
+          <summary className={ui.disclosure}>
             {charge ? 'Size, place and number' : 'Size and place'}
           </summary>
           {open && <Sizes />}

@@ -42,6 +42,7 @@ export function RatioField() {
     <input
       className={ui.input}
       aria-label={label}
+      title={`${label}. The ratio is height to length.`}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? 'ratio-error' : undefined}
       autoComplete="off"
@@ -65,10 +66,9 @@ export function RatioField() {
       ref={box}
       role="group"
       aria-label="Ratio, height to length"
-      className={`${styles.ratioBox} ${styles.ratio}`}
+      className={styles.ratioBox}
       onBlur={(e) => !box.current?.contains(e.relatedTarget) && apply()}
     >
-      <span aria-hidden="true">Height : length</span>
       {input('h', 'Height')}
       <span aria-hidden="true">:</span>
       {input('w', 'Length')}

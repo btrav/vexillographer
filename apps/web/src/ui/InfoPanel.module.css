@@ -1,20 +1,22 @@
 .tabs {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--divider);
+  gap: 26px;
+  margin-bottom: 16px;
 }
 .tabs button {
-  min-height: var(--target);
-  padding: 0 12px;
+  min-width: var(--target);
+  min-height: 46px;
+  padding: 0;
   border: 0;
   border-bottom: 3px solid transparent;
   background: none;
+  font: 400 var(--size-tab) / 1.2 var(--font-serif);
+  color: var(--muted);
+}
+.tabs button:hover {
+  color: var(--text);
 }
 .tabs button[aria-selected='true'] {
-  border-color: var(--accent);
-  font-weight: 600;
-}
-.last {
-  flex: 1;
-  border: 0;
+  border-color: var(--text);
+  color: var(--text);
 }

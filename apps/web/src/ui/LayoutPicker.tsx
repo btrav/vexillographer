@@ -4,11 +4,13 @@ import { ADVANCED_COUNT, ADVANCED_GROUPS, BASIC_LAYOUTS } from '../lib/editing';
 import { useEditor } from '../store';
 import { FlagThumb } from './FlagSvg';
 import { onRovingKeys } from './roving';
+import { StepHeading } from './StepHeading';
 import styles from './LayoutPicker.module.css';
 import ui from './ui.module.css';
 
 const THUMBS = new Map(LAYOUTS.map((l) => [l.id, l.create()]));
 
+const BASIC = 'Basic';
 const MORE_KEY = 'vexillographer:more-layouts';
 const isAdvanced = (id: LayoutId | null) => id !== null && !BASIC_LAYOUTS.includes(id);
 
@@ -58,22 +60,24 @@ export function LayoutPicker() {
       if (!open || !first) return;
       // The button sticks to the bottom of the list, so measure from what comes after it.
       box.scrollTop += first.top - more.offsetHeight - b.top;
-      box.scrollLeft += more.getBoundingClientRect().left - b.left - 16;
       return;
     }
     const card = box.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!card) return;
     const c = card.getBoundingClientRect();
     const covered = !isAdvanced(current) && getComputedStyle(more).position === 'sticky' ? more.offsetHeight : 0;
-    if (c.top < b.top + 40) box.scrollTop += c.top - b.top - 44;
+    if (c.top < b.top + 40) box.scrollTop += c.top - b.top - 52;
     else if (c.bottom > b.bottom - covered) box.scrollTop += c.bottom - b.bottom + covered + 16;
-    if (c.left < b.left) box.scrollLeft += c.left - b.left - 16;
-    else if (c.right > b.right) box.scrollLeft += c.right - b.right + 16;
+    // On a phone each group is a row that scrolls sideways.
+    const row = card.parentElement!;
+    const r = row.getBoundingClientRect();
+    if (c.left < r.left) row.scrollLeft += c.left - r.left - 16;
+    else if (c.right > r.right) row.scrollLeft += c.right - r.right + 16;
   }, [current, open, moreId]);
 
   const group = (name: string, ids: readonly LayoutId[], tabStop: LayoutId) => (
     <div key={name} role="group" aria-label={name}>
-      <h3 className={styles.groupName}>{name}</h3>
+      <h3 className={name === BASIC ? ui.srOnly : styles.groupName}>{name}</h3>
       <div className={styles.cards}>
         {ids.map((id) => {
           const l = getLayout(id);
@@ -99,10 +103,10 @@ export function LayoutPicker() {
 
   return (
     <section className={ui.section} aria-labelledby="step-layout">
-      <h2 id="step-layout" className={ui.heading}>1. Pick a layout</h2>
+      <StepHeading id="step-layout" step={1}>Pick a layout</StepHeading>
       <div ref={scroller} className={styles.scroller}>
         <div role="toolbar" aria-label="Basic layouts" className={styles.basic} onKeyDown={onRovingKeys}>
-          {group('Basic', BASIC_LAYOUTS, current && !advanced ? current : BASIC_LAYOUTS[0]!)}
+          {group(BASIC, BASIC_LAYOUTS, current && !advanced ? current : BASIC_LAYOUTS[0]!)}
         </div>
         <button
           ref={toggle}
