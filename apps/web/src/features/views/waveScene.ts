@@ -15,8 +15,9 @@ import { BEHIND, createPole, frameScene, FRONT, lightPole, viewMatrix } from './
 const placing = /* glsl */ `
   uniform mat4 uView;
   attribute vec2 shade;
-  varying vec2 vUv;
-  varying vec2 vShade;
+  // Centroid: at the rim of a fold, plain varyings are read from outside the cloth and leave dark hairlines.
+  centroid varying vec2 vUv;
+  centroid varying vec2 vShade;
   void main() {
     vUv = uv;
     vShade = shade;
@@ -26,8 +27,8 @@ const placing = /* glsl */ `
 
 const shading = /* glsl */ `
   uniform sampler2D uImage;
-  varying vec2 vUv;
-  varying vec2 vShade;
+  centroid varying vec2 vUv;
+  centroid varying vec2 vShade;
   void main() {
     // Seen from behind, the same texture coordinates give the mirrored flag, as on real cloth.
     float light = gl_FrontFacing ? vShade.x : vShade.y;

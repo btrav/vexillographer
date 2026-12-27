@@ -54,8 +54,18 @@ export function drawMeshes(target: Picture, matrix: ArrayLike<number>, meshes: R
           const u = i * uv[a * 2]! + j * uv[b * 2]! + k * uv[c * 2]!;
           const v = i * uv[a * 2 + 1]! + j * uv[b * 2 + 1]! + k * uv[c * 2 + 1]!;
           const light = i * shade[a * 2 + side]! + j * shade[b * 2 + side]! + k * shade[c * 2 + side]!;
-          const from = (Math.min(image.height - 1, (v * image.height) | 0) * image.width + Math.min(image.width - 1, (u * image.width) | 0)) * 4;
-          const [red, green, blue] = [image.data[from]!, image.data[from + 1]!, image.data[from + 2]!];
+          // Blend the four nearest points of the picture.
+          const across = Math.min(image.width - 1, Math.max(0, u * image.width - 0.5));
+          const down = Math.min(image.height - 1, Math.max(0, v * image.height - 0.5));
+          const [left, top] = [across | 0, down | 0];
+          const [fx, fy] = [across - left, down - top];
+          const from = (top * image.width + left) * 4;
+          const right = left + 1 < image.width ? 4 : 0;
+          const below = top + 1 < image.height ? image.width * 4 : 0;
+          const pick = (i: number) =>
+            (image.data[from + i]! * (1 - fx) + image.data[from + right + i]! * fx) * (1 - fy) +
+            (image.data[from + below + i]! * (1 - fx) + image.data[from + below + right + i]! * fx) * fy;
+          const [red, green, blue] = [pick(0), pick(1), pick(2)];
           const dark = 1 - Math.max(red, green, blue) / 255;
           const sheen = 255 * SHEEN * dark ** 3 * Math.min(1, Math.max(0, (light - 0.55) / 0.45));
           data[at * 4] = red * light + sheen;
@@ -64,6 +74,32 @@ export function drawMeshes(target: Picture, matrix: ArrayLike<number>, meshes: R
           data[at * 4 + 3] = 255;
         }
       }
+    }
+  }
+}
+
+/** Average each block of `times` by `times` points of `large` into one point of `small`, which smooths every edge. */
+export function shrink(large: Picture, small: Picture, times: number): void {
+  for (let y = 0; y < small.height; y++) {
+    for (let x = 0; x < small.width; x++) {
+      let [red, green, blue, alpha] = [0, 0, 0, 0];
+      for (let j = 0; j < times; j++) {
+        for (let i = 0; i < times; i++) {
+          const from = ((y * times + j) * large.width + x * times + i) * 4;
+          const a = large.data[from + 3]!;
+          // Empty points have no color to add.
+          red += large.data[from]! * a;
+          green += large.data[from + 1]! * a;
+          blue += large.data[from + 2]! * a;
+          alpha += a;
+        }
+      }
+      if (!alpha) continue;
+      const to = (y * small.width + x) * 4;
+      small.data[to] = red / alpha;
+      small.data[to + 1] = green / alpha;
+      small.data[to + 2] = blue / alpha;
+      small.data[to + 3] = alpha / (times * times);
     }
   }
 }

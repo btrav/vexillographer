@@ -104,6 +104,12 @@
   outline: 1px solid var(--flag-edge);
 }
 
+/* At 200 m a full outline would be a tenth of the flag. It gets a pale one, and only where white or black cloth would be lost. */
+[data-backdrop='white'] .faint,
+[data-backdrop='black'] .faint {
+  outline: 1px solid color-mix(in srgb, var(--flag-edge) 50%, transparent);
+}
+
 @media (max-width: 860px) {
   .mat {
     padding: 0 16px;
@@ -123,6 +129,11 @@
     align-content: start;
     gap: 14px;
     padding: 16px 0;
+  }
+
+  /* Keeps a square flag from making the page twice as long. */
+  .figure > .picture {
+    max-width: calc(170px * var(--ratio));
   }
 
   .strip {

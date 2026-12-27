@@ -4,7 +4,7 @@ import { BEAUFORT } from './beaufort';
 import { createBreeze, pose } from './breeze';
 import { COLUMNS, createCloth, fallOf, lightCloth, shapeCloth } from './cloth';
 import { colorless, faded } from './fade';
-import { BEHIND, FRONT } from './scene';
+import { BEHIND, frameScene, FRONT, viewMatrix } from './scene';
 
 const ACROSS = COLUMNS + 1;
 const shaped = (aspect: number, wind: number) => {
@@ -12,7 +12,16 @@ const shaped = (aspect: number, wind: number) => {
   shapeCloth(cloth, pose(wind));
   return cloth;
 };
-const reach = (aspect: number, wind: number) => Math.max(...shaped(aspect, wind).position.filter((_, i) => i % 3 === 0)) / aspect;
+/** How far the cloth reaches from the pole, as a share of its length, averaged over a turn of the waves. */
+const reach = (aspect: number, wind: number) => {
+  const cloth = createCloth(aspect);
+  let sum = 0;
+  for (let i = 0; i < 16; i++) {
+    shapeCloth(cloth, { wind, wave: (i / 16) * 2 * Math.PI, flutter: i, sway: 3 });
+    sum += Math.max(...cloth.position.filter((_, n) => n % 3 === 0)) / aspect;
+  }
+  return sum / 16;
+};
 
 describe('cloth', () => {
   it.each([1, 1.5, 28 / 11])('does not stretch at any wind, at a ratio of %f', (aspect) => {
@@ -31,10 +40,11 @@ describe('cloth', () => {
   });
 
   it('hangs in no wind and reaches further as the wind picks up', () => {
-    const reaches = [0, 1, 2, 3, 4].map((wind) => reach(1.5, wind));
+    // From force 3 on it flies at nearly full length.
+    const reaches = [0, 1, 2, 3].map((wind) => reach(1.5, wind));
     expect(reaches).toEqual([...reaches].sort((a, b) => a - b));
     expect(reaches[0]).toBeLessThan(0.35);
-    expect(reaches[4]).toBeGreaterThan(0.85);
+    expect(reach(1.5, 4)).toBeGreaterThan(0.85);
     expect(fallOf(1, 1.5)).toBeGreaterThan(fallOf(4, 1.5));
   });
 
@@ -75,5 +85,41 @@ it('fades every color toward pale, never darker, and takes all color out for the
     const doc = getFixture(id)!.doc;
     faded(doc).palette.forEach((hex, i) => expect(brightness(hex)).toBeGreaterThanOrEqual(brightness(doc.palette[i]!)));
     for (const hex of colorless(doc).palette) expect(new Set(hex.match(/[0-9A-F]{2}/g)).size).toBe(1);
+  }
+});
+
+it.each([1, 1.25, 1.5, 1.9, 2, 28 / 11])('never lets the fly edge be a ruled line for long, at a ratio of %f', (aspect) => {
+  const view = viewMatrix(frameScene(aspect, 880, 557), FRONT, 880, 557);
+  const { tall } = frameScene(aspect, 880, 557);
+  const cloth = createCloth(aspect);
+  const p = cloth.position;
+  const seen = (n: number): [number, number] => {
+    const at = (r: number) => view[r]! * p[n * 3]! + view[r + 4]! * p[n * 3 + 1]! + view[r + 8]! * p[n * 3 + 2]! + view[r + 12]!;
+    return [((at(0) / at(3)) * tall * 880) / 557 / 2, ((at(1) / at(3)) * tall) / 2];
+  };
+  const last = p.length / 3 - 1;
+  for (const force of [4, 7, 10]) {
+    const breeze = createBreeze(force);
+    let [straight, run, longest, deepest] = [0, 0, 0, 0];
+    // A minute at 30 frames a second.
+    const frames = 60 * 30;
+    for (let i = 0; i < frames; i++) {
+      breeze.blow(1 / 30, force);
+      shapeCloth(cloth, breeze.now);
+      const [a, b] = [seen(COLUMNS), seen(last)];
+      const [x, y] = [b[0] - a[0], b[1] - a[1]];
+      let bow = 0;
+      for (let n = COLUMNS; n <= last; n += ACROSS) {
+        const c = seen(n);
+        bow = Math.max(bow, Math.abs((c[0] - a[0]) * y - (c[1] - a[1]) * x) / Math.hypot(x, y));
+      }
+      run = bow < 0.05 ? run + 1 : 0;
+      if (run) straight++;
+      longest = Math.max(longest, run);
+      deepest = Math.max(deepest, bow);
+    }
+    expect(straight / frames, `force ${force}, share`).toBeLessThanOrEqual(0.1);
+    expect(longest / 30, `force ${force}, seconds`).toBeLessThanOrEqual(0.6);
+    expect(deepest, `force ${force}, depth`).toBeLessThan(0.3);
   }
 });
