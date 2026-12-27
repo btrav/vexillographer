@@ -38,7 +38,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('paints each place the same way every time, and each differently', () => {
   const logs = BACKGROUNDS.map(({ id }) => record(id).join('\n'));
-  expect(new Set(logs).size).toBe(5);
+  expect(new Set(logs).size).toBe(6);
   expect(BACKGROUNDS.map(({ id }) => record(id).join('\n'))).toEqual(logs);
   // Safari ignores canvas filters.
   expect(logs.join('\n')).not.toMatch(/filter|NaN|undefined/);
@@ -66,6 +66,25 @@ it('remembers the choice, and starts from gray', async () => {
   expect((await visit()).readBackground()).toBe('trees');
   localStorage.setItem('vexillographer:background', 'moon');
   expect((await visit()).readBackground()).toBe('gray');
+});
+
+it('forgets the evening light with the visit, and with the dusk', async () => {
+  const visit = () => {
+    vi.resetModules();
+    return import('./background');
+  };
+  const first = await visit();
+  first.saveBackground('dusk');
+  expect(first.readEvening()).toBe(false);
+  first.saveEvening(true);
+  expect(first.readEvening()).toBe(true);
+  first.saveBackground('trees');
+  first.saveBackground('dusk');
+  expect(first.readEvening()).toBe(false);
+  first.saveEvening(true);
+  const second = await visit();
+  expect(second.readBackground()).toBe('dusk');
+  expect(second.readEvening()).toBe(false);
 });
 
 it('keeps the choice for the visit when storage is blocked', async () => {

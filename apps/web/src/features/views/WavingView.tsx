@@ -1,7 +1,6 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Backdrop, BackgroundPicker } from './BackgroundPicker';
-import { readBackground, type BackgroundId } from './background';
+import { Backdrop, BackgroundPicker, useSurroundings, type Surroundings } from './BackgroundPicker';
 import { BEAUFORT, inWords } from './beaufort';
 import { pose } from './breeze';
 import { sameBothSides, sewn } from './rasterize';
@@ -27,7 +26,8 @@ export function WavingView({ doc, dry, wave, onWave }: WavingViewProps) {
   const holder = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<WaveScene | null>(null);
   const [failed, setFailed] = useState(false);
-  const [background, setBackground] = useState(readBackground);
+  const surroundings = useSurroundings();
+  const { background, evening } = surroundings;
   const reduced = useReducedMotion();
   const dark = useDark();
   const windId = useId();
@@ -67,7 +67,8 @@ export function WavingView({ doc, dry, wave, onWave }: WavingViewProps) {
   const flag = useMemo(() => sewn(doc), [doc]);
   const same = useMemo(() => sameBothSides(doc), [doc]);
   useEffect(() => scene?.setFlag(flag.canvas), [scene, flag]);
-  useEffect(() => scene?.setPole(poleColor(holder.current!)), [scene, dark, background]);
+  useEffect(() => scene?.setPole(poleColor(holder.current!)), [scene, dark, background, evening]);
+  useEffect(() => scene?.setEvening(evening), [scene, evening]);
   useEffect(() => scene?.setPlaying(!paused), [scene, paused]);
   useEffect(() => scene?.setWind(force), [scene, force]);
   useEffect(() => scene?.setReverse(reverse), [scene, reverse]);
@@ -83,13 +84,13 @@ export function WavingView({ doc, dry, wave, onWave }: WavingViewProps) {
 
   return (
     <div className={shared.view}>
-      <div className={`${shared.scene} ${styles.scene}`} data-background={background} role="img" aria-label={label}>
+      <div className={`${shared.scene} ${styles.scene}`} data-background={background} data-evening={evening || undefined} role="img" aria-label={label}>
         {/* Without a moving flag there is no walk to keep up with. */}
         <Backdrop background={background} side={reverse ? 'behind' : 'front'} walk={in3d && !paused} />
         <div ref={holder} className={styles.layer} hidden={!in3d} />
-        {!in3d && <Still flag={flag} force={force} reverse={reverse} background={background} />}
+        {!in3d && <Still flag={flag} force={force} reverse={reverse} background={background} evening={evening} />}
       </div>
-      <BackgroundPicker doc={doc} dry={dry} background={background} onChange={setBackground} />
+      <BackgroundPicker doc={doc} dry={dry} {...surroundings} />
       <div className={shared.footer}>
         <div className={styles.controls}>
           {!still && (
@@ -133,23 +134,22 @@ export function WavingView({ doc, dry, wave, onWave }: WavingViewProps) {
   );
 }
 
-interface StillProps {
+interface StillProps extends Surroundings {
   flag: CanvasRenderingContext2D;
   force: number;
   reverse: boolean;
-  background: BackgroundId;
 }
 
 /** The scene without WebGL, drawn once. */
-function Still({ flag, force, reverse, background }: StillProps) {
+function Still({ flag, force, reverse, background, evening }: StillProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useStill(
     ref,
     (canvas) => {
       const framing = frameScene(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight);
-      drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing);
+      drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing, evening);
     },
-    [flag, force, reverse, background],
+    [flag, force, reverse, background, evening],
   );
   return <canvas ref={ref} className={styles.layer} />;
 }

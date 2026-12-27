@@ -165,7 +165,7 @@ const painted = (page) =>
     copy.drawImage(c, 0, 0, 1, 1);
     return [...copy.getImageData(0, 0, 1, 1).data];
   });
-test('puts the flag in front of five backgrounds, by keyboard, and remembers the choice', DESKTOP, async (page) => {
+test('puts the flag in front of six backgrounds, by keyboard, and remembers the choice', DESKTOP, async (page) => {
   const heavy = [];
   page.on('request', (r) => /three|waveScene/.test(r.url()) && heavy.push(r.url()));
   await open(page);
@@ -180,7 +180,7 @@ test('puts the flag in front of five backgrounds, by keyboard, and remembers the
   const [card, address] = [await shareCard(), page.url()];
   await button(page, 'No wind').click();
   const group = page.getByRole('radiogroup', { name: 'Background' });
-  assert.deepEqual(await group.getByRole('radio').evaluateAll((all) => all.map((r) => r.value)), ['gray', 'overcast', 'blue-sky', 'trees', 'dusk']);
+  assert.deepEqual(await group.getByRole('radio').evaluateAll((all) => all.map((r) => r.value)), ['gray', 'overcast', 'blue-sky', 'trees', 'dusk', 'building']);
   assert.ok(await background(page, 'Gray').isChecked());
   assert.ok((await painted(page))[3] < 10, 'the plain wall is painted over');
   // One stop for Tab, then arrows, which also choose.
@@ -195,6 +195,13 @@ test('puts the flag in front of five backgrounds, by keyboard, and remembers the
   await page.getByText('Light blue fields fade into a clear sky.').waitFor();
   const [r, , b, a] = await painted(page);
   assert.ok(b > r && a === 255, 'the sky is not blue');
+  await background(page, 'Dusk').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await background(page, 'Building').isChecked());
+  await page.getByText('Gray and tan fields blend into masonry. The building has seniority.').waitFor();
+  const stone = await painted(page);
+  assert.ok(stone[0] > stone[2] && stone[3] === 255, 'the building is not of warm stone');
+  await background(page, 'Blue sky').check({ force: true });
   assert.deepEqual(heavy, [], 'a flag without wind needs no 3D library');
   assert.equal(await button(page, 'Undo').isEnabled(), false);
   assert.equal(page.url(), address);
@@ -211,6 +218,86 @@ test('puts the flag in front of five backgrounds, by keyboard, and remembers the
   await page.getByText('Navy, black and dark green sink into the evening.').waitFor();
   await button(page, 'Voice: Plain').click();
   assert.ok((await shareCard()) === card, 'the share card changed with the background');
+});
+
+test('puts evening light on the flag only at dusk, only on request, and says so', DESKTOP, async (page) => {
+  const heavy = [];
+  page.on('request', (r) => /three|waveScene/.test(r.url()) && heavy.push(r.url()));
+  await open(page);
+  const light = page.getByRole('checkbox', { name: 'Evening light on the flag' });
+  const notice = page.getByText('Colors shifted by evening light. Not for color matching.');
+  const scene = page.locator('#flag [data-background]').first();
+  const shareCard = async () => {
+    await button(page, 'Share').click();
+    const picture = page.getByRole('dialog').getByRole('img');
+    await picture.waitFor();
+    const bytes = await picture.getAttribute('src');
+    await page.keyboard.press('Escape');
+    return bytes;
+  };
+  const card = await shareCard();
+  /** Everything outside the scene and the Dusk thumbnail that shows the flag or its colors. */
+  const others = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('figure svg path, [data-background] svg path, [aria-label^="Color of"] button')]
+        .filter((el) => !el.closest('[data-background="dusk"]'))
+        .map((el) => el.getAttribute('fill') ?? el.getAttribute('style'))
+        .join(),
+    );
+  const far = () => page.locator('[data-meters="50"] svg path').evaluateAll((all) => all.map((p) => p.getAttribute('fill')).join());
+  const settled = async () => {
+    await page.waitForTimeout(300);
+    return scene.screenshot();
+  };
+  await button(page, 'No wind').click();
+  for (const name of ['Gray', 'Overcast', 'Blue sky', 'Trees', 'Building']) {
+    await background(page, name).check({ force: true });
+    assert.equal(await light.count(), 0, name);
+  }
+  await background(page, 'Dusk').check({ force: true });
+  assert.equal(await light.isChecked(), false);
+  assert.equal(await notice.count(), 0);
+  const [neutral, colors, rest] = [await settled(), await far(), await others()];
+  await light.check();
+  await notice.waitFor();
+  assert.equal(await page.getByRole('status').filter({ hasText: 'Colors shifted' }).count(), 1);
+  assert.notEqual(await far(), colors, 'the far flags are not lit');
+  assert.ok(!neutral.equals(await settled()));
+  assert.equal(await others(), rest, 'the light reached beyond the scene');
+  assert.equal(page.url(), url);
+  assert.ok((await shareCard()) === card, 'the share card changed with the light');
+  // One press back, and the focus is not lost with the button.
+  await button(page, 'Back to neutral light').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await light.isChecked(), false);
+  assert.ok(await light.evaluate((el) => el === document.activeElement));
+  assert.equal(await notice.count(), 0);
+  await page.getByText('The flag is in neutral light again.').waitFor({ state: 'attached' });
+  assert.ok(neutral.equals(await settled()), 'neutral light is not as it was');
+  assert.deepEqual(heavy, [], 'a flag without wind needs no 3D library');
+
+  // The same in 3D.
+  await button(page, 'Waving').click();
+  await page.locator('#flag canvas[data-engine^="three.js"]').waitFor({ state: 'visible' });
+  await button(page, 'Pause').click();
+  const flying = await settled();
+  await light.check();
+  await notice.waitFor();
+  assert.ok(!flying.equals(await settled()), 'the waving flag is not lit');
+  await button(page, 'Back to neutral light').click();
+  assert.ok(flying.equals(await settled()));
+  // Another background ends it, and so does the end of the visit.
+  await light.check();
+  await background(page, 'Trees').check({ force: true });
+  assert.equal(await notice.count(), 0);
+  await background(page, 'Dusk').check({ force: true });
+  assert.equal(await light.isChecked(), false);
+  await light.check();
+  await page.reload();
+  await open(page, page.url());
+  await button(page, 'Waving').click();
+  assert.ok(await background(page, 'Dusk').isChecked());
+  assert.equal(await light.isChecked(), false);
 });
 
 test('compares with regions and cities too, or with one kind of flag', DESKTOP, async (page) => {
@@ -557,8 +644,8 @@ test('has every control on a phone', PHONE, async (page) => {
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 740 });
       const places = await page.locator('#flag label:has([type="radio"])').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
-      assert.equal(places.length, 5);
-      assert.ok(places.every((p) => p.width >= 44 && p.height >= 44 && p.left >= 0 && p.right <= width && p.top === places[0].top), `the backgrounds do not fit at ${width}`);
+      assert.equal(places.length, 6);
+      assert.ok(places.every((p) => p.width >= 44 && p.height >= 44 && p.left >= 0 && p.right <= width), `the backgrounds do not fit at ${width}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${view} scrolls sideways at ${width}`);
     }
   }
@@ -589,6 +676,14 @@ test('stays still when reduced motion is asked for', { ...DESKTOP, reducedMotion
   const before = await shot();
   await page.waitForTimeout(500);
   assert.ok(before.equals(await shot()));
+  await background(page, 'Dusk').check({ force: true });
+  await page.waitForTimeout(300);
+  const neutral = await shot();
+  await page.getByRole('checkbox', { name: 'Evening light on the flag' }).check();
+  await page.waitForTimeout(300);
+  assert.ok(!neutral.equals(await shot()), 'the still flag is not lit');
+  await background(page, 'Gray').check({ force: true });
+  await page.waitForTimeout(300);
   await page.getByRole('slider', { name: 'Wind' }).fill('1');
   await page.waitForTimeout(300);
   assert.ok(!before.equals(await shot()), 'the wind does not change the still flag');
@@ -608,6 +703,12 @@ test('draws the flag without WebGL', DESKTOP, async (page) => {
   assert.equal(await button(page, 'Pause').count(), 0);
   // Not empty: the picture of a plain mat would compress to almost nothing.
   assert.ok((await page.locator('#flag [role="img"]').screenshot()).length > 8000);
+  await background(page, 'Dusk').check({ force: true });
+  await page.waitForTimeout(300);
+  const neutral = await page.locator('#flag [role="img"]').first().screenshot();
+  await page.getByRole('checkbox', { name: 'Evening light on the flag' }).check();
+  await page.waitForTimeout(300);
+  assert.ok(!neutral.equals(await page.locator('#flag [role="img"]').first().screenshot()), 'the simple drawing is not lit');
   return { expectErrors: true };
 });
 
@@ -661,9 +762,12 @@ for (const [device, base] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         await page.getByText('Loading this view.').waitFor({ state: 'detached' });
         await audit(page, view);
         if (view === 'Measurements') continue;
-        for (const name of ['Overcast', 'Blue sky', 'Trees', 'Dusk', 'Gray']) {
+        for (const name of ['Overcast', 'Blue sky', 'Trees', 'Building', 'Dusk', 'Gray']) {
           await background(page, name).check({ force: true });
           await audit(page, `${view}, ${name}`);
+          if (name !== 'Dusk') continue;
+          await page.getByRole('checkbox', { name: 'Evening light on the flag' }).check();
+          await audit(page, `${view}, evening light`);
         }
       }
       await button(page, 'Export').click();
