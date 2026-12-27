@@ -1,5 +1,5 @@
 import {
-  LIMITS, OVERLAY_RANGES, RANGES, type Arrangement, type Charge, type Field, type FlagDoc, type Overlay, type OverlayType, type Range,
+  LIMITS, normalizePalette, OVERLAY_RANGES, RANGES, type Arrangement, type Charge, type Field, type FlagDoc, type Overlay, type OverlayType, type Range,
 } from '@vexillographer/flag-core';
 import { findCharge, findOverlay } from './editing';
 
@@ -29,6 +29,7 @@ const OVERLAY_SPECS: Record<OverlayType, Spec[]> = {
   saltire: [thickness()],
   pall: [['x', 'Arms meet at', W], thickness()],
   'hoist-triangle': [['depth', 'Reach', W], ['base', 'Base', H]],
+  'hoist-trapezoid': [['depth', 'Reach', W], ['base', 'Height at the pole', H], ['end', 'Height at the far side', H]],
   chevron: [['depth', 'Reach', 'of the flag'], thickness()],
   pile: [['length', 'Length', 'of the flag'], ['base', 'Base', 'of the side']],
   bend: [thickness()],
@@ -74,6 +75,43 @@ function setStripeWeight(doc: FlagDoc, field: Extract<Field, { type: 'stripes' }
   return { ...doc, field: equal ? rest : { ...rest, weights: next } };
 }
 
+/** Change how many rays there are. New ones carry on the rhythm of the colors, like new stripes. */
+function setRayCount(doc: FlagDoc, count: number): FlagDoc {
+  const { field } = doc;
+  if (field.type !== 'corner-rays') return doc;
+  const { weights, colors: old, ...rest } = field;
+  const colors = Array.from({ length: count }, (_, i) => old[i % old.length]!);
+  return normalizePalette({ ...doc, field: { ...rest, colors, ...(weights ? { weights: colors.map((_, i) => weights[i] ?? 1) } : {}) } });
+}
+
+/** The waves of a wavy striped field. Every edge has the same ones. */
+function waveDimensions(doc: FlagDoc, field: Extract<Field, { type: 'stripes' }>): Dimension[] {
+  const { wave } = field;
+  if (!wave) return [];
+  const set = (patch: Partial<typeof wave>): FlagDoc => ({ ...doc, field: { ...field, wave: { ...wave, ...patch } } });
+  return [
+    { key: 'waves', label: 'Waves', unit: 'along each edge', value: wave.count, ...RANGES.wave.count, step: 1, integer: true, set: (count) => set({ count }) },
+    { key: 'wave-height', label: 'Wave height', unit: H, value: wave.depth, ...RANGES.wave.depth, step: 0.01, set: (depth) => set({ depth }) },
+  ];
+}
+
+/** Give the edges between stripes waves, or make them straight. */
+export function setWavy(doc: FlagDoc, on: boolean): FlagDoc {
+  const { field } = doc;
+  if (field.type !== 'stripes') return doc;
+  const { wave: _, ...straight } = field;
+  return { ...doc, field: on ? { ...straight, wave: { count: 4, depth: 0.07 } } : straight };
+}
+
+/** Set the arms of a saltire to one side of their diagonals, or center them. */
+export function setOffset(doc: FlagDoc, id: string, on: boolean): FlagDoc {
+  const overlay = findOverlay(doc, id);
+  if (overlay?.type !== 'saltire') return doc;
+  const { offset: _, ...centered } = overlay;
+  const next: Overlay = on ? { ...centered, offset: true } : centered;
+  return { ...doc, overlays: doc.overlays.map((o) => (o === overlay ? next : o)) };
+}
+
 function fieldDimensions(doc: FlagDoc, n: number): Dimension[] {
   const { field } = doc;
   const whole = { step: 1, integer: true } as const;
@@ -89,6 +127,19 @@ function fieldDimensions(doc: FlagDoc, n: number): Dimension[] {
           ...RANGES.stripeWeight,
           step: 0.25,
           set: (v) => setStripeWeight(doc, field, n, v),
+        },
+        ...waveDimensions(doc, field),
+      ];
+    case 'corner-rays':
+      return [
+        { key: 'count', label: 'Rays', unit: 'in all', value: field.colors.length, ...RANGES.cornerRays, ...whole, set: (v) => setRayCount(doc, v) },
+        {
+          key: 'weight', label: 'Ray width', unit: 'next to the others', value: field.weights?.[n] ?? 1, ...RANGES.stripeWeight, step: 0.25,
+          set: (v) => {
+            const { weights, ...rest } = field;
+            const next = field.colors.map((_, i) => (i === n ? v : (weights?.[i] ?? 1)));
+            return { ...doc, field: next.every((w) => w === next[0]) ? rest : { ...rest, weights: next } };
+          },
         },
       ];
     case 'checky':

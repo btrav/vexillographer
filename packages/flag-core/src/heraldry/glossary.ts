@@ -176,6 +176,18 @@ const ENTRIES = {
   border: recent('Border', 'A frame around the edge, which heralds call a bordure.'),
   'diagonal-triband': recent('Diagonal triband', 'A flag with a diagonal band between two colors.'),
   'stripes-canton': recent('Stripes with a canton', 'A striped flag with a box in the upper corner by the pole.'),
+  'hoist-triangle-stripes': recent('Hoist triangle with stripes', 'A flag of level stripes with a triangle at the pole.'),
+  'hoist-band-stripes': recent('Hoist band with stripes', 'A flag of level stripes with an upright bar at the pole.'),
+  'bicolor-canton': recent('Canton on a bicolor', 'A flag of two level stripes with a box in the upper corner by the pole.'),
+  'cross-quarters': recent('Cross with quarters', 'An upright cross between four rectangles of more than one color.'),
+  'cross-saltire': recent('Cross and saltire', 'An upright cross laid over a diagonal one.'),
+  'fimbriated-triband': recent('Fimbriated triband', 'A flag of three stripes kept apart by thin edging.'),
+  'hoist-trapezoid': ours('Hoist trapezoid', 'A shape with its long side along the pole that narrows to a flat end.'),
+  'corner-rays': ours('Rays from a corner', 'Bands that start together in one corner of the flag and widen as they go.'),
+  'wavy-stripes': recent('Wavy stripes', 'Stripes whose edges curve up and down, which heralds call wavy.'),
+  'pile-bicolor': recent('Pile on a bicolor', 'A long triangle that runs from one side of the flag to the other between two colors.'),
+  disc: recent('Disc', 'A plain filled circle, which heralds call a roundel.'),
+  'saltire-per-saltire': recent('Saltire on a per-saltire field', 'A diagonal cross laid along the lines that divide the flag into four triangles.'),
 } satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof ENTRIES;

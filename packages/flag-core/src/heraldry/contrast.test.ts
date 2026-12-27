@@ -80,7 +80,9 @@ describe('contrast', () => {
           if (!f.fix) continue;
           const fixed = f.fix.apply(l.create(palette));
           expect(migrate(fixed).ok).toBe(true);
-          const left = contrast(fixed).filter((x) => x.layerIds[0] === f.layerIds[0] || x.kind === 'edging');
+          const owner = (id: string) => id.replace('.fimbriation', '');
+          const shape = f.layerIds[0]!;
+          const left = contrast(fixed).filter((x) => x.layerIds[0] === shape || (x.kind === 'edging' && owner(x.layerIds[0]!) === shape));
           expect(left, `${l.id} ${palette}`).toEqual([]);
         }
       }

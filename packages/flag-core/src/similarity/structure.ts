@@ -23,7 +23,7 @@ export interface Structure {
   key: string;
   layout: LayoutId | null;
   /** Direction and boundaries (0 to 1) of the stripes, when the ground is striped. */
-  stripes: { orientation: 'horizontal' | 'vertical'; count: number; edges: number[] } | null;
+  stripes: { orientation: 'horizontal' | 'vertical'; count: number; edges: number[]; wavy: boolean } | null;
   /** True when the ground is nothing but stripes, so that it can be read backward. */
   onlyStripes: boolean;
   /** Colors of the parts, in order: field, overlays, and on a plain field the main symbol. */
@@ -84,7 +84,16 @@ function overlayKey(o: Overlay): string {
   }
 }
 
-const fieldKey = (field: Field) => (field.type === 'diagonal' ? `diagonal:${field.direction}` : field.type);
+const fieldKey = (field: Field): string => {
+  switch (field.type) {
+    case 'diagonal':
+      return `diagonal:${field.direction}`;
+    case 'corner-rays':
+      return `corner-rays:${field.corner}:${field.colors.length}`;
+    default:
+      return field.type;
+  }
+};
 
 /** The ready-made pair of moon and star counts as a moon and a star, as when they are placed one by one. */
 function separate(c: Charge, box: { w: number; h: number }): Charge[] {
@@ -141,10 +150,11 @@ export function structure(doc: FlagDoc): Structure {
     const total = runs.reduce((sum, [, w]) => sum + w, 0);
     let at = 0;
     const edges = runs.slice(0, -1).map(([, w]) => (at += w) / total);
-    stripes = { orientation, count: runs.length, edges };
+    const wavy = doc.field.type === 'stripes' && doc.field.wave !== undefined;
+    stripes = { orientation, count: runs.length, edges, wavy };
     const hexes = runs.map(([hex]) => hex);
     ground = runs.length >= MANY ? [...new Set(hexes)] : hexes;
-    keys.push(`${orientation}-${runs.length >= MANY ? 'many' : runs.length}`);
+    keys.push(`${wavy ? 'wavy-' : ''}${orientation}-${runs.length >= MANY ? 'many' : runs.length}`);
   } else {
     ground = striped ? [striped.runs[0]![0]] : doc.field.colors.map(color);
     keys.push(striped ? 'plain' : fieldKey(doc.field));

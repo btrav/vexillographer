@@ -3,13 +3,18 @@ import { getSwatch, type SwatchId } from './palette';
 import { listParts, type Part } from './parts';
 import { CURRENT_VERSION } from './limits';
 import type { Charge, Field, FlagDoc, Overlay } from './schema';
+import { isEdgedTriband } from './stripes';
+import { isLoneDisc } from './variants';
 
 export type LayoutId =
   | 'horizontal-triband' | 'vertical-triband' | 'bicolor' | 'plain-charge' | 'canton' | 'nordic-cross'
   | 'centered-cross' | 'saltire' | 'hoist-triangle' | 'multi-stripe' | 'quartered' | 'diagonal' | 'bend'
   | 'pall' | 'border' | 'spanish-fess' | 'canadian-pale' | 'hoist-band' | 'per-saltire'
   | 'diagonal-triband' | 'chevron' | 'pile' | 'lozenge' | 'serrated-hoist-band' | 'checky' | 'gyronny'
-  | 'stripes-canton';
+  | 'stripes-canton'
+  | 'hoist-triangle-stripes' | 'hoist-band-stripes' | 'bicolor-canton' | 'cross-quarters' | 'cross-saltire'
+  | 'fimbriated-triband' | 'hoist-trapezoid' | 'corner-rays' | 'wavy-stripes' | 'pile-bicolor' | 'disc'
+  | 'saltire-per-saltire';
 
 export interface LayoutVariant {
   id: string;
@@ -35,8 +40,8 @@ export interface Layout {
   parts: readonly Part[];
   /** Directions the layout comes in. Empty when there is only one. */
   variants: readonly LayoutVariant[];
-  /** Two real flags that use it, by name. */
-  examples: readonly [string, string];
+  /** Real flags that use it, by name: two, or one where no second is a good fit. */
+  examples: readonly [string, string?];
   /** Build a document. Hex colors go to `parts` in order; missing ones keep their defaults. */
   create(colors?: readonly string[], options?: CreateOptions): FlagDoc;
 }
@@ -52,7 +57,7 @@ interface Preset {
   id: LayoutId;
   term: string;
   explanation: string;
-  examples: [string, string];
+  examples: [string, string?];
   colors: SwatchId[];
   variants?: LayoutVariant[];
   build(variant: string | undefined): Structure;
@@ -99,11 +104,11 @@ const PRESETS: Preset[] = [
     id: 'plain-charge',
     term: 'Plain field with a charge',
     explanation: 'One color with a single symbol.',
-    examples: ['Japan', 'Vietnam'],
-    colors: ['white', 'red'],
+    examples: ['Vietnam', 'Switzerland'],
+    colors: ['red', 'yellow'],
     build: () => ({
       field: { type: 'plain', colors: [0] },
-      charges: [{ id: 'disc', charge: 'disc', x: 0.5, y: 0.5, size: 0.6, rotation: 0, arrangement: { type: 'single' }, colors: [1] }],
+      charges: [{ id: 'star', charge: 'star-5', x: 0.5, y: 0.5, size: 0.6, rotation: 0, arrangement: { type: 'single' }, colors: [1] }],
     }),
   },
   {
@@ -144,7 +149,7 @@ const PRESETS: Preset[] = [
     id: 'saltire',
     term: 'Saltire',
     explanation: 'A diagonal cross.',
-    examples: ['Scotland', 'Burundi'],
+    examples: ['Scotland', 'Jersey'],
     colors: ['blue', 'white'],
     build: () => ({
       field: { type: 'plain', colors: [0] },
@@ -155,7 +160,7 @@ const PRESETS: Preset[] = [
     id: 'hoist-triangle',
     term: 'Hoist triangle',
     explanation: 'A triangle at the pole.',
-    examples: ['Czechia', 'Bahamas'],
+    examples: ['Czechia', 'Philippines'],
     colors: ['white', 'red', 'blue'],
     build: () => ({
       field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
@@ -175,7 +180,7 @@ const PRESETS: Preset[] = [
     id: 'quartered',
     term: 'Quartered',
     explanation: 'Four rectangles.',
-    examples: ['Panama', 'Dominican Republic'],
+    examples: ['Panama', 'Maryland'],
     colors: ['white', 'red', 'blue', 'white'],
     build: () => ({ field: { type: 'quartered', colors: [0, 1, 2, 3] } }),
   },
@@ -261,7 +266,7 @@ const PRESETS: Preset[] = [
     id: 'per-saltire',
     term: 'Per saltire',
     explanation: 'Four triangles that meet in the center.',
-    examples: ['Grenada', 'Jamaica'],
+    examples: ['Grenada', 'Signal flag Z'],
     colors: ['yellow', 'green', 'yellow', 'green'],
     build: () => ({ field: { type: 'per-saltire', colors: [0, 1, 2, 3] } }),
   },
@@ -303,7 +308,7 @@ const PRESETS: Preset[] = [
     id: 'pile',
     term: 'Pile',
     explanation: 'A long triangle from the pole to the free end.',
-    examples: ['Guyana', 'Eritrea'],
+    examples: ['Guyana', 'American Samoa'],
     colors: ['green', 'yellow'],
     variants: [
       { id: 'hoist', term: 'From the hoist', explanation: 'Narrows toward the free end.' },
@@ -367,6 +372,152 @@ const PRESETS: Preset[] = [
       overlays: [{ id: 'canton', type: 'canton', w: 0.4, h: 5 / 9, color: 2 }],
     }),
   },
+  {
+    id: 'hoist-triangle-stripes',
+    term: 'Hoist triangle with stripes',
+    explanation: 'A triangle at the pole over three level stripes.',
+    examples: ['Sudan', 'Jordan'],
+    colors: ['light-blue', 'white', 'green', 'navy'],
+    build: () => ({
+      field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
+      overlays: [{ id: 'hoist-triangle', type: 'hoist-triangle', depth: 0.4, base: 1, color: 3 }],
+    }),
+  },
+  {
+    id: 'hoist-band-stripes',
+    term: 'Hoist band with stripes',
+    explanation: 'An upright bar at the pole beside three level stripes.',
+    examples: ['United Arab Emirates', 'Oman'],
+    colors: ['orange', 'white', 'blue', 'navy'],
+    build: () => ({
+      field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
+      overlays: [{ id: 'hoist-band', type: 'hoist-band', width: 0.28, color: 3 }],
+    }),
+  },
+  {
+    id: 'bicolor-canton',
+    term: 'Canton on a bicolor',
+    explanation: 'Two level stripes with a box in the upper corner by the pole.',
+    examples: ['Chile', 'La Demajagua, Cuba'],
+    colors: ['yellow', 'green', 'navy'],
+    build: () => ({
+      field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
+      overlays: [{ id: 'canton', type: 'canton', w: 1 / 3, h: 0.5, color: 2 }],
+    }),
+  },
+  {
+    id: 'cross-quarters',
+    term: 'Cross with quarters',
+    explanation: 'An upright cross between four colored rectangles.',
+    examples: ['Dominican Republic', 'Saint-Malo'],
+    colors: ['green', 'navy', 'navy', 'green', 'white'],
+    build: () => ({
+      field: { type: 'quartered', colors: [0, 1, 2, 3] },
+      overlays: [{ id: 'cross', type: 'cross', width: 0.2, color: 4 }],
+    }),
+  },
+  {
+    id: 'cross-saltire',
+    term: 'Cross and saltire',
+    explanation: 'An upright cross laid over a diagonal one.',
+    examples: ['United Kingdom', 'Basque Country'],
+    colors: ['green', 'white', 'black', 'white', 'red'],
+    build: () => ({
+      field: { type: 'plain', colors: [0] },
+      overlays: [
+        { id: 'saltire', type: 'saltire', width: 0.1, color: 2, fimbriation: { color: 1, width: 0.05 } },
+        { id: 'cross', type: 'cross', width: 0.2, color: 4, fimbriation: { color: 3, width: 0.06 } },
+      ],
+    }),
+  },
+  {
+    id: 'fimbriated-triband',
+    term: 'Fimbriated triband',
+    explanation: 'Three stripes kept apart by thin edging.',
+    examples: ['Botswana', 'Kenya'],
+    colors: ['green', 'white', 'navy', 'white', 'orange'],
+    variants: LEVEL_UPRIGHT,
+    build: (v) => ({
+      field: { type: 'stripes', orientation: orientation(v), count: 5, weights: [4, 1, 4, 1, 4], colors: [0, 1, 2, 3, 4] },
+    }),
+  },
+  {
+    id: 'hoist-trapezoid',
+    term: 'Hoist trapezoid',
+    explanation: 'A shape at the pole that narrows to a flat end, over three level stripes.',
+    examples: ['Kuwait'],
+    colors: ['yellow', 'white', 'light-blue', 'maroon'],
+    build: () => ({
+      field: { type: 'stripes', orientation: 'horizontal', count: 3, colors: [0, 1, 2] },
+      overlays: [{ id: 'hoist-trapezoid', type: 'hoist-trapezoid', depth: 0.3, base: 1, end: 1 / 3, color: 3 }],
+    }),
+  },
+  {
+    id: 'corner-rays',
+    term: 'Rays from a corner',
+    explanation: 'Bands that fan out from a corner by the pole.',
+    examples: ['Seychelles', 'Marshall Islands'],
+    colors: ['navy', 'light-blue', 'white', 'yellow', 'orange'],
+    variants: [
+      { id: 'lower-hoist', term: 'From below', explanation: 'Start at the bottom corner by the pole.' },
+      { id: 'upper-hoist', term: 'From above', explanation: 'Start at the top corner by the pole.' },
+    ],
+    build: (v) => ({ field: { type: 'corner-rays', corner: v === 'upper-hoist' ? 'upper-hoist' : 'lower-hoist', colors: [0, 1, 2, 3, 4] } }),
+  },
+  {
+    id: 'wavy-stripes',
+    term: 'Wavy stripes',
+    explanation: 'Stripes with wavy edges, like water.',
+    examples: ['Kiribati', 'British Indian Ocean Territory'],
+    colors: ['white', 'blue'],
+    variants: LEVEL_UPRIGHT,
+    build: (v) => ({
+      field: { type: 'stripes', orientation: orientation(v), count: 6, colors: [0, 1], wave: { count: 4, depth: 0.07 } },
+    }),
+  },
+  {
+    id: 'pile-bicolor',
+    term: 'Pile on a bicolor',
+    explanation: 'A long triangle between two colors.',
+    examples: ['Eritrea'],
+    colors: ['yellow', 'green', 'black'],
+    variants: [
+      { id: 'hoist', term: 'From the hoist', explanation: 'Narrows toward the free end.' },
+      { id: 'fly', term: 'From the fly', explanation: 'Narrows toward the pole.' },
+    ],
+    build: (v) => ({
+      field: { type: 'stripes', orientation: 'horizontal', count: 2, colors: [0, 1] },
+      overlays: [{ id: 'pile', type: 'pile', from: v === 'fly' ? 'fly' : 'hoist', length: 1, base: 1, color: 2 }],
+    }),
+  },
+  {
+    id: 'disc',
+    term: 'Disc',
+    explanation: 'One color with a single circle. Heralds say roundel.',
+    examples: ['Japan', 'Palau'],
+    colors: ['white', 'red'],
+    variants: [
+      { id: 'centered', term: 'Centered', explanation: 'In the middle of the flag.' },
+      { id: 'toward-hoist', term: 'Toward the hoist', explanation: 'A little nearer the pole, so that it looks centered in the wind.' },
+    ],
+    build: (v) => ({
+      field: { type: 'plain', colors: [0] },
+      charges: [
+        { id: 'disc', charge: 'disc', x: v === 'toward-hoist' ? 0.45 : 0.5, y: 0.5, size: 0.6, rotation: 0, arrangement: { type: 'single' }, colors: [1] },
+      ],
+    }),
+  },
+  {
+    id: 'saltire-per-saltire',
+    term: 'Saltire on a per-saltire field',
+    explanation: 'A diagonal cross between four colored triangles.',
+    examples: ['Jamaica', 'Burundi'],
+    colors: ['blue', 'red', 'blue', 'red', 'white'],
+    build: () => ({
+      field: { type: 'per-saltire', colors: [0, 1, 2, 3] },
+      overlays: [{ id: 'saltire', type: 'saltire', width: 0.18, color: 4 }],
+    }),
+  },
 ];
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -388,7 +539,7 @@ function create(preset: Preset, colors: readonly string[] = [], options: CreateO
   });
 }
 
-/** All layouts, in display order. */
+/** All layouts. The editor groups them its own way. */
 export const LAYOUTS: readonly Layout[] = PRESETS.map((p) => ({
   id: p.id,
   term: p.term,
@@ -416,6 +567,7 @@ export function detectLayout(doc: FlagDoc): LayoutId | null {
   const overlays = doc.overlays.filter((o) => o.type === 'canton' || o.region === undefined);
   const types = new Set(overlays.map((o) => o.type));
   if (types.has('pall')) types.delete('hoist-triangle');
+  if (types.size === 2 && types.has('cross') && types.has('saltire')) return 'cross-saltire';
   if (types.size > 1) return null;
   const [type] = types;
 
@@ -423,25 +575,36 @@ export function detectLayout(doc: FlagDoc): LayoutId | null {
     case undefined:
       break;
     case 'canton':
-      return field.type === 'stripes' ? 'stripes-canton' : 'canton';
+      if (field.type !== 'stripes') return 'canton';
+      return field.count === 2 ? 'bicolor-canton' : 'stripes-canton';
     case 'bend':
       return field.type === 'diagonal' ? 'diagonal-triband' : 'bend';
     case 'cross':
-      return 'centered-cross';
+      return field.type === 'quartered' ? 'cross-quarters' : 'centered-cross';
+    case 'saltire':
+      return field.type === 'per-saltire' ? 'saltire-per-saltire' : 'saltire';
+    case 'pile':
+      return field.type === 'stripes' ? 'pile-bicolor' : 'pile';
+    case 'hoist-triangle':
+      return field.type === 'stripes' && field.count > 2 ? 'hoist-triangle-stripes' : 'hoist-triangle';
     case 'fess':
       return field.type === 'plain' ? 'spanish-fess' : null;
     case 'pale':
       return field.type === 'plain' ? 'canadian-pale' : null;
     case 'hoist-band':
-      return overlays.some((o) => o.type === 'hoist-band' && o.serration) ? 'serrated-hoist-band' : 'hoist-band';
+      return overlays.some((o) => o.type === 'hoist-band' && o.serration)
+        ? 'serrated-hoist-band'
+        : field.type === 'stripes' && field.count > 2 ? 'hoist-band-stripes' : 'hoist-band';
     default:
       return type;
   }
 
   switch (field.type) {
     case 'plain':
-      return doc.charges.length ? 'plain-charge' : null;
+      return isLoneDisc(doc.charges[0]) ? 'disc' : doc.charges.length ? 'plain-charge' : null;
     case 'stripes': {
+      if (field.wave) return 'wavy-stripes';
+      if (isEdgedTriband(field)) return 'fimbriated-triband';
       if (field.count === 2) return 'bicolor';
       if (field.count > 3) return 'multi-stripe';
       const [a, b, c] = field.weights ?? [1, 1, 1];

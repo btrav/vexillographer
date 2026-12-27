@@ -17,7 +17,7 @@ export const ABOUT_TEXT: Readonly<Record<LayoutId, string>> = {
   'centered-cross':
     'An upright cross whose arms meet in the middle and reach the edges. Heralds simply call it a cross. England’s red cross on white is linked to Saint George, and Georgia adds four smaller crosses in the corners.',
   saltire:
-    'A diagonal cross running corner to corner. Scotland links its white saltire to Saint Andrew, and a story often told about its origin is best treated as legend. A saltire also divides the flag into four triangles, which some flags color separately.',
+    'A diagonal cross running corner to corner. Scotland links its white saltire to Saint Andrew, and a story often told about its origin is best treated as legend. Jersey has a red one on white.',
   'hoist-triangle':
     'A triangle with its base along the pole, laid over stripes. It keeps a third color visible even when the free end droops. In heraldic terms the nearest shape is a pile, although a pile is usually longer and thinner.',
   'multi-stripe':
@@ -39,7 +39,7 @@ export const ABOUT_TEXT: Readonly<Record<LayoutId, string>> = {
   'hoist-band':
     'An upright bar along the pole, with the rest of the flag divided or plain beside it. Madagascar and Benin both set two level stripes against it. The bar stays visible even when the flag hangs limp.',
   'per-saltire':
-    'Two crossing diagonals divide the flag into four triangles that meet in the center. Grenada uses this division inside a red border. Jamaica covers the dividing lines with a gold saltire.',
+    'Two crossing diagonals divide the flag into four triangles that meet in the center. Grenada uses this division inside a red border. Add a saltire along the dividing lines and it becomes the design that Jamaica uses.',
   'diagonal-triband':
     'A diagonal band between two different colors. Tanzania and the Republic of the Congo both use one that rises from the bottom corner by the pole. The slant makes the flag look different from its neighbors even when the colors are shared.',
   chevron:
@@ -56,6 +56,30 @@ export const ABOUT_TEXT: Readonly<Record<LayoutId, string>> = {
     'Wedges that meet in the center like slices. In heraldry each wedge is a gyron, and eight is the usual number. North Macedonia and Arizona use a looser version of the idea, with rays spreading from a sun or a star.',
   'stripes-canton':
     'Level stripes with a box in the upper corner by the pole. The flag of the United States is the best-known example, and Liberia’s was modeled on it. The box gives a symbol a calm place to sit, away from the stripes.',
+  'hoist-triangle-stripes':
+    'A triangle at the pole laid over three or more stripes. Sudan and Jordan both use it with red, white, black and green, often called the Pan-Arab colors. The triangle gives a fourth color its own place without adding another stripe.',
+  'hoist-band-stripes':
+    'An upright bar at the pole with three level stripes beside it. The United Arab Emirates has a red bar next to green, white and black. Where the bar and a stripe share a color, as in Oman, the two join into one shape.',
+  'bicolor-canton':
+    'Two level stripes with a box in the upper corner by the pole. Chile sets a white star on a blue box, beside white and above red. The box is usually as tall as the upper stripe, so the flag reads as three blocks of color.',
+  'cross-quarters':
+    'An upright cross with four colored rectangles between its arms. The Dominican Republic has a white cross between blue and red, with the colors changing places from top to bottom. The cross keeps the dark colors apart, which also makes each one easier to see.',
+  'cross-saltire':
+    'An upright cross laid over a diagonal one. The Union Jack is the best-known example, and is usually explained as the crosses of Saint George, Saint Andrew and Saint Patrick put together. Its red diagonals are set to one side of the white ones, so the flag can be flown upside down by mistake.',
+  'fimbriated-triband':
+    'Three wide stripes with a thin line on each side of the middle one. Heralds call such edging fimbriation. It is there to keep two dark colors apart: Kenya puts white lines between black, red and green.',
+  'hoist-trapezoid':
+    'A shape at the pole whose slanted sides stop at a flat end instead of a point. Kuwait’s black one is the only example among the national flags in our set. The flat end usually matches the height of the middle stripe, so the lines run on.',
+  'corner-rays':
+    'Bands that start together in one corner and widen as they cross the flag. Seychelles has five, from the bottom corner by the pole. The Marshall Islands uses two narrow ones on blue. The slant gives a still flag a sense of movement.',
+  'wavy-stripes':
+    'Stripes with wavy edges, which heralds call barry wavy when they are level. In coats of arms they usually stand for water. Kiribati has white and blue waves beneath a rising sun.',
+  'pile-bicolor':
+    'A long triangle from one side to the other, with a different color above and below it. Eritrea has a red one between green and blue. It works like a hoist triangle, but by reaching the far edge it splits the flag into three triangles.',
+  disc:
+    'A single circle on a plain color. Heralds call it a roundel, and give some colors of roundel names of their own. Japan’s sits in the center; Bangladesh and Palau move theirs a little toward the pole so that it looks centered in the wind.',
+  'saltire-per-saltire':
+    'A diagonal cross whose four gaps are not all the same color. Jamaica sets a gold saltire between green and black, and Burundi a white one between red and green. The cross covers the lines where the colors would meet.',
 };
 
 export const PLAIN_FIELD_TEXT =

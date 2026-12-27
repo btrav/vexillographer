@@ -22,8 +22,16 @@ const verdict = (page) => page.locator('section[aria-label="Verdict"] [aria-live
 const canvas = (page) => page.locator('#flag svg[role="img"]').first();
 /** The flag's shapes and colors, without the selection mark. */
 const drawing = (page) => page.locator('#flag [data-layer]').evaluateAll((ps) => ps.map((p) => `${p.dataset.layer} ${p.getAttribute('fill')} ${p.getAttribute('d')}`).join('\n'));
-const layouts = (page) => page.getByRole('toolbar', { name: 'Layouts' }).getByRole('button');
-const layout = (page, name) => layouts(page).filter({ has: page.getByText(name, { exact: true }) });
+const more = (page) => button(page, 'More layouts (27)');
+const isOpen = async (page) => (await more(page).getAttribute('aria-expanded')) === 'true';
+/** The layout cards on show: the basic ones, then the rest when they are open. */
+const layouts = (page) => page.getByRole('toolbar', { name: /^(Basic|More) layouts$/ }).getByRole('button');
+/** The card of one layout, opening the rest of the list if it is there. */
+const layout = async (page, name) => {
+  const card = layouts(page).filter({ has: page.getByText(name, { exact: true }) });
+  if (!(await card.count())) await more(page).click();
+  return card;
+};
 const open = async (page, address = url) => {
   await page.goto(address);
   // The words for the flag arrive on their own, like the comparison.
@@ -43,10 +51,12 @@ test('opens on a flag that is taken, and follows a change of color', DESKTOP, as
   assert.match(await canvas(page).getAttribute('aria-label'), /blue, white and red/);
 });
 
-test('draws all 27 layouts, and keeps the chosen one in sight', DESKTOP, async (page) => {
+test('draws all 39 layouts, and keeps the chosen one in sight', DESKTOP, async (page) => {
   await open(page);
+  assert.equal(await layouts(page).count(), 12);
+  await more(page).click();
   const count = await layouts(page).count();
-  assert.equal(count, 27);
+  assert.equal(count, 39);
   const seen = new Set();
   for (let i = 0; i < count; i++) {
     const card = layouts(page).nth(i);
@@ -61,12 +71,46 @@ test('draws all 27 layouts, and keeps the chosen one in sight', DESKTOP, async (
     assert.doesNotMatch(words, /undefined|NaN|\[object/);
     const inView = await card.evaluate((el) => {
       const a = el.getBoundingClientRect();
-      const b = el.closest('[role="toolbar"]').getBoundingClientRect();
-      return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      const b = el.closest('[role="toolbar"]').parentElement.getBoundingClientRect();
+      const x = (a.left + a.right) / 2;
+      // Nothing may cover its ends either: the button for more layouts sticks to the bottom.
+      return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && [a.top + 4, a.bottom - 4].every((y) => el.contains(document.elementFromPoint(x, y)));
     });
     assert.ok(inView, `layout ${i} is out of sight`);
   }
-  assert.equal(seen.size, 27);
+  assert.equal(seen.size, 39);
+});
+
+test('keeps the list of more layouts as it was left, and opens it for a flag that needs it', DESKTOP, async (page) => {
+  await open(page);
+  assert.equal(await isOpen(page), false);
+  assert.ok(await more(page).isVisible());
+  await more(page).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await layouts(page).count(), 39);
+  await page.reload();
+  await open(page);
+  assert.equal(await isOpen(page), true);
+  await more(page).click();
+  assert.equal(await layouts(page).count(), 12);
+  // Undo brings back a flag with a layout from the closed list.
+  await (await layout(page, 'Pile')).click();
+  await (await layout(page, 'Saltire')).click();
+  await more(page).click();
+  assert.equal(await isOpen(page), false);
+  await button(page, 'Undo').click();
+  assert.equal(await isOpen(page), true);
+  assert.equal(await (await layout(page, 'Pile')).getAttribute('aria-pressed'), 'true');
+});
+
+test('opens a link to a wavy flag with its card on show', DESKTOP, async (page) => {
+  await open(page, `${url}#1.I8pSWJQhohLZO2hBBEyMsCDSUQoHKQIKArMAuMAyMK-trQUA`);
+  assert.equal(await isOpen(page), true);
+  const card = await layout(page, 'Wavy stripes');
+  assert.equal(await card.getAttribute('aria-pressed'), 'true');
+  assert.ok(await card.isVisible());
+  // Opened by the flag, not by the visitor, so it is not remembered.
+  assert.equal(await page.evaluate(() => localStorage.getItem('vexillographer:more-layouts')), null);
 });
 
 test('shows every view', DESKTOP, async (page) => {
@@ -105,7 +149,7 @@ test('explains a word of the blazon', DESKTOP, async (page) => {
 
 test('a tip adds fimbriation, which can be hidden, shown and undone', DESKTOP, async (page) => {
   await open(page);
-  await layout(page, 'Saltire').click();
+  await (await layout(page, 'Saltire')).click();
   const parts = page.getByRole('toolbar', { name: /^Parts/ });
   await parts.getByRole('button', { name: /^Saltire/ }).click();
   await button(page, 'Red').click();
@@ -163,7 +207,7 @@ test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
 test('a copied link opens the same flag elsewhere', DESKTOP, async (page, context) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page);
-  await layout(page, 'Pall').click();
+  await (await layout(page, 'Pall')).click();
   await page.getByLabel('Flag name').fill('Tea & <toast>');
   await button(page, 'Share').click();
   const dialog = page.getByRole('dialog');
@@ -252,24 +296,24 @@ test('previews color blindness on the canvas and nowhere else', DESKTOP, async (
 
 test('shows a note once, and stops when asked to', DESKTOP, async (page) => {
   await open(page);
-  await layout(page, 'Chevron').click();
+  await (await layout(page, 'Chevron')).click();
   const note = page.locator('[data-card="recognize"]');
   await note.waitFor();
   await button(note, 'Got it').click();
   await note.waitFor({ state: 'detached' });
   await page.waitForTimeout(6100);
-  await layout(page, 'Pile').click();
+  await (await layout(page, 'Pile')).click();
   await page.locator('[data-card="diagonals"]').waitFor();
   await page.getByRole('button', { name: /show tips like this/ }).click();
   await page.waitForTimeout(6100);
-  await layout(page, 'Saltire').click();
+  await (await layout(page, 'Saltire')).click();
   assert.equal(await page.locator('[data-card]').count(), 0);
   await button(page, 'Show short notes on flag terms').waitFor();
 });
 
 test('keeps a note off the flag at every width', DESKTOP, async (page) => {
   await open(page);
-  await layout(page, 'Chevron').click();
+  await (await layout(page, 'Chevron')).click();
   const note = page.locator('[data-card]');
   await note.waitFor();
   for (const [width, height] of [[1440, 900], [1101, 800], [1100, 800], [1000, 700], [861, 700], [860, 900], [390, 844]]) {
@@ -315,10 +359,11 @@ test('works by keyboard alone, with focus always visible', DESKTOP, async (page)
   assert.equal(stops[0], 'Skip to the flag');
   assert.ok(stops.some((s) => s.startsWith('Report an error')), stops.join(' | '));
 
-  await layouts(page).first().focus();
+  await more(page).click();
+  await layouts(page).nth(12).focus();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  assert.equal(await layout(page, 'Gyronny').getAttribute('aria-pressed'), 'true');
+  assert.equal(await (await layout(page, 'Gyronny')).getAttribute('aria-pressed'), 'true');
   await page.getByRole('tab', { name: 'Similar flags' }).focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getByRole('tab', { name: 'Tips' }).getAttribute('aria-selected'), 'true');
@@ -378,7 +423,9 @@ for (const [device, base] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     test(`accessibility, ${device}, ${colorScheme}`, { ...base, colorScheme, reducedMotion: 'reduce' }, async (page) => {
       await open(page);
       await audit(page, 'opening flag');
-      await layout(page, 'Saltire').click();
+      await more(page).click();
+      await audit(page, 'all layouts');
+      await (await layout(page, 'Saltire')).click();
       await page.locator('[data-card]').waitFor();
       await page.getByRole('toolbar', { name: /^Parts/ }).getByRole('button', { name: /^Saltire/ }).click();
       await page.getByText('Size and place', { exact: true }).click();

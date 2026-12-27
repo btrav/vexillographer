@@ -6,6 +6,12 @@ import { an, cap, list, numberWord } from './words';
 const color = (p: Paint) => tinctureOf(p.hex).colorName;
 const colors = (paints: readonly Paint[]) => list(paints.map(color));
 
+const corner = (f: Extract<FieldReading, { type: 'corner-rays' }>) =>
+  `${f.row} corner ${f.side === 'hoist' ? 'by the pole' : 'at the free end'}`;
+/** The edging between three stripes. */
+const between = (f: Extract<FieldReading, { type: 'tierced' }>) =>
+  !f.dividers ? '' : f.dividers.length === 1 ? `, with thin ${color(f.dividers[0]!)} lines between them` : `, with a thin ${color(f.dividers[0]!)} line and a thin ${color(f.dividers[1]!)} one between them`;
+
 /** The field as something to stand on: "a blue background". */
 function background(f: FieldReading): string {
   switch (f.type) {
@@ -18,11 +24,11 @@ function background(f: FieldReading): string {
       return `${f.plain}, ${color(a)} above ${color(b)}`;
     }
     case 'tierced':
-      return `three ${f.vertical ? 'upright' : 'level'} stripes, ${colors(f.bands)}${f.divider ? `, with thin ${color(f.divider)} lines between them` : ''}`;
+      return `three ${f.wavy ? 'wavy ' : ''}${f.vertical ? 'upright' : 'level'} stripes, ${colors(f.bands)}${between(f)}`;
     case 'pall':
       return `${color(f.upper)} above and ${color(f.lower)} below, with ${an(color(f.hoist))} triangle at the pole`;
     case 'barry': {
-      const stripes = `${numberWord(f.bands.length)} ${f.vertical ? 'upright' : 'level'} stripes`;
+      const stripes = `${numberWord(f.bands.length)} ${f.wavy ? 'wavy ' : ''}${f.vertical ? 'upright' : 'level'} stripes`;
       return f.alternating
         ? `${stripes}, ${colors(f.bands.slice(0, 2))} by turns`
         : `${stripes}, from the ${f.vertical ? 'pole' : 'top'}: ${colors(f.bands)}`;
@@ -41,6 +47,8 @@ function background(f: FieldReading): string {
       return `a checkerboard of ${colors(f.paints)}`;
     case 'gyronny':
       return `${numberWord(f.rays)} wedges that meet in the center, ${colors(f.paints)} by turns`;
+    case 'corner-rays':
+      return `${numberWord(f.paints.length)} rays that fan out from the ${corner(f)}: ${colors(f.paints)}, counted from the ${f.side === 'hoist' ? 'pole' : 'free end'} side`;
   }
 }
 
@@ -52,13 +60,13 @@ function alone(f: FieldReading): string {
     case 'halves': {
       const [a, b] = f.paints;
       if (f.plain === 'serrated') return `${cap(an(color(a)))} serrated hoist band (a bar at the pole with a zigzag edge) on ${an(color(b))} background.`;
-      if (f.term === 'per-pale') return `A vertical bicolor (two upright stripes): ${color(a)} at the pole, ${color(b)} at the free end.`;
-      if (f.term === 'per-fess') return `A horizontal bicolor (two level stripes): ${color(a)} above ${color(b)}.`;
+      if (f.term === 'per-pale') return `A vertical bicolor (${f.plain}): ${color(a)} at the pole, ${color(b)} at the free end.`;
+      if (f.term === 'per-fess') return `A horizontal bicolor (${f.plain}): ${color(a)} above ${color(b)}.`;
       const falls = f.term === 'per-bend';
       return `A field ${falls ? 'per bend' : 'per bend sinister'} (split by a diagonal that ${falls ? 'falls' : 'rises'} from the pole side): ${color(a)} above ${color(b)}.`;
     }
     case 'tierced':
-      return `A ${f.vertical ? 'vertical' : 'horizontal'} triband (three ${f.vertical ? 'upright' : 'level'} stripes): ${colors(f.bands)}${f.divider ? `, with thin ${color(f.divider)} lines between them` : ''}.`;
+      return `A ${f.vertical ? 'vertical' : 'horizontal'} triband (three ${f.vertical ? 'upright' : 'level'} stripes${f.wavy ? ' with wavy edges' : ''}): ${colors(f.bands)}${between(f)}.`;
     case 'pall':
       return `${cap(background(f))}.`;
     case 'barry':
@@ -71,6 +79,8 @@ function alone(f: FieldReading): string {
       return `A checky field (a checkerboard) of ${colors(f.paints)}.`;
     case 'gyronny':
       return `A gyronny field (${background(f).replace('center, ', 'center): ')}.`;
+    case 'corner-rays':
+      return `Rays from a corner (${numberWord(f.paints.length)} bands that fan out from the ${corner(f)}): ${colors(f.paints)}, counted from the ${f.side === 'hoist' ? 'pole' : 'free end'} side.`;
   }
 }
 
@@ -142,10 +152,10 @@ export function describe(doc: FlagDoc): string {
     items.forEach((it) => out.push(`${cap(say.item(it))}.`, ...say.details(it)));
   } else if (stripes) {
     // Four or more stripes are easier to follow in order than as bars laid on a field.
-    const { bands, vertical } = stripes;
+    const { bands, vertical, wavy } = stripes;
     const byTurns = bands.every((b, i) => b.hex === bands[i % 2]!.hex);
     const order = byTurns ? `${colors(bands.slice(0, 2))} by turns` : colors(bands);
-    out.push(`A multi-stripe field (${numberWord(bands.length)} ${vertical ? 'upright' : 'level'} stripes): ${order}, from the ${vertical ? 'pole' : 'top'}.`);
+    out.push(`A multi-stripe field (${numberWord(bands.length)} ${vertical ? 'upright' : 'level'} stripes${wavy ? ' with wavy edges' : ''}): ${order}, from the ${vertical ? 'pole' : 'top'}.`);
     for (const it of items) {
       if (it.layerId.startsWith('field.')) out.push(...say.details({ ...it, on: [...it.on, ...(it.nested?.on ?? [])], nested: undefined }, 'On the middle stripe'));
       else out.push(`Over the stripes: ${say.item(it)}.`, ...say.details(it));

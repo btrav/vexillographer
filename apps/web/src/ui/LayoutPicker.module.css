@@ -22,6 +22,43 @@
   font-size: 13px;
   font-weight: 600;
 }
+.basic .card {
+  scroll-margin-bottom: 64px;
+}
+/* Stays at the bottom edge of the list until the section beneath it scrolls into view. */
+.more {
+  position: sticky;
+  bottom: -8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% + 32px);
+  min-height: 48px;
+  margin: 12px -16px -8px;
+  padding: 0 16px;
+  text-align: left;
+  font-weight: 600;
+  background: var(--panel);
+  border: solid var(--divider);
+  border-width: 1px 0;
+}
+.more:hover {
+  text-decoration: underline;
+}
+.more:focus-visible {
+  outline-offset: -3px;
+}
+.more[aria-expanded='true'] {
+  margin-bottom: 0;
+}
+.more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.more svg {
+  flex: none;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -86,6 +123,29 @@
   }
   .cards {
     display: flex;
+  }
+  .advanced:not([hidden]) {
+    display: flex;
+    gap: 20px;
+  }
+  .more,
+  .more[aria-expanded='true'] {
+    position: static;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    width: 116px;
+    margin: 0;
+    padding: 8px;
+    text-align: center;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+  }
+  .more svg {
+    transform: rotate(-90deg);
+  }
+  .more[aria-expanded='true'] svg {
+    transform: rotate(90deg);
   }
   .card {
     flex: none;

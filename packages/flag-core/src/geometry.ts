@@ -1,4 +1,4 @@
-import { clip, polygon, rect, type Box, type Pt } from './path';
+import { clip, num, polygon, rect, type Box, type Pt } from './path';
 import type { Field, FlagDoc, Overlay } from './schema';
 
 /** Every flag is this tall in shape coordinates; the width follows from the ratio. */
@@ -20,6 +20,7 @@ export function fieldPaths(field: Field, { w, h }: Box): string[] {
     case 'stripes': {
       const weights = field.weights ?? Array.from({ length: field.count }, () => 1);
       const total = weights.reduce((a, b) => a + b, 0);
+      if (field.wave) return wavyStripes(field, weights, w, h);
       const paths = field.colors.map(() => '');
       let sum = 0;
       weights.forEach((weight, i) => {
@@ -74,7 +75,72 @@ export function fieldPaths(field: Field, { w, h }: Box): string[] {
       }
       return paths;
     }
+    case 'corner-rays': {
+      const upper = field.corner.startsWith('upper');
+      const fly = field.corner.endsWith('fly');
+      // Worked out for the lower hoist, then turned to face the other way.
+      const turn = ([x, y]: Pt): Pt => [fly ? w - x : x, upper ? h - y : y];
+      // 0 to 1 runs along the far level edge, 1 to 2 down the far upright one.
+      const at = (s: number): Pt => (s <= 1 ? [s * w, 0] : [w, (s - 1) * h]);
+      const edges = rayEdges(field);
+      return edges.slice(1).map((to, i) => {
+        const from = edges[i]!;
+        const corner: Pt[] = from < 1 && to > 1 ? [at(1)] : [];
+        return polygon(([[0, h], at(from), ...corner, at(to)] as Pt[]).map(turn));
+      });
+    }
   }
+}
+
+type StripesField = Extract<Field, { type: 'stripes' }>;
+
+/**
+ * Where the rays of a corner-rays field meet the edges of the flag. 0 to 1 is the way along the far
+ * level edge, 1 to 2 the way along the far upright one.
+ */
+export function rayEdges(field: Extract<Field, { type: 'corner-rays' }>): number[] {
+  const weights = field.weights ?? field.colors.map(() => 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  return [0, ...weights.map((weight, i) => (i === weights.length - 1 ? 2 : (2 * (sum += weight)) / total))];
+}
+
+/**
+ * Stripes whose shared edges are waves, all in step. The swing is the same on every edge, and small
+ * enough that the outermost ones stay inside the flag.
+ */
+function wavyStripes(field: StripesField, weights: readonly number[], w: number, h: number): string[] {
+  const upright = field.orientation === 'vertical';
+  const [length, breadth] = upright ? [h, w] : [w, h];
+  const total = weights.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  const lines = [0, ...weights.map((weight) => ((sum += weight) / total) * breadth)];
+  const swing = Math.min((field.wave!.depth * h) / 2, lines[1]!, breadth - lines.at(-2)!);
+  const pt = (along: number, across: number) => (upright ? `${num(across)} ${num(along)}` : `${num(along)} ${num(across)}`);
+
+  // Half waves from crest to trough. These control points keep a cubic within 0.1% of a sine.
+  const halves = field.wave!.count * 2;
+  const step = length / halves;
+  const lean = 0.3642 * step;
+  const height = (line: number, k: number) => lines[line]! + (k % 2 ? swing : -swing);
+  const edge = (line: number, back: boolean): { start: string; curve: string } => {
+    const outer = line === 0 || line === lines.length - 1;
+    const [first, last] = back ? [halves, 0] : [0, halves];
+    if (outer) return { start: pt(first * step, lines[line]!), curve: `L${pt(last * step, lines[line]!)}` };
+    let curve = '';
+    for (let i = 0; i < halves; i++) {
+      const [a, b] = back ? [halves - i, halves - i - 1] : [i, i + 1];
+      const lead = back ? -lean : lean;
+      curve += `C${pt(a * step + lead, height(line, a))} ${pt(b * step - lead, height(line, b))} ${pt(b * step, height(line, b))}`;
+    }
+    return { start: pt(first * step, height(line, first)), curve };
+  };
+  const paths = field.colors.map(() => '');
+  weights.forEach((_, i) => {
+    const [near, far] = [edge(i, false), edge(i + 1, true)];
+    paths[i % paths.length] += `M${near.start}${near.curve}L${far.start}${far.curve}Z`;
+  });
+  return paths;
 }
 
 type Side = 'hoist' | 'fly' | 'top' | 'bottom';
@@ -138,8 +204,20 @@ export function overlayPath(o: Overlay, b: Box, grow = 0): string {
     case 'nordic-cross':
       return crossPath(b, b.x + o.x * b.w, (o.width * b.h) / 2 + grow);
     case 'saltire': {
-      const t = (o.width * b.h) / 2 + grow;
       const diagonal = Math.hypot(b.w, b.h);
+      if (o.offset && grow === 0) {
+        // Each arm runs from its diagonal to a full width beyond it, counterclockwise around the center.
+        const dx = Math.min((o.width * b.h * diagonal) / b.h, b.w);
+        const dy = Math.min((o.width * b.h * diagonal) / b.w, b.h);
+        const [qx, qy] = [dx / 2, dy / 2];
+        return polygon([
+          [b.x, b.y], [b.x, b.y + dy], [midX - qx, midY + qy],
+          [b.x, bottom], [b.x + dx, bottom], [midX + qx, midY + qy],
+          [right, bottom], [right, bottom - dy], [midX + qx, midY - qy],
+          [right, b.y], [right - dx, b.y], [midX - qx, midY - qy],
+        ]);
+      }
+      const t = (o.width * b.h) / 2 + grow;
       // Where the band edges meet the top (dx) and side (dy), and the depth of the four notches.
       const dx = Math.min((t * diagonal) / b.h, b.w / 2);
       const dy = Math.min((t * diagonal) / b.w, b.h / 2);
@@ -173,6 +251,18 @@ export function overlayPath(o: Overlay, b: Box, grow = 0): string {
     }
     case 'hoist-triangle':
       return wedge('hoist', o.base, o.depth, b, grow);
+    case 'hoist-trapezoid': {
+      const depth = o.depth * b.w;
+      const [near, far] = [(o.base * b.h) / 2, (o.end * b.h) / 2];
+      const outward = (grow * Math.hypot(depth, near - far)) / depth;
+      /** Half the height at a distance from the hoist. */
+      const half = (x: number) => near + ((far - near) * x) / depth + outward;
+      let reach = depth + grow;
+      // A wide edging around a narrow end runs to a point first.
+      if (half(reach) < 0) reach = (depth * (near + outward)) / (near - far);
+      const [h0, h1] = [half(0), Math.max(0, half(reach))];
+      return polygon(clip([[b.x, midY - h0], [b.x + reach, midY - h1], [b.x + reach, midY + h1], [b.x, midY + h0]], b));
+    }
     case 'pile':
       return wedge(o.from, o.base, o.length, b, grow);
     case 'chevron': {

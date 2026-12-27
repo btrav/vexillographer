@@ -11,21 +11,26 @@ American English everywhere (color, center, gray, recognize). Suitable for all a
 
 ## Flag document (versioned JSON, schema v1)
 - `v`, `name`, `ratio` {h, w} (integers, typed value kept), `palette` (hex list), layers refer to palette indices.
-- `field`: plain | stripes (horizontal/vertical, count, optional weights) | quartered | per-saltire | diagonal | checky | gyronny ...
-- `overlays[]` (ordered): canton, cross, nordic cross, saltire, pall, hoist triangle, chevron, pile, bend, border,
+- `field`: plain | stripes (horizontal/vertical, count, optional weights, optional waves) | quartered | per-saltire | diagonal | checky | gyronny | corner rays ...
+- `overlays[]` (ordered): canton, cross, nordic cross, saltire (optionally offset), pall, hoist triangle, hoist trapezoid, chevron, pile, bend, border,
   hoist band (optionally serrated), lozenge, fess/pale band. Each may have `fimbriation` {color, width}.
 - `charges[]`: id from a curated library, position (fractions of the flag), size, rotation, count, arrangement (single,row,ring,arc), 1-2 colors.
 - Geometry in flag-height units / fractions so a ratio change keeps the design.
 - Migration harness from day one: `migrate(doc)` upgrades old versions; invalid docs rejected with a reason.
 - Pure `render(doc, opts) -> SVG string`, plus a structured form (list of shapes each tagged with its layer id) so the UI can make parts clickable and outline a selected part as ONE shape (a cross is one path).
 
-## 27 layouts (presets of the layer model). Proper term first, plain explanation beneath.
+## 39 layouts (presets of the layer model). Proper term first, plain explanation beneath.
 Original 15: horizontal triband, vertical triband, bicolor (horizontal or vertical), plain field with charge, canton,
 Nordic cross, centered cross, saltire, hoist triangle, multi-stripe, quartered, diagonal division (per bend), bend, pall, border.
 Added 12: Spanish fess (level triband 1:2:1), Canadian pale (upright triband 1:2:1), hoist band (upright bar at the pole),
 per saltire (four triangles), diagonal triband (bend between two colors), chevron, pile (long triangle from the hoist to the fly),
 lozenge (diamond), serrated hoist band (zigzag edge), checky (checkerboard), gyronny (rays from the center), stripes with canton.
-Each preset: id, term, plain explanation, part names (term + explanation, e.g. "Hoist: the pole side"), default colors, two real example flags.
+Added 12 more: hoist triangle with stripes, hoist band with stripes, canton on a bicolor, cross with quarters, cross and saltire,
+fimbriated triband, hoist trapezoid, rays from a corner, wavy stripes, pile on a bicolor, disc, saltire on a per-saltire field.
+The picker shows 12 basic layouts at all times: horizontal triband, vertical triband, bicolor, multi-stripe, Nordic cross, centered cross,
+saltire, pall, canton, hoist triangle, disc, plain field with charge. The other 27 are behind "More layouts (27)", grouped by family. That
+section is closed at first, is remembered, and opens by itself when the flag uses one of its layouts.
+Each preset: id, term, plain explanation, part names (term + explanation, e.g. "Hoist: the pole side"), default colors, two real example flags (one where no second fits).
 
 ## Palette and heraldry
 12 swatches: White/Argent(metal), Yellow/Or(metal), Orange/"Orange"(no classic name), Red/Gules, Green/Vert, Dark green/Vert,

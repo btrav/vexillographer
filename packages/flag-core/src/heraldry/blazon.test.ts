@@ -18,7 +18,7 @@ const LAYOUT_BLAZONS: Golden = {
   'vertical-triband': ['Tierced per pale Azure, Or and Gules.', false],
   'bicolor': ['Per fess Argent and Gules.', false],
   'bicolor/vertical': ['Per pale Argent and Gules.', false],
-  'plain-charge': ['Argent, a roundel Gules.', false],
+  'plain-charge': ['Gules, a mullet Or.', false],
   'canton': ['Vert, on a canton Argent a mullet Gules.', false],
   'nordic-cross': ['Gules, a Nordic cross Argent.', true],
   'centered-cross': ['Argent, a cross Gules.', false],
@@ -49,6 +49,23 @@ const LAYOUT_BLAZONS: Golden = {
   'gyronny': ['Gyronny of eight Azure and Orange.', true],
   'gyronny/16': ['Gyronny of sixteen Azure and Orange.', true],
   'stripes-canton': ['Vert, four bars Argent, a canton Azure.', false],
+  'hoist-triangle-stripes': ['Tierced per fess Bleu celeste, Argent and Vert, a pile issuant from the hoist Azure.', true],
+  'hoist-band-stripes': ['Tierced per fess Orange, Argent and Azure, a pale at the hoist Azure.', true],
+  'bicolor-canton': ['Per fess Or and Vert, a canton Azure.', false],
+  'cross-quarters': ['Quarterly Vert and Azure, a cross Argent.', false],
+  'cross-saltire': ['Vert, a saltire Sable fimbriated Argent, overall a cross Gules fimbriated Argent.', false],
+  'fimbriated-triband': ['Tierced per fess Vert, Azure and Orange, fimbriated Argent.', true],
+  'fimbriated-triband/vertical': ['Tierced per pale Vert, Azure and Orange, fimbriated Argent.', true],
+  'hoist-trapezoid': ['Tierced per fess Or, Argent and Bleu celeste, a trapezoid issuant from the hoist Murrey.', true],
+  'corner-rays': ['Five rays issuant from the lower hoist corner, Azure, Bleu celeste, Argent, Or and Orange.', true],
+  'corner-rays/upper-hoist': ['Five rays issuant from the upper hoist corner, Azure, Bleu celeste, Argent, Or and Orange.', true],
+  'wavy-stripes': ['Barry wavy of six Argent and Azure.', false],
+  'wavy-stripes/vertical': ['Paly wavy of six Argent and Azure.', false],
+  'pile-bicolor': ['Per fess Or and Vert, a pile throughout issuant from the hoist Sable.', false],
+  'pile-bicolor/fly': ['Per fess Or and Vert, a pile throughout issuant from the fly Sable.', false],
+  'disc': ['Argent, a roundel Gules.', false],
+  'disc/toward-hoist': ['Argent, a roundel Gules.', true],
+  'saltire-per-saltire': ['Per saltire Azure and Gules, a saltire Argent.', false],
 };
 
 const FIXTURE_BLAZONS: Golden = {
@@ -89,7 +106,7 @@ const FIXTURE_BLAZONS: Golden = {
   'panama': ['Quarterly, first Argent, a mullet Azure; second Gules; third Azure; fourth Argent, a mullet Gules.', false],
   'greece': ['Azure, four bars Argent, on a canton Azure a cross Argent.', false],
   'united-states': ['Gules, six bars Argent, on a canton Azure fifty mullets Argent, six, five, six, five, six, five, six, five and six.', false],
-  'united-kingdom': ['Azure, on a saltire Argent another Gules, overall a cross Gules fimbriated Argent.', false],
+  'united-kingdom': ['Azure, a saltire Gules fimbriated Argent, overall a cross Gules fimbriated Argent.', true],
 };
 
 /** Symbols beyond the plain shapes, on blue, in yellow with any second color white. */
@@ -132,6 +149,34 @@ const [W, Y, R, G, B, K] = ['#FFFFFF', '#FCD116', '#CE1126', '#007A3D', '#0039A6
 const plain = { type: 'plain', colors: [0] };
 const symbol = (charge: string, x: number, y: number, color: number, more: object = {}) => ({
   id: `${charge}-${Math.round(x * 100)}-${Math.round(y * 100)}`, charge, x, y, size: 0.15, rotation: 0, arrangement: { type: 'single' }, colors: [color], ...more,
+});
+
+suite('wavy, edged and offset', () => {
+  const stripes = (count: number, colors: number[], more: object = {}) =>
+    flag({ palette: [W, B, R, G, Y], field: { type: 'stripes', orientation: 'horizontal', count, colors, wave: { count: 4, depth: 0.05 }, ...more } });
+
+  test('says wavy wherever the edges are', () => {
+    expect(text(stripes(2, [0, 1]))).toBe('Per fess wavy Argent and Azure.');
+    expect(text(stripes(3, [0, 1, 2]))).toBe('Tierced per fess wavy Argent, Azure and Gules.');
+    expect(text(stripes(3, [0, 1, 0]))).toBe('Argent, a fess wavy Azure.');
+    expect(text(stripes(7, [0, 1]))).toBe('Argent, three bars wavy Azure.');
+    for (const [n, colors] of [[2, [0, 1]], [3, [0, 1, 2]], [3, [0, 1, 0]], [7, [0, 1]]] as const) {
+      expect(describe(stripes(n, [...colors]))).toMatch(/wavy/);
+    }
+  });
+
+  test('names both edgings of a triband when they differ', () => {
+    const doc = stripes(5, [0, 4, 1, 0, 3], { weights: [6, 1, 6, 1, 6], wave: undefined });
+    expect(text(doc)).toBe('Tierced per fess Argent, Azure and Vert, fimbriated Or and Argent.');
+    expect(describe(doc)).toMatch(/a thin yellow line and a thin white one between them/);
+  });
+
+  test('admits what the wording for a trapezoid, rays and offset arms leaves out', () => {
+    const jack = FIXTURES.find((f) => f.id === 'united-kingdom')!.doc;
+    expect(blazon(jack).gaps.join(' ')).toMatch(/one side of its diagonal/);
+    expect(blazon(createFromLayout('hoist-trapezoid')).gaps.join(' ')).toMatch(/plain English/);
+    expect(blazon(createFromLayout('corner-rays')).gaps.join(' ')).toMatch(/no fixed wording/);
+  });
 });
 
 suite('golden blazons', () => {

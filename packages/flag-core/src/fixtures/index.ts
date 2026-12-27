@@ -203,11 +203,10 @@ export const FIXTURES: readonly Fixture[] = [
     palette: ['#012169', '#FFFFFF', '#C8102E'],
     field: { type: 'plain', colors: [0] },
     overlays: [
-      { id: 'saltire', type: 'saltire', width: 1 / 5, color: 1 },
-      { id: 'saltire-2', type: 'saltire', width: 1 / 15, color: 2 },
+      { id: 'saltire', type: 'saltire', width: 1 / 15, offset: true, color: 2, fimbriation: { color: 1, width: 1 / 15 } },
       { id: 'cross', type: 'cross', width: 1 / 5, color: 2, fimbriation: { color: 1, width: 1 / 15 } },
     ],
-  }, 'The red saltire is centered here; on the real flag its arms are offset.'),
+  }),
 ];
 
 const byId = new Map(FIXTURES.map((f) => [f.id, f]));

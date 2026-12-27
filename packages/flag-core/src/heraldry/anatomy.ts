@@ -5,6 +5,7 @@
 import { withoutHidden } from '../edit';
 import { getCharge } from '../charges';
 import { flagBox, overlayBox } from '../geometry';
+import { EDGING_SHARE } from '../stripes';
 import { chargePlacements } from '../render';
 import type { Charge, DiagonalDirection, FlagDoc, Overlay } from '../schema';
 import { coverage, type Coverage } from './coverage';
@@ -80,21 +81,22 @@ export interface Item extends Paint {
 
 export type FieldReading =
   | { type: 'plain'; paint: Paint }
-  | { type: 'halves'; term: GlossaryKey; line?: 'indented'; paints: [Paint, Paint]; plain: string }
-  | { type: 'tierced'; vertical: boolean; bands: Band[]; divider?: Paint }
+  | { type: 'halves'; term: GlossaryKey; line?: 'indented' | 'wavy'; paints: [Paint, Paint]; plain: string }
+  | { type: 'tierced'; vertical: boolean; bands: Band[]; dividers?: Paint[]; wavy?: true }
   | { type: 'pall'; hoist: Paint; upper: Paint; lower: Paint }
-  | { type: 'barry'; vertical: boolean; bands: Band[]; alternating: boolean }
+  | { type: 'barry'; vertical: boolean; bands: Band[]; alternating: boolean; wavy?: true }
   | { type: 'quarterly'; paints: Paint[]; simple: boolean; charges: Group[][] }
   | { type: 'per-saltire'; paints: Paint[]; simple: boolean }
   | { type: 'checky'; paints: [Paint, Paint] }
-  | { type: 'gyronny'; rays: number; paints: [Paint, Paint] };
+  | { type: 'gyronny'; rays: number; paints: [Paint, Paint] }
+  | { type: 'corner-rays'; row: 'upper' | 'lower'; side: 'hoist' | 'fly'; paints: Paint[] };
 
 export interface Anatomy {
   field: FieldReading;
   items: Item[];
   loose: Group[];
   /** The stripes in order, when there are four or more. `items` then starts with bars or a fess made of them, unless they are barry. */
-  stripes?: { vertical: boolean; bands: Band[] };
+  stripes?: { vertical: boolean; bands: Band[]; wavy?: true };
   /** What the wording leaves out or only roughly covers. */
   gaps: string[];
   /** True when something that matters is missing from the blazon. */
@@ -141,6 +143,7 @@ const PLAIN: Record<string, Plain> = {
   'hoist-band': { one: 'hoist band', many: '', gloss: 'an upright bar at the pole' },
   serrated: { one: 'serrated hoist band', many: '', gloss: 'an upright bar at the pole with a zigzag edge' },
   'hoist-triangle': { one: 'hoist triangle', many: '', gloss: 'a triangle at the pole' },
+  'hoist-trapezoid': { one: 'hoist trapezoid', many: '', gloss: 'a shape at the pole that narrows to a flat end' },
 };
 
 const item = (
@@ -199,6 +202,27 @@ class Reader {
     return item('fess', 'fess', 'fess', paint);
   }
 
+  get wavy(): boolean {
+    return this.doc.field.type === 'stripes' && this.doc.field.wave !== undefined;
+  }
+
+  /** The stripes as straight ones, with "wavy" added to whatever they turned out to be. */
+  stripedField(vertical: boolean): { field: FieldReading; items: Item[] } {
+    const { field, items } = this.stripes(vertical);
+    if (!this.wavy) return { field, items };
+    const edges = (it: Item): Item => ({
+      ...it,
+      after: [{ text: 'wavy', term: 'wavy' }, ...it.after],
+      plain: { ...it.plain, gloss: `${it.plain.gloss}, with wavy edges` },
+      ...(it.nested ? { nested: edges(it.nested) } : {}),
+    });
+    const wavy =
+      field.type === 'halves' ? { ...field, line: 'wavy' as const, plain: `${field.plain} with a wavy line between them` }
+      : field.type === 'tierced' || field.type === 'barry' ? { ...field, wavy: true as const }
+      : field;
+    return { field: wavy, items: items.map(edges) };
+  }
+
   stripes(vertical: boolean): { field: FieldReading; items: Item[] } {
     const bands = readBands(this.doc);
     const n = bands.length;
@@ -223,10 +247,11 @@ class Reader {
       if (!even) uneven();
       return { field: { type: 'tierced', vertical, bands }, items: [] };
     }
-    if (n === 5 && b!.hex === d!.hex && near(b!.share, d!.share, 0.01) && b!.share <= 0.55 * Math.min(a!.share, c!.share, e!.share)) {
+    if (n === 5 && !this.wavy && Math.max(b!.share, d!.share) <= EDGING_SHARE * Math.min(a!.share, c!.share, e!.share)) {
       // Thin second and fourth stripes are edging, as on the flags of Botswana and Kenya.
+      if (!near(b!.share, d!.share, 0.01)) this.rough('The two thin edgings differ in width, which the wording leaves out.');
       if (mirrored) return { field: plain(a!), items: [{ ...this.band(vertical, c!.share, c!), edging: b! }] };
-      return { field: { type: 'tierced', vertical, bands: [a!, c!, e!], divider: b! }, items: [] };
+      return { field: { type: 'tierced', vertical, bands: [a!, c!, e!], dividers: b!.hex === d!.hex ? [b!] : [b!, d!] }, items: [] };
     }
     const alternating = bands.every((x, i) => x.hex === bands[i % 2]!.hex);
     if (alternating) {
@@ -309,7 +334,7 @@ class Reader {
       case 'plain':
         return done({ type: 'plain', paint: paints[0]! });
       case 'stripes':
-        return { ...this.stripes(field.orientation === 'vertical'), used };
+        return { ...this.stripedField(field.orientation === 'vertical'), used };
       case 'quartered':
         return done({
           type: 'quarterly',
@@ -334,6 +359,14 @@ class Reader {
         if (field.rays === 4) return done({ type: 'quarterly', paints: [before, past, past, before], simple: true, charges: [[], [], [], []] });
         return done({ type: 'gyronny', rays: field.rays, paints: [before, past] });
       }
+      case 'corner-rays': {
+        // Neighbors of one color read as one ray.
+        const rays = paints.filter((p, i) => p.hex !== paints[i - 1]?.hex);
+        if (rays.length === 1) return done({ type: 'plain', paint: rays[0]! });
+        this.rough('Classic blazon has no fixed wording for bands that fan out from a corner, so this part is plain English. It does not say how wide each one is.');
+        const [row, side] = field.corner.split('-') as ['upper' | 'lower', 'hoist' | 'fly'];
+        return done({ type: 'corner-rays', row, side, paints: rays });
+      }
     }
   }
 
@@ -351,6 +384,7 @@ class Reader {
         return item('canton', 'canton', 'canton', paint, { ...edging, inside: [] });
       case 'cross':
       case 'saltire':
+        if (o.type === 'saltire' && o.offset) this.rough('Each arm of the saltire is set to one side of its diagonal, which the wording leaves out.');
         return item(o.type, o.type, o.type, paint, edging);
       case 'nordic-cross':
         if (near(o.x, 0.5, 0.02)) return item('cross', 'cross', 'cross', paint, edging);
@@ -372,6 +406,9 @@ class Reader {
           after: [...(long ? [{ text: 'throughout', term: 'throughout' as const }] : []), ...from('hoist')],
         });
       }
+      case 'hoist-trapezoid':
+        this.rough('Heraldry has no name in common use for this shape, so “trapezoid” is plain English.');
+        return item('hoist-trapezoid', 'trapezoid', 'hoist-trapezoid', paint, { ...edging, after: from('hoist') });
       case 'pile': {
         const long = o.length >= 0.95;
         const side = { hoist: 'by the pole', fly: 'at the free end', top: 'at the top', bottom: 'at the bottom' }[o.from];
@@ -810,7 +847,7 @@ class Reader {
     this.shades();
     const bands = readBands(doc);
     const listed = bands.length > 3 && field.type !== 'tierced' && !fromField[0]?.edging;
-    const stripes = listed && doc.field.type === 'stripes' ? { stripes: { vertical: doc.field.orientation === 'vertical', bands } } : {};
+    const stripes = listed && doc.field.type === 'stripes' ? { stripes: { vertical: doc.field.orientation === 'vertical', bands, ...(this.wavy ? { wavy: true as const } : {}) } } : {};
     return { field, items, loose, ...stripes, gaps: this.gaps, approximate: this.approximate };
   }
 

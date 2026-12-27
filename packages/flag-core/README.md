@@ -49,12 +49,13 @@ measurement are in `RANGES` and, by overlay type, `OVERLAY_RANGES`. Unknown keys
 | `type` | Other properties | `colors`, in order |
 | --- | --- | --- |
 | `plain` | | the field |
-| `stripes` | `orientation` (`horizontal` = level, `vertical` = upright), `count` 2-24, `weights?` (one per stripe) | from the top or hoist; **repeats if shorter than `count`** (`[0, 1]` with 13 stripes) |
+| `stripes` | `orientation` (`horizontal` = level, `vertical` = upright), `count` 2-24, `weights?` (one per stripe), `wave?: { count, depth }` (waves along each inner edge; `depth` is crest to trough, in flag heights) | from the top or hoist; **repeats if shorter than `count`** (`[0, 1]` with 13 stripes) |
 | `quartered` | | upper hoist, upper fly, lower hoist, lower fly |
 | `per-saltire` | | top, hoist, bottom, fly |
 | `diagonal` | `direction`: `bend` (falls from the upper hoist) or `bend-sinister` (rises from the lower hoist) | upper part, lower part |
 | `checky` | `columns`, `rows` | upper hoist corner first |
 | `gyronny` | `rays` (even, 4-32) | clockwise, starting just right of the top center |
+| `corner-rays` | `corner` (`lower-hoist`, `upper-hoist`, `lower-fly`, `upper-fly`), `weights?` (one per ray, measured along the two far edges, each of which counts as 1 whatever the ratio) | one per ray (2-12), from the upright edge beside the corner around to the level one |
 
 ### `overlays[]`
 
@@ -66,9 +67,10 @@ All have `id`, `type`, `color`, optional `fimbriation: { color, width }`, option
 | `canton` | `w`, `h` |
 | `cross` | `width` |
 | `nordic-cross` | `x` (center of the upright), `width` |
-| `saltire` | `width` |
+| `saltire` | `width`, `offset?: true` (each arm lies to one side of its diagonal, as in the Union Jack; the edging stays centered) |
 | `pall` | `x` (where the arms meet), `width` |
 | `hoist-triangle` | `depth`, `base` (1 = the full hoist) |
+| `hoist-trapezoid` | `depth`, `base` (height at the pole), `end` (height at the far side) |
 | `chevron` | `from` (`hoist`, `fly`, `top`, `bottom`: the side the arms start on), `depth` (to the outer point), `width` |
 | `pile` | `from`, `length`, `base` |
 | `bend` | `direction`, `width` |
@@ -158,31 +160,35 @@ anything else, copy the document and change the property.
 ## Parts
 
 `listParts(doc): Part[]` with `Part = { layerId, kind, term, explanation, hex, hidden? }`. Hidden parts are listed. It works for any
-document and is the only source of part names. Terms are distinct within a flag ("Saltire", "Saltire 2").
+document and is the only source of part names. A field of five stripes whose second and fourth
+are thin is a fimbriated triband, and those two parts have kind `fimbriation`. Terms are distinct within a flag ("Saltire", "Saltire 2").
 `OVERLAY_INFO` has the term and explanation for each overlay type.
 
 ## Layouts
 
-`LAYOUTS` (27, in display order), `getLayout(id)`, `createFromLayout(id, colors?, options?)`.
+`LAYOUTS` (39), `getLayout(id)`, `createFromLayout(id, colors?, options?)`.
 
 `Layout = { id, term, explanation, parts, variants, examples, create(colors?, options?) }`
 
 - `colors`: hex values for `parts`, in order. Missing or malformed ones keep the default.
 - `options`: `{ variant?, ratio?, name? }`. `variant` is an id from `layout.variants`; the first is the
   default. Every variant has the same parts.
-- `examples`: two real flags, names only.
+- `examples`: two real flags, names only, or one where no second is a good fit.
 
 Ids: `horizontal-triband`, `vertical-triband`, `bicolor`, `plain-charge`, `canton`, `nordic-cross`,
 `centered-cross`, `saltire`, `hoist-triangle`, `multi-stripe`, `quartered`, `diagonal`, `bend`, `pall`,
 `border`, `spanish-fess`, `canadian-pale`, `hoist-band`, `per-saltire`, `diagonal-triband`, `chevron`,
-`pile`, `lozenge`, `serrated-hoist-band`, `checky`, `gyronny`, `stripes-canton`.
+`pile`, `lozenge`, `serrated-hoist-band`, `checky`, `gyronny`, `stripes-canton`,
+`hoist-triangle-stripes`, `hoist-band-stripes`, `bicolor-canton`, `cross-quarters`, `cross-saltire`,
+`fimbriated-triband`, `hoist-trapezoid`, `corner-rays`, `wavy-stripes`, `pile-bicolor`, `disc`, `saltire-per-saltire`.
 
 `detectLayout(doc)` names the layout of any document from its structure, or returns `null` when it
 combines overlays in a way no single layout covers. A document does not store its layout.
 
 **To add a layout:** add its id to `LayoutId` and an entry to `PRESETS` in `src/layouts.ts`. Color
 references in `build()` are positions in the part list. Teach `detectLayout` about it; the tests check
-that the two agree. They also expect exactly 27 layouts.
+that the two agree. They also expect exactly 39 layouts. Each one also needs
+an entry in `heraldry/glossary.ts`, and in the app a family in `LAYOUT_GROUPS` and a paragraph in `aboutText.ts`.
 
 ## Palette
 

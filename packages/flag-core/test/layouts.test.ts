@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createFromLayout, detectLayout, getFixture, LAYOUTS, listParts, nearestSwatch, normalizePalette, PALETTE,
+  createFromLayout, detectLayout, getFixture, getReferenceFlag, LAYOUTS, listParts, nearestSwatch, normalizePalette, PALETTE,
   render, setFimbriation, setLayerColor, shapes, uniqueLayerId, FIXTURES,
+  type Field, type LayoutId,
 } from '../src';
 
 describe('layouts', () => {
-  it('has all 27, with distinct ids and terms', () => {
-    expect(LAYOUTS).toHaveLength(27);
-    expect(new Set(LAYOUTS.map((l) => l.id)).size).toBe(27);
-    expect(new Set(LAYOUTS.map((l) => l.term)).size).toBe(27);
+  it('has all 39, with distinct ids and terms', () => {
+    expect(LAYOUTS).toHaveLength(39);
+    expect(new Set(LAYOUTS.map((l) => l.id)).size).toBe(39);
+    expect(new Set(LAYOUTS.map((l) => l.term)).size).toBe(39);
   });
 
   it.each(LAYOUTS.map((l) => [l.id, l] as const))('%s', (id, l) => {
@@ -27,6 +28,56 @@ describe('layouts', () => {
   it('keeps default colors for parts that are not given one', () => {
     const doc = createFromLayout('vertical-triband', ['#010203', 'nonsense']);
     expect(listParts(doc).map((p) => p.hex)).toEqual(['#010203', '#FCD116', '#CE1126']);
+  });
+});
+
+describe('layouts that differ only in what is beneath', () => {
+  const detect = (id: LayoutId, field: Field) => detectLayout({ ...createFromLayout(id), field });
+  const stripes = (count: number, more: object = {}): Field => ({ type: 'stripes', orientation: 'horizontal', count, colors: [0, 1], ...more });
+
+  it.each<[LayoutId, LayoutId]>([
+    ['hoist-triangle', 'hoist-triangle-stripes'], ['hoist-band', 'hoist-band-stripes'], ['bicolor-canton', 'stripes-canton'],
+  ])('tells %s from %s by the number of stripes', (two, more) => {
+    expect(detect(two, stripes(3))).toBe(more);
+    expect(detect(more, stripes(2))).toBe(two);
+  });
+
+  it('tells crosses, saltires and piles apart by the field', () => {
+    const plain: Field = { type: 'plain', colors: [0] };
+    expect(detect('cross-quarters', plain)).toBe('centered-cross');
+    expect(detect('saltire-per-saltire', plain)).toBe('saltire');
+    expect(detect('pile-bicolor', plain)).toBe('pile');
+    expect(detect('disc', plain)).toBe('disc');
+  });
+
+  it('reads thin second and fourth stripes as edging, whatever their colors', () => {
+    const doc = createFromLayout('fimbriated-triband');
+    expect(listParts(doc).map((p) => p.kind)).toEqual(['field', 'fimbriation', 'field', 'fimbriation', 'field']);
+    expect(detectLayout(setLayerColor(doc, 'field.1', '#CE1126'))).toBe('fimbriated-triband');
+    const five = { ...doc, field: { ...doc.field, weights: [4, 3, 4, 3, 4] } as Field };
+    expect(detectLayout(five)).toBe('multi-stripe');
+    expect(new Set(listParts(five).map((p) => p.kind))).toEqual(new Set(['field']));
+  });
+
+  it('knows the real flags they are named after', () => {
+    const real: Partial<Record<LayoutId, string[]>> = {
+      'hoist-triangle-stripes': ['sudan', 'jordan', 'south-sudan', 'palestine', 'bahamas', 'cuba'],
+      'hoist-band-stripes': ['united-arab-emirates', 'oman'],
+      'hoist-band': ['benin', 'madagascar'],
+      'bicolor-canton': ['chile'],
+      'cross-quarters': ['dominican-republic'],
+      'cross-saltire': ['united-kingdom'],
+      'fimbriated-triband': ['botswana', 'kenya', 'gambia'],
+      'hoist-trapezoid': ['kuwait'],
+      'corner-rays': ['seychelles', 'marshall-islands'],
+      'wavy-stripes': ['kiribati'],
+      'pile-bicolor': ['eritrea'],
+      disc: ['japan', 'bangladesh', 'palau'],
+      'saltire-per-saltire': ['jamaica', 'burundi'],
+    };
+    for (const [layout, ids] of Object.entries(real)) {
+      for (const id of ids) expect([id, detectLayout(getReferenceFlag(id)!.doc)]).toEqual([id, layout]);
+    }
   });
 });
 

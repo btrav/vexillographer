@@ -305,7 +305,10 @@ function compare(query: Query, entry: Entry): Finding | null {
 
   if (mine.onlyStripes && theirs.onlyStripes && mine.stripes!.count === theirs.stripes!.count) {
     if (compareGround(mine.ground, theirs.ground).kind === 'match') {
-      const [yours, other] = mine.stripes!.orientation === 'vertical' ? ['upright', 'level'] : ['level', 'upright'];
+      const [yours, other] =
+        mine.stripes!.orientation === theirs.stripes!.orientation
+          ? mine.stripes!.wavy ? ['wavy', 'straight'] : ['straight', 'wavy']
+          : mine.stripes!.orientation === 'vertical' ? ['upright', 'level'] : ['level', 'upright'];
       return {
         band: 'Distant relative',
         reasons: [`Same colors in the same order, but your stripes are ${yours} and these are ${other}.`, ...extra],

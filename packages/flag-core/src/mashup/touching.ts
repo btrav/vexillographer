@@ -82,6 +82,8 @@ function fieldPairs(field: Field): Array<[number, number]> {
       return [[0, 1], [0, 2], [1, 3], [2, 3]];
     case 'per-saltire':
       return [[0, 1], [1, 2], [2, 3], [3, 0]];
+    case 'corner-rays':
+      return field.colors.slice(1).map((_, i): [number, number] => [i, i + 1]);
     default:
       return [[0, 1]];
   }

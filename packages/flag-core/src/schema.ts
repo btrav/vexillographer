@@ -22,6 +22,7 @@ const Colors4 = z.tuple([ColorRef, ColorRef, ColorRef, ColorRef]);
 /** "bend" falls from the upper hoist to the lower fly; "bend-sinister" rises from the lower hoist. */
 const Diagonal = z.enum(['bend', 'bend-sinister']);
 const Side = z.enum(['hoist', 'fly', 'top', 'bottom']);
+const Corner = z.enum(['lower-hoist', 'upper-hoist', 'lower-fly', 'upper-fly']);
 
 export const FieldSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('plain'), colors: z.tuple([ColorRef]) }),
@@ -34,6 +35,8 @@ export const FieldSchema = z.discriminatedUnion('type', [
     weights: z.array(z.number().positive().max(RANGES.stripeWeight.max)).optional(),
     /** From the top or hoist. Shorter than `count` means the colors repeat. */
     colors: z.array(ColorRef).min(1).max(LIMITS.stripes),
+    /** Gives every edge between two stripes this many waves. `depth` is crest to trough, in flag heights. */
+    wave: z.strictObject({ count: wholeWithin(RANGES.wave.count), depth: within(RANGES.wave.depth) }).optional(),
   }),
   /** Upper hoist, upper fly, lower hoist, lower fly. */
   z.strictObject({ type: z.literal('quartered'), colors: Colors4 }),
@@ -53,6 +56,18 @@ export const FieldSchema = z.discriminatedUnion('type', [
     /** Number of wedges, clockwise from the top center. Eight gives the classic form. */
     rays: wholeWithin(RANGES.rays).multipleOf(2),
     colors: Colors2,
+  }),
+  z.strictObject({
+    type: z.literal('corner-rays'),
+    /** Where the rays start. */
+    corner: Corner,
+    /**
+     * Relative widths, one per ray, where the rays meet the two far edges of the flag. Each of those
+     * edges counts the same, whatever the ratio. Equal when absent.
+     */
+    weights: z.array(z.number().positive().max(RANGES.stripeWeight.max)).optional(),
+    /** One ray each, from the upright edge beside the corner around to the level one. */
+    colors: z.array(ColorRef).min(RANGES.cornerRays.min).max(RANGES.cornerRays.max),
   }),
 ]);
 
@@ -89,11 +104,22 @@ export const OverlaySchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('cross'), ...common, ...sizes('cross') }),
   /** `x` is the center of the upright, as a fraction of the width. */
   z.strictObject({ type: z.literal('nordic-cross'), ...common, ...sizes('nordic-cross') }),
-  z.strictObject({ type: z.literal('saltire'), ...common, ...sizes('saltire') }),
+  z.strictObject({
+    type: z.literal('saltire'),
+    ...common,
+    ...sizes('saltire'),
+    /**
+     * Sets each arm to one side of its diagonal, turning around the center, as the red arms of the
+     * Union Jack are. The edging stays centered.
+     */
+    offset: z.literal(true).optional(),
+  }),
   /** `x` is where the arms meet, as a fraction of the width. */
   z.strictObject({ type: z.literal('pall'), ...common, ...sizes('pall') }),
   /** `depth` along the width; `base` along the hoist. */
   z.strictObject({ type: z.literal('hoist-triangle'), ...common, ...sizes('hoist-triangle') }),
+  /** Stands on the hoist: `base` is its height there, `end` its height at the far side, `depth` away. */
+  z.strictObject({ type: z.literal('hoist-trapezoid'), ...common, ...sizes('hoist-trapezoid') }),
   /** `from` is the side the arms start on; the point faces away from it. `depth` reaches to the outer point. */
   z.strictObject({ type: z.literal('chevron'), ...common, from: Side, ...sizes('chevron') }),
   z.strictObject({ type: z.literal('pile'), ...common, from: Side, ...sizes('pile') }),
@@ -189,6 +215,9 @@ export const FlagDocSchema = z
       if (field.weights && field.weights.length !== field.count) {
         fail(['field', 'weights'], 'must have one weight per stripe');
       }
+    }
+    if (field.type === 'corner-rays' && field.weights && field.weights.length !== field.colors.length) {
+      fail(['field', 'weights'], 'must have one weight per ray');
     }
 
     const ids = new Set<string>();

@@ -79,6 +79,27 @@ describe('share links', () => {
     expect(decodeShare(link)).toStrictEqual({ ok: true, doc: doc(id) });
   });
 
+  // The same promise for the parts added later: rays, trapezoids, waves and offset saltires.
+  const later: FlagDoc = {
+    v: 1, name: '', ratio: { h: 1, w: 2 }, palette: ['#FFFFFF', '#0039A6', '#CE1126'], charges: [],
+    field: { type: 'corner-rays', corner: 'lower-hoist', weights: [1, 2, 1], colors: [0, 1, 2] },
+    overlays: [
+      { id: 'hoist-trapezoid', type: 'hoist-trapezoid', depth: 0.25, base: 1, end: 0.4, color: 1 },
+      { id: 'saltire', type: 'saltire', width: 0.1, offset: true, color: 2, fimbriation: { color: 0, width: 0.05 } },
+    ],
+  };
+  const waves: FlagDoc = {
+    ...later, overlays: [],
+    field: { type: 'stripes', orientation: 'horizontal', count: 6, colors: [0, 1], wave: { count: 4, depth: 0.07 } },
+  };
+  it('still reads the frozen links for later parts', () => {
+    expect(decodeShare('1.I8pSWJQhohLZO-5AjjeQzgLS2AIeGKDIIQErMhMLUqvyM2FZPgpWpIFSIqSE8iO-BACq9lWyKikqTYUUtYhMCkzJkExqWgtMvQA')).toStrictEqual({ ok: true, doc: later });
+    expect(decodeShare('1.I8pSWJQhohLZO2hBBEyMsCDSUQoHKQIKArMAuMAyMK-trQUA')).toStrictEqual({ ok: true, doc: waves });
+    for (const [code, corner] of [['j', 'lower-hoist'], ['J', 'upper-hoist'], ['l', 'lower-fly'], ['U', 'upper-fly']]) {
+      expect(decodeShare(fragment(`{"v":1,"n":"","r":{"h":2,"w":3},"p":"FF00000000FF","f":{"t":"G","K":"${code}","k":[0,1]}}`))).toMatchObject({ ok: true, doc: { field: { corner } } });
+    }
+  });
+
   it('upgrades documents of older schema versions', () => {
     const old = { v: 0, name: 'Old', ratio: [2, 3], direction: 'v', colors: ['#000091', '#FFFFFF', '#E1000F'] };
     const json = JSON.stringify({ v: 0, n: 'Old', r: [2, 3], b: '~v', k: old.colors });

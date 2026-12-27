@@ -108,6 +108,11 @@ export const perSaltire = (...colors: string[]): FieldInput => ({ type: 'per-sal
 export const diagonal = (direction: DiagonalDirection, upper: string, lower: string): FieldInput => ({
   type: 'diagonal', direction, colors: [upper, lower],
 });
+/** Bands that fan out from the lower hoist corner, from the pole side around to the bottom edge. */
+export const cornerRays = (colors: string[], weights: number[]): FieldInput => ({ type: 'corner-rays', corner: 'lower-hoist', colors, weights });
+/** Give the edges between stripes waves. `depth` is crest to trough, in flag heights. */
+export const wavy = (field: FieldInput, count: number, depth: number): FieldInput =>
+  field.type === 'stripes' ? { ...field, wave: { count, depth } } : field;
 
 // Overlays
 
@@ -117,6 +122,7 @@ export const canton = (w: number, h: number, color: string): OverlayInput => ({ 
 export const triangle = (depth: number, color: string, edge?: Edge, base = 1): OverlayInput => ({
   type: 'hoist-triangle', depth, base, color, ...edged(edge),
 });
+export const trapezoid = (depth: number, end: number, color: string): OverlayInput => ({ type: 'hoist-trapezoid', depth, base: 1, end, color });
 export const hoistBand = (width: number, color: string): OverlayInput => ({ type: 'hoist-band', width, color });
 export const cross = (width: number, color: string, edge?: Edge): OverlayInput => ({ type: 'cross', width, color, ...edged(edge) });
 export const nordicCross = (x: number, width: number, color: string, edge?: Edge): OverlayInput => ({
@@ -135,11 +141,13 @@ export const pile = (from: 'hoist' | 'fly' | 'top' | 'bottom', length: number, b
   type: 'pile', from, length, base, color, ...edged(edge),
 });
 
-/** The Union Jack in the upper hoist corner, with the red saltire centered. */
+/** The Union Jack in the upper hoist corner. Its red diagonals are set to one side of the white ones. */
 export const unionCanton = (w = 0.5, h = 0.5): OverlayInput[] => [
   { ...canton(w, h, UNION.blue), id: 'canton' },
-  { type: 'saltire', id: 'union-saltire', region: 'canton', width: 1 / 5, color: UNION.white },
-  { type: 'saltire', id: 'union-saltire-2', region: 'canton', width: 1 / 15, color: UNION.red },
+  {
+    type: 'saltire', id: 'union-saltire', region: 'canton', width: 1 / 15, offset: true, color: UNION.red,
+    fimbriation: { color: UNION.white, width: 1 / 15 },
+  },
   { type: 'cross', id: 'union-cross', region: 'canton', width: 1 / 5, color: UNION.red, fimbriation: { color: UNION.white, width: 1 / 15 } },
 ];
 const UNION = { blue: '#012169', white: '#FFFFFF', red: '#C8102E' };

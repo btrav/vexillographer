@@ -117,13 +117,16 @@ class Writer {
       }
       case 'tierced':
         this.term(f.vertical ? 'Tierced per pale' : 'Tierced per fess', f.vertical ? 'tierced-per-pale' : 'tierced-per-fess');
+        if (f.wavy) this.text(' ').term('wavy', 'wavy');
         this.text(' ').tinctures(f.bands);
-        if (f.divider) this.text(', ').term('fimbriated', 'fimbriated', f.divider.layerId).text(' ').tincture(f.divider);
+        if (f.dividers) this.text(', ').term('fimbriated', 'fimbriated', f.dividers[0]!.layerId).text(' ').tinctures(f.dividers);
         return this;
       case 'pall':
         return this.term('Tierced per pall', 'tierced-per-pall').text(' from the ').term('hoist', 'hoist').text(' ').tinctures([f.hoist, f.upper, f.lower]);
       case 'barry':
-        this.term(f.vertical ? 'Paly' : 'Barry', f.vertical ? 'paly' : 'barry').text(` of ${numberWord(f.bands.length)} `);
+        this.term(f.vertical ? 'Paly' : 'Barry', f.vertical ? 'paly' : 'barry');
+        if (f.wavy) this.text(' ').term('wavy', 'wavy');
+        this.text(` of ${numberWord(f.bands.length)} `);
         return this.tinctures(f.alternating ? f.bands.slice(0, 2) : f.bands);
       case 'quarterly': {
         this.term('Quarterly', 'quarterly');
@@ -162,6 +165,10 @@ class Writer {
         return this.term('Checky', 'checky').text(' ').tinctures(f.paints);
       case 'gyronny':
         return this.term('Gyronny', 'gyronny').text(` of ${numberWord(f.rays)} `).tinctures(f.paints);
+      case 'corner-rays':
+        this.text(`${cap(numberWord(f.paints.length))} `).term('rays', 'corner-rays').text(' ').term('issuant', 'issuant');
+        this.text(` from the ${f.row} `).term(f.side, f.side);
+        return this.text(' corner, ').tinctures(f.paints);
     }
   }
 }

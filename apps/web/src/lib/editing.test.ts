@@ -1,8 +1,8 @@
-import { applyVariant, createFromLayout, currentVariant, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@vexillographer/flag-core';
+import { applyVariant, createFromLayout, currentVariant, detectLayout, FIXTURES, LAYOUTS, listParts, migrate, setLayerColor } from '@vexillographer/flag-core';
 import { describe, expect, it } from 'vitest';
-import { dimensionsOf, setArrangement, setStripeCount } from './dimensions';
+import { dimensionsOf, setArrangement, setOffset, setStripeCount, setWavy } from './dimensions';
 import {
-  addCharge, canAddCharge, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, surprise, switchLayout,
+  addCharge, ADVANCED_COUNT, ADVANCED_GROUPS, BASIC_LAYOUTS, canAddCharge, LAYOUT_GROUPS, layoutColors, moveLayer, removeLayer, surprise, switchLayout,
 } from './editing';
 
 const valid = (doc: unknown) => expect(migrate(doc)).toMatchObject({ ok: true });
@@ -10,6 +10,8 @@ const valid = (doc: unknown) => expect(migrate(doc)).toMatchObject({ ok: true })
 describe('layouts', () => {
   it('groups every layout once', () => {
     expect(LAYOUT_GROUPS.flatMap((g) => g.ids).sort()).toEqual(LAYOUTS.map((l) => l.id).sort());
+    expect([...BASIC_LAYOUTS, ...ADVANCED_GROUPS.flatMap((g) => g.ids)].sort()).toEqual(LAYOUTS.map((l) => l.id).sort());
+    expect([BASIC_LAYOUTS.length, ADVANCED_COUNT]).toEqual([12, 27]);
   });
 
   it('turns a layout into each of its variants', () => {
@@ -30,7 +32,7 @@ describe('layouts', () => {
         valid(next);
         expect(next).toMatchObject({ name: 'Test', ratio: { h: 1, w: 2 } });
         expect(next.charges.some((c) => c.charge === 'crescent')).toBe(true);
-        const kept = layoutColors(start).slice(0, to.parts.length);
+        const kept = layoutColors(start).slice(0, to.parts.filter((p) => p.kind !== 'fimbriation').length);
         expect(layoutColors(next).slice(0, kept.length)).toEqual(kept);
       }
     }
@@ -48,7 +50,7 @@ describe('layouts', () => {
 
 describe('dimensions', () => {
   it('stay valid at both ends of their range, for every part of every known flag', () => {
-    for (const { doc } of FIXTURES) {
+    for (const doc of [...FIXTURES.map((f) => f.doc), ...LAYOUTS.map((l) => l.create())]) {
       for (const part of listParts(doc)) {
         for (const d of dimensionsOf(doc, part.layerId)) {
           expect(d.value).toBeGreaterThanOrEqual(d.min);
@@ -68,6 +70,29 @@ describe('dimensions', () => {
     let doc = createFromLayout('bicolor');
     for (const n of [3, 4, 5]) doc = setStripeCount(doc, n);
     expect(doc.field.colors).toEqual([0, 1, 0, 1, 0]);
+  });
+});
+
+describe('wavy edges and offset arms', () => {
+  it('go on and off without changing anything else', () => {
+    const triband = createFromLayout('horizontal-triband');
+    const wavy = setWavy(triband, true);
+    valid(wavy);
+    expect(detectLayout(wavy)).toBe('wavy-stripes');
+    expect(setStripeCount(wavy, 5).field).toMatchObject({ count: 5, wave: { count: 4 } });
+    expect(setWavy(wavy, false)).toEqual(triband);
+    const saltire = createFromLayout('saltire');
+    const offset = setOffset(saltire, 'saltire', true);
+    valid(offset);
+    expect(offset.overlays[0]).toMatchObject({ offset: true });
+    expect(setOffset(offset, 'saltire', false)).toEqual(saltire);
+  });
+
+  it('changes the number of rays from a corner', () => {
+    const rays = createFromLayout('corner-rays');
+    const count = dimensionsOf(rays, 'field.0').find((d) => d.key === 'count')!;
+    expect(count.set(7).field.colors).toEqual([0, 1, 2, 3, 4, 0, 1]);
+    for (const n of [2, 12]) valid(count.set(n));
   });
 });
 

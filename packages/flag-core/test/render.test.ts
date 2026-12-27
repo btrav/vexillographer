@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHARGES, createFromLayout, FIXTURES, flagBox, LAYOUTS, migrate, render, setFimbriation, shapes, type FlagDoc } from '../src';
+import { CHARGES, createFromLayout, FIXTURES, flagBox, getFixture, LAYOUTS, migrate, render, setFimbriation, shapes, type FlagDoc, type Overlay } from '../src';
 
 const docs: Array<[string, FlagDoc]> = [
   ...FIXTURES.map((f): [string, FlagDoc] => [`fixture ${f.id}`, f.doc]),
@@ -102,6 +102,59 @@ describe('geometry', () => {
     }
   });
 
+  it('gives stripes even waves, in step and inside the flag', () => {
+    const doc = createFromLayout('wavy-stripes');
+    // Four waves of 75 units; every crest is 7 above the middle of the edge at 33.333.
+    const d = layer(doc, 'field.1');
+    expect(d).toMatch(/^M0 26\.333C13\.658 26\.333 23\.843 40\.333 37\.5 40\.333C/);
+    expect(subpaths(d)).toBe(3);
+    // The outer edges stay straight, and the waves of a thin stripe are held back.
+    const deep: FlagDoc = { ...doc, field: { type: 'stripes', orientation: 'vertical', count: 24, colors: [0, 1], wave: { count: 24, depth: 0.3 } } };
+    for (const s of shapes(deep)) coords(s.d).forEach((n, i) => {
+      expect(n).toBeGreaterThanOrEqual(0);
+      expect(n).toBeLessThanOrEqual(i % 2 ? 200 : 300);
+    });
+    expect(layer(doc, 'field.0')).toMatch(/^M0 0L300 0L/);
+  });
+
+  it('makes the rays from a corner meet there and cover the flag once', () => {
+    const area = (d: string) => {
+      const n = coords(d);
+      let sum = 0;
+      for (let i = 0; i < n.length; i += 2) {
+        const [x, y, x2, y2] = [n[i]!, n[i + 1]!, n[(i + 2) % n.length]!, n[(i + 3) % n.length]!];
+        sum += x * y2 - x2 * y;
+      }
+      return Math.abs(sum) / 2;
+    };
+    for (const [corner, start] of [['lower-hoist', '0 200'], ['upper-hoist', '0 0'], ['lower-fly', '300 200'], ['upper-fly', '300 0']] as const) {
+      const doc: FlagDoc = { ...createFromLayout('corner-rays'), field: { type: 'corner-rays', corner, weights: [1, 1, 2, 1, 1], colors: [0, 1, 2, 3, 4] } };
+      const rays = shapes(doc);
+      for (const s of rays) expect(s.d.startsWith(`M${start}L`)).toBe(true);
+      expect(rays.reduce((sum, s) => sum + area(s.d), 0)).toBeCloseTo(300 * 200, 0);
+    }
+  });
+
+  it('stands a trapezoid on the hoist', () => {
+    const doc = createFromLayout('hoist-trapezoid');
+    expect(layer(doc, 'hoist-trapezoid')).toBe('M0 0L90 66.667L90 133.333L0 200Z');
+  });
+
+  it('sets the arms of an offset saltire to one side, and keeps its edging centered', () => {
+    const jack = getFixture('united-kingdom')!.doc;
+    const red = coords(layer(jack, 'saltire'));
+    // Upper hoist arm: it starts at the corner and lies below the diagonal, a fifteenth of the height thick.
+    expect(red.slice(0, 4)).toEqual([0, 0, 0, red[3]]);
+    expect((red[3]! * 400) / Math.hypot(400, 200)).toBeCloseTo(200 / 15, 1);
+    expect(subpaths(layer(jack, 'saltire'))).toBe(1);
+    // Turning it half way round changes nothing.
+    const points = (n: number[]) => n.flatMap((x, i) => (i % 2 ? [] : [`${x.toFixed(1)} ${n[i + 1]!.toFixed(1)}`])).sort();
+    expect(points(red.map((n, i) => (i % 2 ? 200 : 400) - n))).toEqual(points(red));
+    const { offset: _, ...centered } = jack.overlays[0] as Extract<Overlay, { type: 'saltire' }>;
+    const straight = { ...jack, overlays: [centered, ...jack.overlays.slice(1)] };
+    expect(layer(jack, 'saltire.fimbriation')).toBe(layer(straight, 'saltire.fimbriation'));
+  });
+
   it('keeps extreme but valid sizes inside the flag', () => {
     const base = createFromLayout('saltire');
     for (const o of [
@@ -111,6 +164,9 @@ describe('geometry', () => {
       { id: 'a', type: 'chevron', from: 'top', depth: 0.02, width: 0.7, color: 0 },
       { id: 'a', type: 'pile', from: 'fly', length: 1, base: 1, color: 0 },
       { id: 'a', type: 'border', width: 0.45, color: 0 },
+      { id: 'a', type: 'saltire', width: 0.7, offset: true, color: 0 },
+      { id: 'a', type: 'hoist-trapezoid', depth: 0.02, base: 1, end: 0.02, color: 0 },
+      { id: 'a', type: 'hoist-trapezoid', depth: 1, base: 0.02, end: 1, color: 0 },
     ] as const) {
       for (const ratio of [{ h: 2, w: 1 }, { h: 1, w: 4 }]) {
         const doc: FlagDoc = { ...base, ratio, overlays: [{ ...o, fimbriation: { color: 1, width: 0.3 } }] };

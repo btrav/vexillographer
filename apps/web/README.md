@@ -39,7 +39,7 @@ useEditor.getState().setStatus('Link copied.'); // anywhere else
 | `setDoc(doc, { coalesceKey?, select? })` | Replace the flag and add an undo step. Clears `status`, so call `setStatus` afterwards. Passing the same object does nothing. It refuses a flag with too many symbols and says so; otherwise it does not validate. Run `migrate` on anything from outside. |
 | `load(doc, arrival?, status?)` | Start over with a flag from outside. Clears the history. |
 | `select(id)`, `undo()`, `redo()`, `setStatus(fact, dryLine?)`, `setDry(dry)`, `toggleLock(id)` | As named. |
-| `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. |
+| `pickLayout(id)` | Switch layout. Keeps colors, name, ratio and added symbols; resets sizes and outlines. Edging keeps its own color. |
 | `surprise()` | A random layout in random colors. |
 
 Edits in a row with the same `coalesceKey` become one undo step if each follows the last within

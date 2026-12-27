@@ -1,6 +1,8 @@
 import { getCharge } from './charges';
+import { isEdgedTriband } from './stripes';
 import type { Field, FlagDoc, Overlay, OverlayType } from './schema';
 
+/** The thin stripes of a fimbriated triband are 'fimbriation', although their ids are those of field parts. */
 export type PartKind = 'field' | 'overlay' | 'fimbriation' | 'charge';
 
 /** A part the user can select and color. */
@@ -31,6 +33,7 @@ export const OVERLAY_INFO: Readonly<Record<OverlayType, Info>> = {
   saltire: { term: 'Saltire', explanation: 'A diagonal cross, shaped like an X.' },
   pall: { term: 'Pall', explanation: 'A Y shape on its side, open toward the pole.' },
   'hoist-triangle': { term: 'Hoist triangle', explanation: 'A triangle that stands on the pole side.' },
+  'hoist-trapezoid': { term: 'Hoist trapezoid', explanation: 'A shape at the pole that narrows to a flat end.' },
   chevron: { term: 'Chevron', explanation: 'A band bent into a V shape.' },
   pile: { term: 'Pile', explanation: 'A long triangle that narrows to a point.' },
   bend: { term: 'Bend', explanation: 'A diagonal band from corner to corner.' },
@@ -67,6 +70,23 @@ function stripeInfo(field: Extract<Field, { type: 'stripes' }>): Info[] {
       ? [info('Hoist stripe', 'Hoist: the pole side.'), info('Middle stripe', 'The center.'), info('Fly stripe', 'Fly: the free end.')]
       : [info('Top stripe', 'The upper band.'), info('Middle stripe', 'The center.'), info('Bottom stripe', 'The lower band.')];
   }
+  if (isEdgedTriband(field)) {
+    return vertical
+      ? [
+          info('Hoist stripe', 'Hoist: the pole side.'),
+          info('Hoist fimbriation', 'The thin edging on the pole side of the middle stripe.'),
+          info('Middle stripe', 'The center.'),
+          info('Fly fimbriation', 'The thin edging on the free side of the middle stripe.'),
+          info('Fly stripe', 'Fly: the free end.'),
+        ]
+      : [
+          info('Top stripe', 'The upper band.'),
+          info('Upper fimbriation', 'The thin edging above the middle stripe.'),
+          info('Middle stripe', 'The center.'),
+          info('Lower fimbriation', 'The thin edging below the middle stripe.'),
+          info('Bottom stripe', 'The lower band.'),
+        ];
+  }
   return field.colors.map((_, i) => info(`Stripe ${i + 1}`, `Number ${i + 1} from the ${start}.`));
 }
 
@@ -98,6 +118,17 @@ function fieldInfo(field: Field): Info[] {
       return [info('First checks', 'The squares that match the upper corner by the pole.'), info('Second checks', 'The squares in between.')];
     case 'gyronny':
       return [info('First gyrons', 'Every other wedge, starting just right of the top center.'), info('Second gyrons', 'The wedges in between.')];
+    case 'corner-rays': {
+      const [first, last] = field.corner.endsWith('hoist') ? ['pole', 'free end'] : ['free end', 'pole'];
+      const level = field.corner.startsWith('lower') ? 'bottom' : 'top';
+      const n = field.colors.length;
+      return field.colors.map((_, i) =>
+        info(
+          `Ray ${i + 1}`,
+          i === 0 ? `Runs along the ${first} side.` : i === n - 1 ? `Runs along the ${level} edge to the ${last}.` : `Number ${i + 1}, counted from the ${first} side.`,
+        ),
+      );
+    }
   }
 }
 
@@ -118,7 +149,8 @@ export function listParts(doc: FlagDoc): Part[] {
     parts.push({ layerId, kind, term, explanation, hex: doc.palette[ref]!, ...(hidden ? { hidden: true } : {}) });
 
   const names = fieldInfo(doc.field);
-  doc.field.colors.forEach((ref, i) => add(`field.${i}`, 'field', names[i]!, ref));
+  const edged = isEdgedTriband(doc.field);
+  doc.field.colors.forEach((ref, i) => add(`field.${i}`, edged && i % 2 ? 'fimbriation' : 'field', names[i]!, ref));
   for (const o of doc.overlays) {
     const name = overlayInfo(o);
     const hidden = out.has(o.id) || (o.type !== 'canton' && o.region !== undefined && out.has(o.region));

@@ -38,6 +38,7 @@ export const OVERLAY_RANGES = {
   saltire: { width: THICKNESS },
   pall: { x: SET_BACK, width: THICKNESS },
   'hoist-triangle': { depth: EXTENT, base: EXTENT },
+  'hoist-trapezoid': { depth: EXTENT, base: EXTENT, end: EXTENT },
   chevron: { depth: EXTENT, width: THICKNESS },
   pile: { length: EXTENT, base: EXTENT },
   bend: { width: THICKNESS },
@@ -55,6 +56,10 @@ export const RANGES = {
   stripes: range(2, LIMITS.stripes),
   /** A weight only has to be above 0; anything under this is too thin to see. */
   stripeWeight: range(0.05, 100),
+  /** Waves along each edge between two stripes, and how far they swing from crest to trough. */
+  wave: { count: range(1, 24), depth: range(0.005, 0.3) },
+  /** Rays that fan out from a corner. */
+  cornerRays: range(2, 12),
   checks: range(2, 24),
   rays: range(4, 32),
   charge: { x: ANYWHERE, y: ANYWHERE, size: range(0.01, 1.5), rotation: range(-360, 360) },

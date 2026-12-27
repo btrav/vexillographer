@@ -60,6 +60,7 @@ describe('schema rules', () => {
     ['unknown key', (d) => Object.assign(d, { script: 'x' }), /not valid/],
     ['missing region', (d) => d.overlays.push({ id: 'c', type: 'cross', width: 0.2, color: 0, region: 'nope' }), /earlier canton/],
     ['weights that do not match', (d) => (d.field = { type: 'stripes', orientation: 'vertical', count: 3, weights: [1, 2], colors: [0] }), /weight per stripe/],
+    ['ray weights that do not match', (d) => (d.field = { type: 'corner-rays', corner: 'lower-hoist', weights: [1], colors: [0, 1] }), /weight per ray/],
     ['more colors than stripes', (d) => (d.field = { type: 'stripes', orientation: 'vertical', count: 2, colors: [0, 1, 2] }), /more colors than stripes/],
     [
       'too many symbols',

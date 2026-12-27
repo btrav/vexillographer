@@ -1,5 +1,5 @@
 import { getCharge, listParts, migrate, type Arrangement, type FlagDoc } from '@vexillographer/flag-core';
-import { dimensionsOf, patchCharge, setArrangement, setSerrated } from '../lib/dimensions';
+import { dimensionsOf, patchCharge, setArrangement, setOffset, setSerrated, setWavy } from '../lib/dimensions';
 import { findCharge, findOverlay, ownerId, splitCharge } from '../lib/editing';
 import { useEditor } from '../store';
 import { NumberField } from './NumberField';
@@ -41,6 +41,23 @@ export function Sizes() {
             onChange={(e) => setDoc(setSerrated(doc, overlay.id, e.target.checked))}
           />
           Serrated (a zigzag edge)
+        </label>
+      )}
+      {overlay?.type === 'saltire' && (
+        <label className={ui.check}>
+          <input
+            type="checkbox"
+            checked={Boolean(overlay.offset)}
+            disabled={isLocked}
+            onChange={(e) => setDoc(setOffset(doc, overlay.id, e.target.checked))}
+          />
+          Offset arms, like the red ones of the Union Jack
+        </label>
+      )}
+      {layerId.startsWith('field.') && doc.field.type === 'stripes' && (
+        <label className={ui.check}>
+          <input type="checkbox" checked={Boolean(doc.field.wave)} disabled={isLocked} onChange={(e) => setDoc(setWavy(doc, e.target.checked))} />
+          Wavy edges on every stripe
         </label>
       )}
       {charge && getCharge(charge.charge)!.slots.length > 1 && (

@@ -42,9 +42,7 @@ export const TERRITORIES: readonly ReferenceFlag[] = [
     disc(0.17, 0.27, 0.36, '#FFE000'), crescent(0.5, 0.5, 0.34, '#FFE000'),
     southernCross([[0.75, 0.83, 0.14], [0.64, 0.44, 0.14], [0.75, 0.17, 0.14], [0.86, 0.37, 0.14], [0.8, 0.53, 0.08]], '#FFE000'),
   ], { note: 'The palm tree is left out of the yellow disc.' }),
-  flag('cook-islands', 'the Cook Islands', [1, 2], plain(NAVY), [unionCanton(), star(0.75, 0.5, 0.11, W, ring(15, 0.31))], {
-    note: 'The red diagonals of the Union Jack are centered here; on the real flag they are offset.',
-  }),
+  flag('cook-islands', 'the Cook Islands', [1, 2], plain(NAVY), [unionCanton(), star(0.75, 0.5, 0.11, W, ring(15, 0.31))]),
   flag('curacao', 'Curaçao', [2, 3], level(['#002B7F', '#F9E814', '#002B7F'], [5, 1, 2]), [star(1 / 9, 1 / 6, 0.167, W), star(2 / 9, 1 / 3, 0.222, W)]),
   flag('england', 'England', [3, 5], plain(W), [cross(0.2, '#CE1124')]),
   ensign('falkland-islands', 'the Falkland Islands', NAVY, '#7FB2E5', 0.46),
@@ -83,7 +81,7 @@ export const TERRITORIES: readonly ReferenceFlag[] = [
   flag('niue', 'Niue', [1, 2], plain('#FEDD00'), [
     unionCanton(), disc(0.25, 0.25, 0.19, NAVY), star(0.25, 0.25, 0.17, '#FEDD00', { id: 'star' }), star(0.25, 0.25, 0.055, '#FEDD00', { ...row(2, 0.62), id: 'small-stars' }),
     star(0.25, 0.25, 0.055, '#FEDD00', { ...row(2, 0.36, 90), id: 'small-stars' }),
-  ], { note: 'The red diagonals of the Union Jack are centered here; on the real flag they are offset.' }),
+  ]),
   flag('norfolk-island', 'Norfolk Island', [1, 2], upright(['#198200', W, '#198200'], [7, 9, 7]), [charge('conifer', 0.5, 0.5, 0.82, '#198200')], { note: 'The Norfolk Island pine is drawn as a plain fir tree.' }),
   flag('northern-mariana-islands', 'the Northern Mariana Islands', [20, 39], plain('#0071BC'), [
     charge('ring', 0.5, 0.5, 0.84, '#4FA84F', { id: 'wreath' }), charge('square', 0.5, 0.5, 0.32, '#8C8C8C', { id: 'stone' }), star(0.5, 0.47, 0.42, W),

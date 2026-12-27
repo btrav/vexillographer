@@ -4,14 +4,28 @@ import {
   type Charge, type FlagDoc, type LayoutId,
 } from '@vexillographer/flag-core';
 
-/** The layout picker's sections. Every layout appears exactly once. */
+/** Families of layouts. Every layout appears exactly once. */
 export const LAYOUT_GROUPS: ReadonlyArray<{ name: string; ids: readonly LayoutId[] }> = [
-  { name: 'Stripes', ids: ['horizontal-triband', 'vertical-triband', 'bicolor', 'multi-stripe', 'spanish-fess', 'canadian-pale'] },
-  { name: 'Crosses', ids: ['nordic-cross', 'centered-cross', 'saltire', 'pall'] },
-  { name: 'Diagonals and triangles', ids: ['hoist-triangle', 'diagonal', 'bend', 'diagonal-triband', 'chevron', 'pile', 'per-saltire'] },
-  { name: 'Corners and bands', ids: ['canton', 'stripes-canton', 'hoist-band', 'serrated-hoist-band', 'border'] },
-  { name: 'Shapes and patterns', ids: ['plain-charge', 'lozenge', 'quartered', 'checky', 'gyronny'] },
+  { name: 'Stripes', ids: ['horizontal-triband', 'vertical-triband', 'bicolor', 'multi-stripe', 'spanish-fess', 'canadian-pale', 'fimbriated-triband', 'wavy-stripes'] },
+  { name: 'Crosses', ids: ['nordic-cross', 'centered-cross', 'saltire', 'pall', 'cross-quarters', 'cross-saltire', 'saltire-per-saltire'] },
+  { name: 'Diagonals and triangles', ids: [
+    'hoist-triangle', 'hoist-triangle-stripes', 'hoist-trapezoid', 'pile', 'pile-bicolor', 'diagonal', 'bend', 'diagonal-triband',
+    'chevron', 'per-saltire', 'corner-rays',
+  ] },
+  { name: 'Corners and bands', ids: ['canton', 'bicolor-canton', 'stripes-canton', 'hoist-band', 'hoist-band-stripes', 'serrated-hoist-band', 'border'] },
+  { name: 'Shapes and patterns', ids: ['plain-charge', 'disc', 'lozenge', 'quartered', 'checky', 'gyronny'] },
 ];
+
+/** The best-known layouts, always on show in the picker. */
+export const BASIC_LAYOUTS: readonly LayoutId[] = [
+  'horizontal-triband', 'vertical-triband', 'bicolor', 'multi-stripe', 'nordic-cross', 'centered-cross', 'saltire', 'pall',
+  'canton', 'hoist-triangle', 'disc', 'plain-charge',
+];
+/** The rest, by family, behind "More layouts". */
+export const ADVANCED_GROUPS = LAYOUT_GROUPS.map((g) => ({ ...g, ids: g.ids.filter((id) => !BASIC_LAYOUTS.includes(id)) }));
+export const ADVANCED_COUNT = ADVANCED_GROUPS.reduce((n, g) => n + g.ids.length, 0);
+
+const EDGINGS = ['#FFFFFF', '#FCD116', '#111111', '#CE1126'];
 
 /** The overlay or charge a layer id belongs to: "saltire.fimbriation" gives "saltire". Field ids stay whole. */
 export const ownerId = (layerId: string): string => (layerId.startsWith('field.') ? layerId : layerId.split('.')[0]!);
@@ -41,9 +55,20 @@ function addedCharges(doc: FlagDoc): Charge[] {
 export function switchLayout(doc: FlagDoc, id: LayoutId, colors: readonly string[] = layoutColors(doc)): FlagDoc {
   const layout = getLayout(id);
   const chosen: string[] = [];
-  layout.parts.forEach((part, i) => {
+  const queue = [...colors];
+  for (const part of layout.parts) {
+    // Edging keeps its own color for now: carried colors go to the parts people think of as the design.
+    if (part.kind === 'fimbriation') {
+      chosen.push(part.hex);
+      continue;
+    }
     const spare = ['#FFFFFF', '#111111', '#FCD116', '#CE1126'].find((c) => !chosen.includes(c));
-    chosen.push(colors[i] ?? (chosen.includes(part.hex) ? (spare ?? part.hex) : part.hex));
+    chosen.push(queue.shift() ?? (chosen.includes(part.hex) ? (spare ?? part.hex) : part.hex));
+  }
+  const taken = layout.parts.flatMap((p, i) => (p.kind === 'fimbriation' ? [] : [chosen[i]!]));
+  layout.parts.forEach((part, i) => {
+    // An edging the color of a shape beside it would not show.
+    if (part.kind === 'fimbriation' && taken.includes(part.hex)) chosen[i] = EDGINGS.find((c) => !taken.includes(c)) ?? part.hex;
   });
   const next = layout.create(chosen, { ratio: doc.ratio, name: doc.name });
   return addedCharges(doc).reduce((d, c) => {

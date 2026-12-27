@@ -36,7 +36,7 @@ export function AboutPanel({ doc }: { doc: FlagDoc }) {
         <EvidenceLabel evidence={GLOSSARY[id].evidence} />
       </div>
       <p className={styles.body}>{ABOUT_TEXT[id]}</p>
-      <p className={styles.body}>Real flags that use it: {layout.examples.join(' and ')}.</p>
+      <p className={styles.body}>{layout.examples.length > 1 ? 'Real flags that use it' : 'A real flag that uses it'}: {layout.examples.join(' and ')}.</p>
       <Unchecked />
     </div>
   );

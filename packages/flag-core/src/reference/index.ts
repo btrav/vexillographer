@@ -17,7 +17,7 @@ export const REFERENCE_SKIPPED: ReadonlyArray<{ name: string; reason: string }> 
   { name: 'Nepal', reason: 'It is not a rectangle, and flag documents are.' },
   { name: 'the U.S. Virgin Islands', reason: 'Without its eagle and letters it is a plain white field.' },
   { name: 'Sint Eustatius', reason: 'Its four edged blue panels cannot be drawn with the available parts.' },
-  { name: 'the British Indian Ocean Territory', reason: 'Its wavy stripes cannot be drawn with the available parts.' },
+  { name: 'the British Indian Ocean Territory', reason: 'The number and order of its wavy stripes still have to be confirmed.' },
   { name: 'the French Southern and Antarctic Lands', reason: 'Its monogram is made of letters, which flag documents cannot hold.' },
 ];
 

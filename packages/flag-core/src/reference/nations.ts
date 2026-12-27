@@ -1,7 +1,7 @@
 import {
-  arc, bend, border, canton, charge, crescent, cross, diagonal, disc, doubleStar, fess, flag, ground, halfDisc, hoistBand,
-  level, lozenge, pale, pall, perSaltire, pile, plain, quartered, repeating, ring, row, saltire, star, triangle, unionCanton,
-  upright, type ChargeInput,
+  arc, bend, border, canton, charge, cornerRays, crescent, cross, diagonal, disc, doubleStar, fess, flag, ground, halfDisc, hoistBand,
+  level, lozenge, pale, pall, perSaltire, pile, plain, quartered, repeating, ring, row, saltire, star, trapezoid, triangle,
+  unionCanton, upright, wavy, type ChargeInput,
 } from './encode';
 import type { ReferenceFlag } from './types';
 
@@ -10,7 +10,6 @@ const K = '#000000';
 
 const ARMS = 'The coat of arms is left out.';
 const SUN_OF_MAY = 'The Sun of May is drawn as a plain sun, without its face.';
-const UNION = 'The red diagonals of the Union Jack are centered here; on the real flag they are offset.';
 
 /** Four small stars that each point one corner at the large one. */
 const chinaStars = (): ChargeInput[] =>
@@ -57,7 +56,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
     charge('star-7', 0.75, 1 / 6, 1 / 7, W),
     charge('star-7', 0.861, 89 / 240, 1 / 7, W),
     star(0.8, 21 / 40, 1 / 12, W),
-  ], { note: UNION }),
+  ]),
   flag('azerbaijan', 'Azerbaijan', [1, 2], level(['#00B5E2', '#EF3340', '#509E2F']), [
     crescent(0.485, 0.5, 0.3, W), charge('star-8', 0.54, 0.5, 1 / 6, W),
   ]),
@@ -132,7 +131,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('egypt', 'Egypt', [2, 3], level(['#CE1126', W, K]), [charge('eagle', 0.5, 0.5, 0.3, '#C09300')], { note: 'A plain spread eagle stands in for the Eagle of Saladin.' }),
   flag('el-salvador', 'El Salvador', [189, 335], level(['#0F47AF', W, '#0F47AF']), [], { note: ARMS }),
   flag('equatorial-guinea', 'Equatorial Guinea', [2, 3], level(['#3E9A00', W, '#E32118']), [triangle(0.25, '#0073CE')], { note: ARMS }),
-  flag('eritrea', 'Eritrea', [1, 2], level(['#43B02A', '#418FDE']), [triangle(1, '#E4002B')], { note: 'The golden olive wreath is left out.' }),
+  flag('eritrea', 'Eritrea', [1, 2], level(['#43B02A', '#418FDE']), [pile('hoist', 1, 1, '#E4002B')], { note: 'The golden olive wreath is left out.' }),
   flag('estonia', 'Estonia', [7, 11], level(['#0072CE', K, W])),
   flag('eswatini', 'Eswatini', [2, 3], level(['#3E5EB9', '#FFD900', '#B10C0C', '#FFD900', '#3E5EB9'], [3, 1, 8, 1, 3]), [], {
     note: 'The shield and spears are left out.',
@@ -179,9 +178,9 @@ export const NATIONS: readonly ReferenceFlag[] = [
     note: 'The eagle and the ornament along the hoist are left out.',
   }),
   flag('kenya', 'Kenya', [2, 3], level([K, W, '#BB0000', W, '#006600'], [6, 1, 6, 1, 6]), [], { note: 'The shield and spears are left out.' }),
-  flag('kiribati', 'Kiribati', [1, 2], level(['#CE1126', W, '#003F87', W, '#003F87', W, '#003F87'], [6, 1, 1, 1, 1, 1, 1]), [
-    charge('rising-sun', 0.5, 0.39, 0.46, '#FCD116'), charge('bird', 0.5, 0.14, 0.2, '#FCD116'),
-  ], { note: 'The waves are drawn as straight stripes, and the frigatebird and the sun are simplified.' }),
+  flag('kiribati', 'Kiribati', [1, 2], wavy(level(['#CE1126', W, '#003F87', W, '#003F87', W, '#003F87'], [6, 1, 1, 1, 1, 1, 1]), 6, 0.06), [
+    charge('rising-sun', 0.5, 0.375, 0.46, '#FCD116'), charge('bird', 0.5, 0.14, 0.2, '#FCD116'),
+  ], { note: 'The frigatebird and the sun are simplified.' }),
   flag('north-korea', 'North Korea', [1, 2], level(['#024FA2', W, '#ED1C27', W, '#024FA2'], [6, 1, 22, 1, 6]), [
     disc(1 / 3, 0.5, 0.44, W), star(1 / 3, 0.5, 0.42, '#ED1C27'),
   ]),
@@ -193,7 +192,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
     trigram(0.334, 0.223, -56.31), trigram(1.166, 0.223, 56.31), trigram(0.334, 0.777, 56.31), trigram(1.166, 0.777, -56.31),
   ], { note: 'The bars of the four trigrams are drawn unbroken.' }),
   flag('kuwait', 'Kuwait', [1, 2], level(['#007A3D', W, '#CE1126']), [
-    triangle(0.375, K), charge('square', 1 / 3, 0.5, 1 / 2.4, W, { id: 'part-cut' }),
+    trapezoid(0.25, 1 / 3, K),
   ]),
   flag('kyrgyzstan', 'Kyrgyzstan', [3, 5], plain('#E8112D'), [charge('sun', 0.5, 0.5, 0.6, '#FFEF00'), charge('ring', 0.5, 0.5, 0.24, '#E8112D')], {
     note: 'The sun has fewer rays here, and a plain ring stands in for the roof of the yurt.',
@@ -217,8 +216,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('malta', 'Malta', [2, 3], upright([W, '#CF142B']), [charge('cross', 0.11, 0.17, 0.2, '#96877D')], {
     note: 'The George Cross is reduced to a plain gray cross.',
   }),
-  flag('marshall-islands', 'the Marshall Islands', [10, 19], plain('#003893'), [
-    ground(1.9, [0, 1], [1.9, 0.02], 0.3, '#DD7500'), ground(1.9, [0, 1], [1.9, 0.2], 0.4, W), ground(1.9, [0, 1], [1.9, 0.38], 0.62, '#003893'),
+  flag('marshall-islands', 'the Marshall Islands', [10, 19], cornerRays(['#003893', '#DD7500', W, '#003893'], [1.02, 0.18, 0.18, 0.62]), [
     charge('sun', 0.21, 0.3, 0.48, W),
   ], { note: 'The 24-pointed star is drawn as a sun with sixteen rays.' }),
   flag('mauritania', 'Mauritania', [2, 3], level(['#D01C1F', '#00A95C', '#D01C1F'], [3, 14, 3]), [
@@ -248,7 +246,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
     ...([[0.75, 0.2, 0.12], [0.665, 0.42, 0.11], [0.835, 0.39, 0.1], [0.75, 0.8, 0.14]] as const).flatMap(([x, y, s]) => [
       star(x, y, s * 1.4, W, { id: 'part-star-edging' }), star(x, y, s, '#C8102E'),
     ]),
-  ], { note: UNION }),
+  ]),
   flag('nicaragua', 'Nicaragua', [3, 5], level(['#0067C6', W, '#0067C6']), [], { note: ARMS }),
   flag('niger', 'Niger', [6, 7], level(['#E05206', W, '#0DB02B']), [disc(0.5, 0.5, 0.28, '#E05206')]),
   flag('north-macedonia', 'North Macedonia', [1, 2], plain('#D20000'), [
@@ -296,10 +294,7 @@ export const NATIONS: readonly ReferenceFlag[] = [
   flag('saudi-arabia', 'Saudi Arabia', [2, 3], plain('#006C35'), [], { note: 'The white script and sword are left out.', excludeFromMashup: true }),
   flag('senegal', 'Senegal', [2, 3], upright(['#00853F', '#FDEF42', '#E31B23']), [star(0.5, 0.5, 0.32, '#00853F')]),
   flag('serbia', 'Serbia', [2, 3], level(['#C7363D', '#0C4077', W]), [], { note: ARMS }),
-  flag('seychelles', 'Seychelles', [1, 2], plain('#003D88'), [
-    ground(2, [0, 1], [2 / 3, 0], 0.7, '#FCD955'), ground(2, [0, 1], [4 / 3, 0], 1.2, '#D92223'),
-    ground(2, [0, 1], [2, 1 / 3], 0.66, W), ground(2, [0, 1], [2, 2 / 3], 0.33, '#007A39'),
-  ]),
+  flag('seychelles', 'Seychelles', [1, 2], cornerRays(['#003D88', '#FCD955', '#D92223', W, '#007A39'], [1, 1, 2, 1, 1])),
   flag('sierra-leone', 'Sierra Leone', [2, 3], level(['#1EB53A', W, '#0072C6'])),
   flag('singapore', 'Singapore', [2, 3], level(['#EE2536', W]), [
     crescent(0.16, 0.25, 0.38, W), star(0.265, 0.255, 0.085, W, ring(5, 0.1)),

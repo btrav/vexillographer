@@ -15,6 +15,7 @@ export const KEYS: Readonly<Record<string, string>> = {
   radius: 'Q', start: 'U', orient: 'O', to: 'E',
   // Added after the first links.
   hidden: 'H',
+  wave: 'W', corner: 'K', end: 'N', offset: 'M',
 };
 
 /** Fixed words that appear as values of `CODED_KEYS`. */
@@ -27,11 +28,16 @@ export const WORDS: Readonly<Record<string, string>> = {
   single: '1', row: 'r', ring: 'o', arc: 'a', upright: 'u', outward: 'w',
   'star-5': '5', 'star-6': '6', 'star-7': '7', disc: 'i', crescent: 'm', sun: 'n', triangle: 't',
   diamond: 'k', square: 'e',
+  // Added after the first links.
+  'corner-rays': 'G', 'hoist-trapezoid': 'Z',
+  'lower-hoist': 'j', 'upper-hoist': 'J', 'lower-fly': 'l', 'upper-fly': 'U',
 };
 
 /** Properties whose string values come from `WORDS`. Names and layer ids are always written as they are. */
 export const CODED_KEYS: ReadonlySet<string> = new Set([
   'type', 'orientation', 'direction', 'from', 'orient', 'charge',
+  // Added after the first links.
+  'corner',
 ]);
 
 /**

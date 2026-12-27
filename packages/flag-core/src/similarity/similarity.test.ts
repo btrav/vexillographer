@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setFimbriation, setLayerColor } from '../edit';
-import { createFromLayout, LAYOUTS } from '../layouts';
+import { createFromLayout, LAYOUTS, type LayoutId } from '../layouts';
 import { FLAG_HEIGHT, flagBox } from '../geometry';
 import { getReferenceFlag, REFERENCE_FLAGS } from '../reference';
 import type { FlagDoc } from '../schema';
@@ -123,6 +123,30 @@ describe('bands and reasons', () => {
       overlays: [{ id: 'fess', type: 'fess', y: 0.5, width: 1 / 3, color: 1 }],
     };
     expect(top(fess, 1)[0]).toMatchObject({ id: 'austria', band: 'Twin' });
+  });
+
+  it('finds the real flag behind each of the later layouts', () => {
+    const { white: W, green: G, red: R, blue: B, black: K, yellow: Y } = P;
+    const cases: Array<[LayoutId, string[], string]> = [
+      ['hoist-trapezoid', [G, W, R, K], 'kuwait'],
+      ['corner-rays', [B, Y, R, W, G], 'seychelles'],
+      ['pile-bicolor', [G, B, R], 'eritrea'],
+      ['saltire-per-saltire', [G, K, G, K, Y], 'jamaica'],
+      ['cross-quarters', [B, R, R, B, W], 'dominican-republic'],
+      ['hoist-band-stripes', [G, W, K, R], 'united-arab-emirates'],
+      ['fimbriated-triband', [K, W, R, W, G], 'kenya'],
+      ['cross-saltire', [B, W, R, W, R], 'united-kingdom'],
+      ['disc', [G, R], 'bangladesh'],
+    ];
+    for (const [layout, colors, id] of cases) expect([layout, ids(createFromLayout(layout, colors), 1)]).toEqual([layout, [id]]);
+  });
+
+  it('tells wavy stripes from straight ones', () => {
+    const flat = createFromLayout('horizontal-triband');
+    const wavy = { ...flat, field: { ...flat.field, wave: { count: 4, depth: 0.08 } } } as FlagDoc;
+    const r = find(wavy, 'netherlands')!;
+    expect(r.band).toBe('Distant relative');
+    expect(r.reasons[0]).toMatch(/your stripes are wavy and these are straight/);
   });
 
   it('gives sentences, sorted by score, within the limit', () => {

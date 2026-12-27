@@ -1,5 +1,5 @@
 import { getCharge } from '../charges';
-import { FLAG_HEIGHT, flagBox, overlayBox } from '../geometry';
+import { FLAG_HEIGHT, flagBox, overlayBox, rayEdges } from '../geometry';
 import { listParts, OVERLAY_INFO } from '../parts';
 import { chargePlacements } from '../render';
 import type { Charge, FlagDoc } from '../schema';
@@ -57,12 +57,26 @@ export function breakpoints(doc: FlagDoc): Breakpoints {
       const [into, size] = field.orientation === 'vertical' ? [xs, w] : [ys, 1];
       let sum = 0;
       for (const weight of weights.slice(0, -1)) into.push(((sum += weight) / total) * size);
+      // Measured to the middle of each wavy edge.
+      if (field.wave) {
+        const { count, depth } = field.wave;
+        thicknesses.push({ size: depth, text: (s) => `Wavy edges: ${count === 1 ? 'one wave' : `${count} waves`} from side to side, ${s} from crest to trough.` });
+      }
       break;
     }
     case 'checky':
       grid(xs, w, field.columns);
       grid(ys, 1, field.rows);
       break;
+    case 'corner-rays': {
+      // Where each ray meets the edges of the flag.
+      const [fly, upper] = [field.corner.endsWith('fly'), field.corner.startsWith('upper')];
+      for (const s of rayEdges(field).slice(1, -1)) {
+        if (s < 1) xs.push(fly ? w - s * w : s * w);
+        else ys.push(upper ? 2 - s : s - 1);
+      }
+      break;
+    }
     case 'quartered':
     case 'per-saltire':
     case 'gyronny':
@@ -95,10 +109,12 @@ export function breakpoints(doc: FlagDoc): Breakpoints {
       case 'saltire':
       case 'bend': {
         // Where the band's sides meet the edges of the flag, next to the corners.
-        const t = ((o.width * bh) / 2) * Math.hypot(bw, bh);
+        const offset = o.type === 'saltire' && o.offset;
+        const t = ((o.width * bh) / (offset ? 1 : 2)) * Math.hypot(bw, bh);
         xs.push(t / bh, bw - t / bh);
         ys.push(t / bw, bh - t / bw);
-        thick(o.type === 'bend' ? 'band' : 'arms', o.width * bh);
+        if (offset) thicknesses.push({ size: o.width * bh, text: (s) => `${term}: arms ${s} thick, each set to one side of its diagonal.` });
+        else thick(o.type === 'bend' ? 'band' : 'arms', o.width * bh);
         slantedEdge();
         break;
       }
@@ -106,6 +122,11 @@ export function breakpoints(doc: FlagDoc): Breakpoints {
         xs.push(o.x * bw);
         band(ys, bh / 2, (o.width * bh) / 2, edge);
         thick('arms', o.width * bh);
+        break;
+      case 'hoist-trapezoid':
+        xs.push(o.depth * bw);
+        for (const side of [o.base, o.end]) ys.push((bh * (1 - side)) / 2, (bh * (1 + side)) / 2);
+        slantedEdge();
         break;
       case 'hoist-triangle':
       case 'pile':

@@ -13,7 +13,7 @@ export function PartsPanel() {
   const parts = listParts(doc);
   const selected = parts.find((p) => p.layerId === selectedLayerId)!;
   const isLocked = locked.includes(ownerId(selectedLayerId));
-  const movable = selected.kind !== 'field';
+  const movable = !selected.layerId.startsWith('field.');
   const ownHidden = Boolean([...doc.overlays, ...doc.charges].find((x) => x.id === ownerId(selectedLayerId))?.hidden);
   const back = movable ? moveLayer(doc, selectedLayerId, -1) : null;
   const forward = movable ? moveLayer(doc, selectedLayerId, 1) : null;
