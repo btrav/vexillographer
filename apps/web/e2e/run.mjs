@@ -141,6 +141,40 @@ test('shows every view', DESKTOP, async (page) => {
   assert.ok(await drawing(page));
 });
 
+test('compares with regions and cities too, or with one kind of flag', DESKTOP, async (page) => {
+  await open(page);
+  const panel = page.locator('#tab-panel');
+  // They come after the first verdict, which does not change for nothing.
+  await panel.getByText(/^Compared with \d+ national and territorial, \d+ regional and \d+ city flags\./).waitFor();
+  assert.equal(await verdict(page).textContent(), OPENING);
+  await (await layout(page, 'Bicolor')).click();
+  await page.locator('[data-layer="field.0"]').click();
+  const color = (name) => page.getByRole('toolbar', { name: /^Color of/ }).getByRole('button', { name });
+  await color('Red').click();
+  await page.locator('[data-layer="field.1"]').click();
+  await color('White').click();
+  await verdict(page).filter({ hasText: /^Very close to Indonesia, Monaco and \d+ others\.$/ }).waitFor();
+  await panel.getByText(/^About all \d+ flags$/).first().click();
+  await panel.getByText(/^Hesse \(Germany\)/).first().waitFor();
+
+  await panel.getByLabel('Compare with').selectOption({ label: 'Countries and territories' });
+  await verdict(page).filter({ hasText: /^Very close to Indonesia and Monaco\.$/ }).waitFor();
+  await page.reload();
+  await open(page);
+  assert.equal(await panel.getByLabel('Compare with').inputValue(), 'national');
+  await panel.getByLabel('Compare with').selectOption({ label: 'Cities' });
+  await panel.getByText(/^Compared with \d+ city flags\./).waitFor();
+  assert.doesNotMatch(await verdict(page).textContent(), /Indonesia/);
+});
+
+test('goes on without the regional flags when they do not arrive', DESKTOP, async (page) => {
+  await page.route(/assets\/regional-/, (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  assert.equal(await verdict(page).textContent(), OPENING);
+  await page.getByText('The regional and city flags could not be loaded.').waitFor();
+  return { expectErrors: true };
+});
+
 test('explains a word of the blazon', DESKTOP, async (page) => {
   await open(page);
   await button(page, 'Azure').click();
@@ -178,7 +212,7 @@ test('surprise, mashup, voice, undo and redo', DESKTOP, async (page) => {
   await button(page, 'Mashup').click();
   const dialog = page.getByRole('dialog');
   const names = await dialog.getByLabel('Colors from').locator('option').allTextContents();
-  assert.ok(names.length > 200);
+  assert.ok(names.length > 200 && names.length < 300);
   assert.ok(!names.includes('Saudi Arabia'));
   await dialog.getByLabel('Layout from').selectOption({ label: 'Sweden' });
   await dialog.getByLabel('Colors from').selectOption({ label: 'Jamaica' });

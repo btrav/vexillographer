@@ -53,13 +53,22 @@ Show a dry line only when `useDry()` is true: it is false in the Plain voice and
 
 The first download holds the editor and the flat view. The rest comes on its own, through `import()`:
 
-- At once, alongside the editor: the reference set and its comparison, the flag in words, the learning cards.
+- At once, alongside the editor: the flags of countries and territories and the comparison, the flag in words, the learning cards.
 - When the browser is idle, or when first opened: the other views, the dialogs, Tips, About, sizes of a part.
+- When the browser is idle, after the first verdict: the flags of regions and cities. They load at once when the filter asks
+  for them alone, and not at all when it is on countries and territories.
 - Only when needed: three.js for the waving view, the code that writes files, and the validator, which reads links and checks typed sizes.
 
 `src/ui/later.tsx` wraps a component that loads this way. A `features/*/index.ts` must not export one
 directly, or it ends up in the first download again. The same goes for `migrate`, `decodeShare`,
-`describe` and `REFERENCE_FLAGS` from the core: import them only in files that load later.
+`describe`, `NATIONAL_FLAGS` and `SUBNATIONAL_FLAGS` from the core: import them only in files that load later.
+
+## Similar flags
+
+`src/features/similarity/state.ts` holds the "Compare with" filter, which is kept in `localStorage`, and what has loaded. The
+panel, the verdict strip and the share card all follow it. With the filter on all flags, the verdict starts from countries and
+territories. When the regions and cities arrive, the verdict of the flag on show changes only if one of them is a closer match.
+The mashup dialog offers countries and territories only.
 
 ## Learning cards
 

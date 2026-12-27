@@ -1,22 +1,24 @@
-import { findRelatives, getReferenceFlag, verdict, type FlagDoc, type Relative, type Verdict } from '@vexillographer/flag-core';
+import { groupRelatives, verdict, type FlagDoc, type RelativeGroup, type Verdict } from '@vexillographer/flag-core';
+import { getComparison, KINDS, kindsCompared } from './state';
 
 export { prepareReference } from '@vexillographer/flag-core';
 
-export interface ListedRelative extends Relative {
-  /** Set when the country flies more than one version of its flag. */
-  versionNote?: string;
-}
-
 export interface Relatives {
   verdict: Verdict;
-  list: ListedRelative[];
+  groups: RelativeGroup[];
 }
 
-/** Everything the panels say about a flag's relatives. This file brings in the whole reference set: load it with `import()`. */
+/** The verdict on show: the one line under the flag, and the same one on the card for sharing. */
+export function currentVerdict(doc: FlagDoc): Verdict {
+  const comparison = getComparison();
+  const found = verdict(doc, { kinds: kindsCompared(comparison) });
+  if (comparison.filter !== 'all' || comparison.held !== doc) return found;
+  const before = verdict(doc, { kinds: KINDS.national });
+  return found.closeness > before.closeness ? found : before;
+}
+
+/** Everything the panels say about a flag's relatives. This file brings in the national flags: load it with `import()`. */
 export const compare = (doc: FlagDoc, limit: number): Relatives => ({
-  verdict: verdict(doc),
-  list: findRelatives(doc, { limit }).map((r) => {
-    const versionNote = getReferenceFlag(r.id)?.versionNote;
-    return versionNote ? { ...r, versionNote } : r;
-  }),
+  verdict: currentVerdict(doc),
+  groups: groupRelatives(doc, { limit, kinds: kindsCompared(getComparison()) }),
 });
