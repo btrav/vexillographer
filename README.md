@@ -43,8 +43,8 @@ npm run dev        # the editor, with live reload
 
 ## Not verified
 
-- **The reference flags.** All 237 were drawn from memory. Colors, proportions and shapes have not been checked
-  against official sources, and many coats of arms are left out.
+- **The reference flags.** All 847 were drawn from memory, some of those of Central European regions and
+  cities also from search summaries. Colors, proportions and shapes have not been checked against official sources, and many coats of arms are left out.
 - **The heraldry and history texts**, in the About tab, the glossary and the learning cards. Nobody has checked
   them against sources.
 - **The blocklist** of designs and names, which needs a human review.
