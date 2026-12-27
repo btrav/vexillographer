@@ -1,5 +1,7 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Backdrop, BackgroundPicker } from './BackgroundPicker';
+import { readBackground, type BackgroundId } from './background';
 import { BEAUFORT, inWords } from './beaufort';
 import { pose } from './breeze';
 import { sameBothSides, sewn } from './rasterize';
@@ -7,7 +9,7 @@ import { BEHIND, frameScene, FRONT } from './scene';
 import { drawStill, poleColor } from './still';
 import { useReducedMotion } from './useReducedMotion';
 import { useDark, useStill } from './useStill';
-import type { Backdrop, Wave } from './wave';
+import type { Wave } from './wave';
 import shared from './views.module.css';
 import type { WaveScene } from './waveScene';
 import styles from './WavingView.module.css';
@@ -15,17 +17,17 @@ import styles from './WavingView.module.css';
 export interface WavingViewProps {
   doc: FlagDoc;
   dry: boolean;
-  backdrop: Backdrop;
   wave: Wave;
   onWave: (wave: Wave) => void;
 }
 
 /** The flag on a pole in the wind: moving in 3D where the browser can and may, and a still of the same scene elsewhere. */
-export function WavingView({ doc, dry, backdrop, wave, onWave }: WavingViewProps) {
+export function WavingView({ doc, dry, wave, onWave }: WavingViewProps) {
   const { force, reverse, paused } = wave;
   const holder = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<WaveScene | null>(null);
   const [failed, setFailed] = useState(false);
+  const [background, setBackground] = useState(readBackground);
   const reduced = useReducedMotion();
   const dark = useDark();
   const windId = useId();
@@ -65,7 +67,7 @@ export function WavingView({ doc, dry, backdrop, wave, onWave }: WavingViewProps
   const flag = useMemo(() => sewn(doc), [doc]);
   const same = useMemo(() => sameBothSides(doc), [doc]);
   useEffect(() => scene?.setFlag(flag.canvas), [scene, flag]);
-  useEffect(() => scene?.setPole(poleColor(holder.current!)), [scene, dark, backdrop]);
+  useEffect(() => scene?.setPole(poleColor(holder.current!)), [scene, dark, background]);
   useEffect(() => scene?.setPlaying(!paused), [scene, paused]);
   useEffect(() => scene?.setWind(force), [scene, force]);
   useEffect(() => scene?.setReverse(reverse), [scene, reverse]);
@@ -81,10 +83,13 @@ export function WavingView({ doc, dry, backdrop, wave, onWave }: WavingViewProps
 
   return (
     <div className={shared.view}>
-      <div className={`${shared.mat} ${styles.scene}`} data-backdrop={backdrop} role="img" aria-label={label}>
+      <div className={`${shared.scene} ${styles.scene}`} data-background={background} role="img" aria-label={label}>
+        {/* Without a moving flag there is no walk to keep up with. */}
+        <Backdrop background={background} side={reverse ? 'behind' : 'front'} walk={in3d && !paused} />
         <div ref={holder} className={styles.layer} hidden={!in3d} />
-        {!in3d && <Still flag={flag} force={force} reverse={reverse} backdrop={backdrop} />}
+        {!in3d && <Still flag={flag} force={force} reverse={reverse} background={background} />}
       </div>
+      <BackgroundPicker doc={doc} dry={dry} background={background} onChange={setBackground} />
       <div className={shared.footer}>
         <div className={styles.controls}>
           {!still && (
@@ -132,11 +137,11 @@ interface StillProps {
   flag: CanvasRenderingContext2D;
   force: number;
   reverse: boolean;
-  backdrop: Backdrop;
+  background: BackgroundId;
 }
 
 /** The scene without WebGL, drawn once. */
-function Still({ flag, force, reverse, backdrop }: StillProps) {
+function Still({ flag, force, reverse, background }: StillProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useStill(
     ref,
@@ -144,7 +149,7 @@ function Still({ flag, force, reverse, backdrop }: StillProps) {
       const framing = frameScene(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight);
       drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing);
     },
-    [flag, force, reverse, backdrop],
+    [flag, force, reverse, background],
   );
   return <canvas ref={ref} className={styles.layer} />;
 }

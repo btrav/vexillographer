@@ -1,9 +1,6 @@
-/* The mat itself, from edge to edge. Its text color is the pole's. */
+/* As tall as leaves the backgrounds and the wind on the first screen. */
 .scene {
-  position: relative;
-  height: clamp(420px, 58vh, 580px);
-  color: var(--pole);
-  overflow: hidden;
+  height: clamp(420px, 50vh, 580px);
 }
 
 .layer {
@@ -97,7 +94,7 @@
 
 @media (max-width: 860px) {
   .scene {
-    height: clamp(260px, 38svh, 340px);
+    height: clamp(260px, 36svh, 340px);
   }
 
   .controls {

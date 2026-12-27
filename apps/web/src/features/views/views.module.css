@@ -3,6 +3,7 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
+  container: view / inline-size;
   color: var(--text, #1a1a1a);
 }
 
@@ -14,34 +15,33 @@
   background: var(--mat, #bebebe);
 }
 
-/* The mat of the Waving and No wind views, in the color chosen behind the flat flag. */
-.mat {
+/*
+ * The scene of the Waving and No wind views. The wall shows on the gray background; the others are painted over
+ * it. The pole takes a color that stands out: a dark one against the light sky, a light one elsewhere.
+ */
+[data-background] {
   --pole: #2b2b2b;
-  background: var(--mat);
-  color: var(--mat-text);
 }
-
 @media (prefers-color-scheme: dark) {
-  .mat {
+  [data-background] {
     --pole: #d6d6d6;
   }
 }
-
-.mat[data-backdrop='white'] {
-  --mat: #ffffff;
-  --mat-text: #111111;
-  --flag-edge: #6e6e6e;
+[data-background='overcast'] {
   --pole: #2b2b2b;
-  /* A white wall needs an edge on a white page. */
-  outline: 1px solid var(--divider);
-  outline-offset: -1px;
 }
-
-.mat[data-backdrop='black'] {
-  --mat: #000000;
-  --mat-text: #ffffff;
-  --flag-edge: #a8a8a8;
-  --pole: #d6d6d6;
+[data-background='blue-sky'] {
+  --pole: #f1f1f1;
+}
+[data-background='trees'],
+[data-background='dusk'] {
+  --pole: #dcdcdc;
+}
+.scene {
+  position: relative;
+  overflow: hidden;
+  background: var(--mat);
+  color: var(--pole);
 }
 
 .footer {

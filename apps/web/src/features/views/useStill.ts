@@ -10,6 +10,9 @@ const subscribe = (onChange: () => void) => {
 /** Changes when the colors of the page do. */
 export const useDark = (): boolean => useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
 
+/** A length from the style sheet, so that drawings and styles agree on it. 0 if it is not set. */
+export const pixels = (element: Element, property: string): number => parseFloat(getComputedStyle(element).getPropertyValue(property)) || 0;
+
 /** Draw to the canvas now, and again when its size, the colors of the page or `inputs` change. */
 export function useStill(ref: RefObject<HTMLCanvasElement | null>, draw: (canvas: HTMLCanvasElement) => void, inputs: DependencyList): void {
   const dark = useDark();

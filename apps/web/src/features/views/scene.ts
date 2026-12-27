@@ -101,14 +101,14 @@ export function frameScene(aspect: number, width: number, height: number): Frami
 }
 
 /**
- * The limp flag alone, as large as fits above `foot` pixels, with the pole at the left. Also says, in
- * pixels, how far down the hem ends and how far to the right the pole does.
+ * The limp flag alone, as large as fits above `foot` pixels, with the pole at the left. Also says how
+ * many pixels to the right the pole ends.
  */
-export function frameLimp(aspect: number, width: number, height: number, foot: number): Framing & { readonly hem: number; readonly pole: number } {
+export function frameLimp(aspect: number, width: number, height: number, foot: number): Framing & { readonly pole: number } {
   const need = HEAD + 1.03 + fallOf(0, aspect);
   const scale = Math.min(width / (0.13 + 0.33 * aspect), (height - foot) / need);
   const tall = height / scale;
-  return { tall, x: width / scale / 2 - 0.08, y: HEAD - tall / 2, hem: need * scale, pole: 0.09 * scale };
+  return { tall, x: width / scale / 2 - 0.08, y: HEAD - tall / 2, pole: 0.09 * scale };
 }
 
 /** A long lens: about 24 degrees from top to bottom. */

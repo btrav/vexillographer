@@ -133,7 +133,7 @@ test('shows every view', DESKTOP, async (page) => {
   await page.getByText('Hanging limp').waitFor();
   await page.getByRole('img', { name: 'Your flag as it looks from 50, 100 and 200 meters' }).waitFor();
   const inked = () =>
-    page.locator('#flag canvas').evaluate((c) => {
+    page.locator('#flag canvas[role="img"]').evaluate((c) => {
       const copy = Object.assign(document.createElement('canvas'), { width: 100, height: 100 }).getContext('2d', { willReadFrequently: true });
       copy.drawImage(c, 0, 0, 100, 100);
       const { data } = copy.getImageData(0, 0, 100, 100);
@@ -155,6 +155,62 @@ test('shows every view', DESKTOP, async (page) => {
   assert.ok((await page.locator('#flag svg text').count()) >= 4);
   await button(page, 'Flat').click();
   assert.ok(await drawing(page));
+});
+
+const background = (page, name) => page.getByRole('radio', { name: `${name} background`, exact: true });
+/** The average color of what is painted behind the flag. Transparent for the plain wall. */
+const painted = (page) =>
+  page.locator('#flag [data-background] > canvas').first().evaluate((c) => {
+    const copy = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+    copy.drawImage(c, 0, 0, 1, 1);
+    return [...copy.getImageData(0, 0, 1, 1).data];
+  });
+test('puts the flag in front of five backgrounds, by keyboard, and remembers the choice', DESKTOP, async (page) => {
+  const heavy = [];
+  page.on('request', (r) => /three|waveScene/.test(r.url()) && heavy.push(r.url()));
+  await open(page);
+  const shareCard = async () => {
+    await button(page, 'Share').click();
+    const picture = page.getByRole('dialog').getByRole('img');
+    await picture.waitFor();
+    const bytes = await picture.getAttribute('src');
+    await page.keyboard.press('Escape');
+    return bytes;
+  };
+  const [card, address] = [await shareCard(), page.url()];
+  await button(page, 'No wind').click();
+  const group = page.getByRole('radiogroup', { name: 'Background' });
+  assert.deepEqual(await group.getByRole('radio').evaluateAll((all) => all.map((r) => r.value)), ['gray', 'overcast', 'blue-sky', 'trees', 'dusk']);
+  assert.ok(await background(page, 'Gray').isChecked());
+  assert.ok((await painted(page))[3] < 10, 'the plain wall is painted over');
+  // One stop for Tab, then arrows, which also choose.
+  await background(page, 'Gray').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await background(page, 'Overcast').isChecked());
+  await page.getByText('A white field has little edge against a white sky. The cloud was not consulted.').waitFor();
+  await page.keyboard.press('Tab');
+  assert.equal(await group.evaluate((g) => g.contains(document.activeElement)), false);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ArrowRight');
+  await page.getByText('Light blue fields fade into a clear sky.').waitFor();
+  const [r, , b, a] = await painted(page);
+  assert.ok(b > r && a === 255, 'the sky is not blue');
+  assert.deepEqual(heavy, [], 'a flag without wind needs no 3D library');
+  assert.equal(await button(page, 'Undo').isEnabled(), false);
+  assert.equal(page.url(), address);
+  // Shared by both views, and kept on this device.
+  await button(page, 'Waving').click();
+  assert.ok(await background(page, 'Blue sky').isChecked());
+  await background(page, 'Dusk').click({ force: true });
+  await page.reload();
+  await open(page, page.url());
+  await button(page, 'No wind').click();
+  assert.ok(await background(page, 'Dusk').isChecked());
+  await button(page, 'Voice: Dry').click();
+  assert.equal(await page.getByText('It is late.').count(), 0);
+  await page.getByText('Navy, black and dark green sink into the evening.').waitFor();
+  await button(page, 'Voice: Plain').click();
+  assert.ok((await shareCard()) === card, 'the share card changed with the background');
 });
 
 test('compares with regions and cities too, or with one kind of flag', DESKTOP, async (page) => {
@@ -496,6 +552,16 @@ test('has every control on a phone', PHONE, async (page) => {
     await page.setViewportSize({ width, height: 740 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the page scrolls sideways at ${width}`);
   }
+  for (const view of ['Waving', 'No wind']) {
+    await button(page, view).click();
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 740 });
+      const places = await page.locator('#flag label:has([type="radio"])').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+      assert.equal(places.length, 5);
+      assert.ok(places.every((p) => p.width >= 44 && p.height >= 44 && p.left >= 0 && p.right <= width && p.top === places[0].top), `the backgrounds do not fit at ${width}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${view} scrolls sideways at ${width}`);
+    }
+  }
 });
 
 test('puts the flag and the verdict first on a phone', PHONE, async (page) => {
@@ -516,7 +582,6 @@ test('stays still when reduced motion is asked for', { ...DESKTOP, reducedMotion
   await button(page, 'No wind').click();
   await page.getByText('Hanging limp').waitFor();
   await button(page, 'Waving').click();
-  await page.locator('#flag canvas').waitFor({ state: 'visible' });
   await page.getByText('the flag holds still').waitFor();
   assert.equal(await button(page, 'Pause').count(), 0);
   const shot = () => page.locator('#flag [role="img"]').first().screenshot();
@@ -595,6 +660,11 @@ for (const [device, base] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         await button(page, view).click();
         await page.getByText('Loading this view.').waitFor({ state: 'detached' });
         await audit(page, view);
+        if (view === 'Measurements') continue;
+        for (const name of ['Overcast', 'Blue sky', 'Trees', 'Dusk', 'Gray']) {
+          await background(page, name).check({ force: true });
+          await audit(page, `${view}, ${name}`);
+        }
       }
       await button(page, 'Export').click();
       // While it is open, the menu covers part of the buttons behind it.

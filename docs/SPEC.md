@@ -60,7 +60,7 @@ The page is a museum wall: the flag hangs on it, and a label beside it says what
 tints, shadows or rounded corners. docs/mockup.dc.html is the older "Construction Sheet" mock-up: still the reference for copy and behavior, no longer for looks.
 Tokens light: bg #FFFFFF, text #111111, muted #595959, divider #C9C9C9, control border #767676, accent #A3006B, wall (mat) #CBCBCB.
 Dark: bg #121212, card #1C1C1C, text #F0F0F0, muted #B4B4B4, divider #444444, control border #8C8C8C, accent #F07CC4, wall #4E4E4E.
-Pure neutral gray everywhere; the flag is never tinted and is the only saturated thing. Magenta only for selection, dimension lines and "Surprise me". The focus ring is ink, so it cannot be mistaken for a selection.
+Pure neutral gray everywhere; the flag is never tinted and is the only saturated thing, but for the backgrounds of Waving and No wind. Magenta only for selection, dimension lines and "Surprise me". The focus ring is ink, so it cannot be mistaken for a selection.
 Fonts: Libre Caslon Condensed (400, 500, 400 italic) for names, headings, the verdict, blazon and dry lines; Instrument Sans for everything else, values included. No third typeface. Self-host via @fontsource.
 Header: masthead (site name large, a heavy rule, then the pitch as h1 and the status line). Actions are plain words; only Export is filled.
 Three columns from 1200px: left 1. Pick a layout; center the views, undo, redo and ratio, the wall with the flag and its label, the verdict as a headline,
@@ -70,7 +70,10 @@ Colors: one chart, six by two, with a hairline between swatches. The selected on
 Tab order with three columns: header, layout, views and flag, label, part, color, words, verdict, similar flags. With fewer columns it follows the page downward.
 Mobile: flag (stays in sight while editing), label with name and ratio, verdict, then layouts, parts, color, words, similar flags. Undo and redo sit beside the views.
 Share card, 1200x630: the flag and a white label with name, details, verdict and dry line, on the same gray wall. It must also read well without web fonts.
-Waving: the wind is a black marker on a line, its name in serif, its force beside it. No wind: captions are written on the wall in italic serif.
+Waving: the wind is a black marker on a line, its name in serif, its force beside it.
+No wind: one scene in true perspective from eye level, the limp flag and the same flag at 50, 100 and 200 m on 6 m poles, named on solid cards. The far flags have no outline on the four places, because the far view is meant to reveal weak edges; on Gray those at 50 and 100 m keep theirs. "Faded by the sun" and "Without color" stand beside the scene, on the page.
+Backgrounds of both: Gray (default), Overcast, Blue sky, Trees, Dusk. Drawn by our own code, still, no image files. Only Gray follows the theme. The flag's colors and the light on it never change; the pole takes a color that stands out. Overcast stays darker than white cloth.
+The picker is a strip of five thumbnails under the scene, each with the visitor's own flag, and a caption in italic serif: which flags the background is hard on, then a dry line. Shared by both views, remembered on the device, not part of the flag, link, undo, share card or exports. Flat keeps its White, Gray and Black.
 Similar flags: one entry for look-alikes, its members under a "+" row; regional and city flags carry a small gray kind label.
 Targets >= 44px. Everything by keyboard, visible focus, nothing needs dragging. Colors always named in text.
 

@@ -1,152 +1,149 @@
-.mat {
-  padding: 0 24px;
-}
-
-.figures {
+.layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 32px;
-  max-width: 720px;
-  margin: 0 auto;
+  grid-template: 'scene others' auto 'picker picker' auto / minmax(0, 1fr) 236px;
+  gap: 0 20px;
+}
+.layout > :nth-child(2) {
+  grid-area: picker;
 }
 
-/* Written on the wall itself, in the color that suits the background. */
-.figures figcaption {
-  font: italic 400 19px/1.2 var(--font-serif);
+/* The heights of the ground and of the room under the hem are read by the drawings too. */
+.scene {
+  --ground: 92px;
+  --foot: 56px;
+  --size: 1px;
+  grid-area: scene;
+  height: 470px;
 }
 
-/* From the top edge of the mat to the bottom one, because the pole does. */
+/* From the top edge of the scene to the bottom one, because the pole does. */
 .limp {
-  position: relative;
-  min-height: 456px;
-  margin: 0;
-  color: var(--pole);
-}
-
-.limp canvas {
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 14px;
+  width: 215px;
+}
+.limp canvas {
+  display: block;
   width: 100%;
   height: 100%;
 }
+.limp .card {
+  left: calc(var(--clear, 24px) + 8px);
+}
 
-.limp figcaption {
+/* Solid, so that the words can be read on any background. */
+.card {
   position: absolute;
-  top: calc(var(--hem, 100%) + 4px);
-  left: calc(var(--clear, 24px) + 10px);
-  color: var(--mat-text);
-}
-
-.others {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: 32px;
-  padding: 24px 0;
-}
-
-.figure {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-}
-
-.far {
-  grid-column: 1 / -1;
-}
-
-.far small {
-  display: block;
-  margin-top: 3px;
-  font: 400 var(--size-note) / 1.35 var(--font-ui);
-}
-
-.strip {
-  display: flex;
-  align-items: flex-end;
-  gap: 40px;
-}
-
-.spot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.spot > span {
+  bottom: 12px;
+  padding: 3px 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: 18px;
   white-space: nowrap;
 }
 
-.spot > div {
+.distance {
+  position: absolute;
+  inset: 0;
+}
+/* Perspective in one unit, a meter at this distance. The horizon is level with the eyes, 1.7 m up. */
+.far {
+  --m: calc(var(--meter) * var(--size));
+  position: absolute;
+  inset: 0 auto 0 min(var(--across), 100% - var(--room, 58px));
+}
+/* On the narrowest screens, the labels at the right still stand apart. */
+.far[data-meters='100'] {
+  --room: 112px;
+}
+.pole {
+  position: absolute;
+  bottom: calc(var(--ground) - 1.7 * var(--m));
+  right: 100%;
+  width: max(1px, 0.063 * var(--m));
+  height: calc(6.12 * var(--m));
+  background: currentColor;
+}
+.flag {
+  position: absolute;
+  bottom: calc(5 * var(--m));
+  left: 100%;
+  height: var(--m);
+}
+.far .card {
+  left: 5px;
+}
+/* No outlines out there: a flag that fades into its background is what this view is for. Plain gray keeps them, down to 100 m. */
+[data-background='gray'] .far:not([data-meters='200']) .flag {
+  outline: 1px solid var(--flag-edge);
+}
+
+.others {
+  grid-area: others;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
-
-.spot .picture {
-  height: 100%;
+.others figure {
+  margin: 0;
 }
-
-.figure > .picture {
-  width: 100%;
+.picture {
+  max-width: calc(180px * var(--ratio));
+  outline: 1px solid var(--flag-edge);
 }
-
+.flag > svg,
 .picture > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-
-.edged {
-  outline: 1px solid var(--flag-edge);
+.others figcaption {
+  padding-top: 7px;
+  font-size: var(--size-small);
+  line-height: 18px;
+}
+.others small {
+  display: block;
+  color: var(--muted);
+  font-size: inherit;
 }
 
-/* At 200 m a full outline would be a tenth of the flag. It gets a pale one, and only where white or black cloth would be lost. */
-[data-backdrop='white'] .faint,
-[data-backdrop='black'] .faint {
-  outline: 1px solid color-mix(in srgb, var(--flag-edge) 50%, transparent);
-}
-
-@media (max-width: 860px) {
-  .mat {
-    padding: 0 16px;
+/* One below the other: the scene, the backgrounds, the two pictures side by side. */
+@container view (max-width: 700px) {
+  .layout {
+    display: block;
   }
-
-  .figures {
-    grid-template-columns: minmax(120px, 38%) minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .limp {
-    min-height: 0;
-  }
-
   .others {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 14px;
-    padding: 16px 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: var(--hairline);
   }
-
-  /* Keeps a square flag from making the page twice as long. */
-  .figure > .picture {
-    max-width: calc(170px * var(--ratio));
-  }
-
-  .strip {
-    flex-wrap: wrap;
-    gap: 8px clamp(8px, 3vw, 24px);
+  .others figure {
+    flex: 1;
   }
 }
-
-@media (max-width: 339px) {
-  .figures {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 860px) {
+  .others {
+    padding: 14px var(--page);
   }
-
+}
+@container view (max-width: 480px) {
+  .scene {
+    --ground: 76px;
+    --foot: 44px;
+    --size: 0.8px;
+    height: 330px;
+  }
   .limp {
-    min-height: 340px;
+    left: 4px;
+    width: 148px;
+  }
+  .far .card {
+    bottom: 8px;
+    padding: 2px 5px;
+    font-size: 12px;
   }
 }

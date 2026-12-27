@@ -1,0 +1,145 @@
+.backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.backdrop[data-side] {
+  width: 200%;
+}
+.backdrop[data-side='behind'] {
+  transform: translateX(-50%);
+}
+/* As long as the walk around the pole in waveScene.ts, and with the same easing. */
+.backdrop[data-walk] {
+  transition: transform 0.7s cubic-bezier(0.333, 0, 0.667, 1);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 22px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: var(--hairline);
+}
+.choices {
+  display: flex;
+  gap: 8px;
+}
+.choice {
+  position: relative;
+  width: 88px;
+  font-size: var(--size-small);
+  line-height: 20px;
+  cursor: pointer;
+}
+.choice:has(:checked) {
+  font-weight: 600;
+}
+/* Over the whole choice, name included. */
+.choice input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Its text color is the pole's. */
+.thumb {
+  position: relative;
+  display: block;
+  height: 56px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  background: var(--mat);
+  color: var(--pole);
+}
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--thumb-edge);
+}
+.thumb > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.choice :checked + .thumb {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent);
+}
+.choice :focus-visible + .thumb {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.choice :checked:focus-visible + .thumb {
+  outline-offset: 5px;
+}
+.flag {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: min(26px * var(--ratio), 68%);
+  transform: translateX(-46%);
+}
+.flag::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -1.5px;
+  width: 1.5px;
+  height: 60px;
+  background: currentColor;
+}
+.flag > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.caption {
+  padding-top: 2px;
+  font: italic 400 19px/1.28 var(--font-serif);
+  text-wrap: pretty;
+}
+
+@container view (max-width: 700px) {
+  .picker {
+    display: block;
+  }
+  .caption {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 860px) {
+  .picker {
+    padding: 10px var(--page);
+  }
+}
+@container view (max-width: 480px) {
+  .choices {
+    gap: 6px;
+  }
+  .choice {
+    flex: 1 1 0;
+    min-width: 44px;
+    font-size: 12px;
+  }
+  .thumb {
+    height: 46px;
+  }
+  .flag {
+    top: 12px;
+    width: min(20px * var(--ratio), 68%);
+  }
+  .caption {
+    /* Two lines, so that nothing beneath it moves with the choice. */
+    min-height: calc(2 * 1.28em + 8px);
+    font-size: 17px;
+  }
+}
