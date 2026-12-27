@@ -1,37 +1,60 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
-import { useEffect, useRef } from 'react';
-import { drapeSize, drawDrape } from './drape';
+import { useMemo, useRef } from 'react';
+import { pose } from './breeze';
+import { colorless, faded } from './fade';
 import { FlagPicture } from './FlagPicture';
 import styles from './NoWindView.module.css';
-import { aspectOf, rasterize } from './rasterize';
+import { sewn } from './rasterize';
+import { frameLimp, FRONT } from './scene';
+import { drawStill } from './still';
+import { useStill } from './useStill';
+import type { Backdrop } from './wave';
 import shared from './views.module.css';
 
-/** Pixels per flag height in the drape. */
-const SCALE = 210;
+/** Distance in meters and height in CSS pixels of a flag 1 m tall, for eyes 50 cm from the screen. */
+const FAR: ReadonlyArray<readonly [number, number]> = [[50, 38], [100, 19], [200, 9]];
 
-/** The flag at its least impressive: limp, tiny and faded. */
-export function NoWindView({ doc, dry }: { doc: FlagDoc; dry: boolean }) {
+/** The flag at its least impressive: limp, far away, faded and without color. */
+export function NoWindView({ doc, dry, backdrop }: { doc: FlagDoc; dry: boolean; backdrop: Backdrop }) {
+  const name = doc.name || 'Your flag';
+  const pale = useMemo(() => faded(doc), [doc]);
+  const gray = useMemo(() => colorless(doc), [doc]);
   return (
     <div className={shared.view}>
-      <div className={shared.stage}>
+      <div className={`${shared.mat} ${styles.mat}`} data-backdrop={backdrop}>
         <div className={styles.figures}>
-          <figure className={styles.figure}>
-            <Drape doc={doc} />
-            <figcaption>Hanging limp</figcaption>
-          </figure>
-          <figure className={styles.figure}>
-            <FlagPicture doc={doc} className={styles.tiny} title={`${doc.name || 'Your flag'}, very small`} />
-            <figcaption>Tiny. Can you still recognize it?</figcaption>
-          </figure>
-          <figure className={styles.figure}>
-            <FlagPicture doc={doc} className={styles.faded} title={`${doc.name || 'Your flag'}, faded by the sun`} />
-            <figcaption>Sun-faded (illustration)</figcaption>
-          </figure>
+          <Limp doc={doc} name={name} backdrop={backdrop} />
+          <div className={styles.others}>
+            <figure className={`${styles.figure} ${styles.far}`}>
+              <div className={styles.strip} role="img" aria-label={`${name} as it looks from 50, 100 and 200 meters`}>
+                {FAR.map(([meters, height]) => (
+                  <div key={meters} className={styles.spot}>
+                    <div style={{ height }}>
+                      <FlagPicture doc={doc} className={`${styles.picture} ${height > 9 ? styles.edged : ''}`} />
+                    </div>
+                    <span className={shared.mono}>{meters} m</span>
+                  </div>
+                ))}
+              </div>
+              <figcaption>
+                Far away
+                <small>For a flag 1 meter tall, with your screen at arm’s length.</small>
+              </figcaption>
+            </figure>
+            <figure className={styles.figure}>
+              <FlagPicture doc={pale} className={`${styles.picture} ${styles.edged}`} title={`${name}, faded by the sun`} />
+              <figcaption>Faded by the sun (illustration)</figcaption>
+            </figure>
+            <figure className={styles.figure}>
+              <FlagPicture doc={gray} className={`${styles.picture} ${styles.edged}`} title={`${name} in shades of gray`} />
+              <figcaption>Without color</figcaption>
+            </figure>
+          </div>
         </div>
       </div>
       <div className={shared.footer}>
         <p className={shared.serif}>
-          A good flag is still recognizable with no wind, very small, or faded.
+          A good flag is still recognizable limp, far away, faded, or without its color.
           {dry && ' Most flags spend their lives like this.'}
         </p>
       </div>
@@ -39,35 +62,28 @@ export function NoWindView({ doc, dry }: { doc: FlagDoc; dry: boolean }) {
   );
 }
 
-function Drape({ doc }: { doc: FlagDoc }) {
+/** Room for the caption under the hem, in CSS pixels. */
+const FOOT = 34;
+
+/** The scene of the Waving view when the wind is gone. The pole runs down past the caption to the edge of the mat. */
+function Limp({ doc, name, backdrop }: { doc: FlagDoc; name: string; backdrop: Backdrop }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { width, height } = drapeSize(aspectOf(doc));
-
-  useEffect(() => {
-    let stale = false;
-    rasterize(doc).then(
-      (flag) => {
-        const canvas = ref.current;
-        if (stale || !canvas) return;
-        const scale = SCALE * Math.min(3, Math.max(2, window.devicePixelRatio));
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        drawDrape(canvas.getContext('2d')!, flag, scale);
-      },
-      // The browser could not draw the flag as an image; the other two figures do not depend on it.
-      () => {},
-    );
-    return () => {
-      stale = true;
-    };
-  }, [doc, width, height]);
-
+  const flag = useMemo(() => sewn(doc), [doc]);
+  useStill(
+    ref,
+    (canvas) => {
+      const { hem, pole, ...framing } = frameLimp(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight, FOOT);
+      drawStill(canvas, flag, pose(0), FRONT, framing, 3);
+      const { style } = canvas.parentElement!;
+      style.setProperty('--hem', `${hem}px`);
+      style.setProperty('--clear', `${pole}px`);
+    },
+    [flag, backdrop],
+  );
   return (
-    <canvas
-      ref={ref}
-      role="img"
-      aria-label={`${doc.name || 'Your flag'} hanging limp from a pole`}
-      style={{ width: width * SCALE, height: height * SCALE }}
-    />
+    <figure className={styles.limp}>
+      <canvas ref={ref} role="img" aria-label={`${name} hanging limp from a pole`} />
+      <figcaption>Hanging limp</figcaption>
+    </figure>
   );
 }

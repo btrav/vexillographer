@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { VerdictStrip } from '../features/similarity';
-import { MeasurementsView, NoWindView, WavingView } from '../features/views';
+import { FIRST_WAVE, MeasurementsView, NoWindView, WavingView, type Backdrop } from '../features/views';
 import { useDry, useEditor, type View } from '../store';
 import { VISIONS, type Vision } from './colorVision';
 import { FlagCanvas } from './FlagCanvas';
@@ -27,7 +27,8 @@ export function Stage() {
   const dry = useDry();
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number][0]>('gray');
+  const [backdrop, setBackdrop] = useState<Backdrop>('gray');
+  const [wave, setWave] = useState(FIRST_WAVE);
   const [vision, setVision] = useState<Vision>('full');
   const phone = useMedia(PHONE);
 
@@ -57,8 +58,8 @@ export function Stage() {
       {/* The other views bring their own mat. */}
       <div id="flag" tabIndex={-1} className={view === 'flat' ? `${styles.mat} ${styles.sticky}` : styles.view} data-backdrop={backdrop}>
         {view === 'flat' && <FlagCanvas vision={vision} />}
-        {view === 'waving' && <WavingView doc={doc} />}
-        {view === 'no-wind' && <NoWindView doc={doc} dry={dry} />}
+        {view === 'waving' && <WavingView doc={doc} dry={dry} backdrop={backdrop} wave={wave} onWave={setWave} />}
+        {view === 'no-wind' && <NoWindView doc={doc} dry={dry} backdrop={backdrop} />}
         {view === 'measurements' && <MeasurementsView doc={doc} />}
       </div>
       {view === 'flat' && (

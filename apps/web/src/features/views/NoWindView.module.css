@@ -1,46 +1,142 @@
+.mat {
+  padding: 0 24px;
+}
+
 .figures {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 32px 40px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.figures figcaption {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* From the top edge of the mat to the bottom one, because the pole does. */
+.limp {
+  position: relative;
+  min-height: 456px;
+  margin: 0;
+  color: var(--pole);
+}
+
+.limp canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.limp figcaption {
+  position: absolute;
+  top: calc(var(--hem, 100%) + 4px);
+  left: calc(var(--clear, 24px) + 10px);
+  color: var(--mat-text);
+}
+
+.others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 32px;
+  padding: 24px 0;
 }
 
 .figure {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  max-width: 100%;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
 }
 
-.figure figcaption {
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--panel, #ffffff);
-  font-size: 13px;
-  font-weight: 500;
+.far {
+  grid-column: 1 / -1;
 }
 
-.tiny,
-.faded {
-  outline: 1px solid #6e6e6e;
+.far small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
 }
 
-.tiny > svg,
-.faded > svg {
+.strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 40px;
+}
+
+.spot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.spot > span {
+  white-space: nowrap;
+}
+
+.spot > div {
+  display: flex;
+}
+
+.spot .picture {
+  height: 100%;
+}
+
+.figure > .picture {
+  width: 100%;
+}
+
+.picture > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.tiny {
-  height: 24px;
+.edged {
+  outline: 1px solid var(--flag-edge);
 }
 
-.faded {
-  width: 240px;
-  max-width: 100%;
-  filter: saturate(0.4) brightness(1.12) contrast(0.85);
+@media (max-width: 860px) {
+  .mat {
+    padding: 0 16px;
+  }
+
+  .figures {
+    grid-template-columns: minmax(120px, 38%) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .limp {
+    min-height: 0;
+  }
+
+  .others {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 14px;
+    padding: 16px 0;
+  }
+
+  .strip {
+    flex-wrap: wrap;
+    gap: 8px clamp(8px, 3vw, 24px);
+  }
+}
+
+@media (max-width: 339px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .limp {
+    min-height: 340px;
+  }
 }
