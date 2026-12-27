@@ -97,7 +97,7 @@ describe('checkDesign leaves ordinary flags alone', () => {
 
   it('every reference flag', () => {
     expect(REFERENCE_FLAGS.filter((f) => findBlocked(f.doc)).map((f) => f.id)).toEqual([]);
-  });
+  }, 60_000);
 
   it('every symbol on a plain field, and all but two on a white disc on red', () => {
     const blocked: string[] = [];

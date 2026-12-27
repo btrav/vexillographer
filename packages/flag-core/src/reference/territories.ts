@@ -2,7 +2,7 @@ import {
   arc, border, canton, charge, crescent, cross, diagonal, disc, flag, ground, halfDisc, level, lozenge, nordicCross, pile, plain,
   repeating, ring, row, saltire, star, triangle, unionCanton, upright, type ChargeInput,
 } from './encode';
-import type { ReferenceFlag } from './types';
+import type { EncodedFlag } from './types';
 
 const W = '#FFFFFF';
 const K = '#000000';
@@ -10,7 +10,7 @@ const NAVY = '#012169';
 const ARMS = 'The coat of arms is left out.';
 
 /** A British ensign. Its shield is reduced to one block in the shield's main color, so that the family can be told apart. */
-const ensign = (id: string, name: string, field: string, shield: string, size = 0.42, blue = 0.75): ReferenceFlag =>
+const ensign = (id: string, name: string, field: string, shield: string, size = 0.42, blue = 0.75): EncodedFlag =>
   flag(id, name, [1, 2], plain(field), [unionCanton(), charge('square', blue, 0.5, size, shield, { id: 'shield' })], {
     note: 'The coat of arms is reduced to a plain block in one color.',
   });
@@ -18,7 +18,7 @@ const ensign = (id: string, name: string, field: string, shield: string, size = 
 const southernCross = (points: ReadonlyArray<readonly [number, number, number]>, color: string): ChargeInput[] =>
   points.map(([x, y, s]) => charge(s < 0.09 ? 'star-5' : 'star-7', x, y, s, color));
 
-export const TERRITORIES: readonly ReferenceFlag[] = [
+export const TERRITORIES: readonly EncodedFlag[] = [
   flag('aland', 'Åland', [17, 26], plain('#0064AD'), [nordicCross(10.5 / 26, 3 / 17, '#DA0E15', ['#FFD300', 2 / 17])]),
   flag('american-samoa', 'American Samoa', [10, 19], plain('#000066'), [pile('fly', 1, 1, W, ['#BD1021', 0.05]), charge('eagle', 0.76, 0.5, 0.4, '#7B4A1E')], {
     note: 'The bald eagle is drawn as a plain spread eagle.',
