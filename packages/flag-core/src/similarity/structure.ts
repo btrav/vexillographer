@@ -131,6 +131,9 @@ function tally(doc: FlagDoc): SymbolTally[] {
       weight: Math.max(weight, old.weight),
     });
   }
+  // An emblem put together from pieces only is still an emblem: its flag is not a plain field.
+  const [piece] = doc.charges.filter((c) => c.id.startsWith('part-') && !isGroundPiece(c.id));
+  if (piece && !byKind.size) return [{ kind: 'pieces', count: 1, hex: doc.palette[piece.colors[0]!]!, size: piece.size, x: piece.x, y: piece.y }];
   return [...byKind.values()].sort((a, b) => b.weight - a.weight).map(({ weight: _, ...t }) => t);
 }
 
@@ -154,7 +157,8 @@ export function structure(doc: FlagDoc): Structure {
     stripes = { orientation, count: runs.length, edges, wavy };
     const hexes = runs.map(([hex]) => hex);
     ground = runs.length >= MANY ? [...new Set(hexes)] : hexes;
-    keys.push(`${wavy ? 'wavy-' : ''}${orientation}-${runs.length >= MANY ? 'many' : runs.length}`);
+    // Many stripes in two colors and many in three cannot be compared color by color.
+    keys.push(`${wavy ? 'wavy-' : ''}${orientation}-${runs.length >= MANY ? `many-in-${ground.length}` : runs.length}`);
   } else {
     ground = striped ? [striped.runs[0]![0]] : doc.field.colors.map(color);
     keys.push(striped ? 'plain' : fieldKey(doc.field));

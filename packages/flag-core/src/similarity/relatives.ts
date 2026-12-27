@@ -1,6 +1,9 @@
 import { withoutHidden } from '../edit';
-import { REFERENCE_FLAGS, type ReferenceFlag } from '../reference';
+// Not from '../reference': that would bring in the regional and city flags as well.
+import { NATIONAL_FLAGS } from '../reference/national';
+import type { ReferenceFlag, ReferenceKind } from '../reference/types';
 import type { FlagDoc } from '../schema';
+import { listed, nameInFull, nameSeveral } from './names';
 import { gridDistance, signature, turned, type Signature } from './raster';
 import { colorFamily, colorName, compareColors, structure, type Structure, type SymbolTally } from './structure';
 
@@ -16,6 +19,12 @@ export interface Relative {
   /** 0 to 1. For sorting only: it is not a percentage of anything. */
   score: number;
   doc: FlagDoc;
+  kind: ReferenceKind;
+  /** The country of a region or city, as it reads in a sentence: "the United States". */
+  country?: string;
+  simplified: boolean;
+  /** Set when more than one version of the flag is flown. */
+  versionNote?: string;
 }
 
 interface Look {
@@ -28,19 +37,27 @@ interface Entry extends Look {
 
 const look = (doc: FlagDoc): Look => ({ signature: signature(doc), structure: structure(doc) });
 
-const entries: Entry[] = [];
+/** The flags in the comparison. Grows by whole sets, so that an answer never rests on half of one. */
+let entries: Entry[] = [];
+const prepared = new Map<readonly ReferenceFlag[], Entry[]>();
 /**
- * Builds the signatures of the reference set, which are then kept. The first query does this by itself;
- * a page that must stay responsive can call it ahead, with a time budget, until it returns true.
+ * Builds the signatures of a set of flags and then adds the set to the comparison. Nations and territories need no
+ * call: the first query adds them by itself. A page that must stay responsive can call this ahead, with a time
+ * budget, until it returns true. `SUBNATIONAL_FLAGS` are compared only once they have been added this way.
  */
-export function prepareReference(budgetMs = Infinity): boolean {
+export function prepareReference(budgetMs = Infinity, flags: readonly ReferenceFlag[] = NATIONAL_FLAGS): boolean {
   const end = Date.now() + budgetMs;
-  while (entries.length < REFERENCE_FLAGS.length) {
-    const flag = REFERENCE_FLAGS[entries.length]!;
-    entries.push({ flag, ...look(flag.doc) });
+  const done = prepared.get(flags) ?? [];
+  if (done.length === flags.length) return true;
+  prepared.set(flags, done);
+  while (done.length < flags.length) {
+    const flag = flags[done.length]!;
+    done.push({ flag, ...look(flag.doc) });
     if (Date.now() >= end) break;
   }
-  return entries.length === REFERENCE_FLAGS.length;
+  if (done.length < flags.length) return false;
+  entries = [...entries, ...done.filter((e) => e.flag.matchable)];
+  return true;
 }
 
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -88,7 +105,6 @@ const symbolName = (s: SymbolTally): string => {
   const [one, many] = SYMBOL_NAMES[s.kind] ?? ['symbol', 'symbols'];
   return s.count === 1 ? `${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}` : `${s.count} ${many}`;
 };
-const listed = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const symbolList = (symbols: SymbolTally[]) => listed(symbols.map(symbolName));
 
 /** Null when the symbols agree; otherwise a sentence about how they do not. */
@@ -122,6 +138,8 @@ type ColorRelation =
   | { kind: 'partial'; matched: number; total: number };
 
 function compareGround(mine: readonly string[], theirs: readonly string[]): ColorRelation {
+  // Two fields of many stripes list each color once, so one list can be longer than the other.
+  if (mine.length !== theirs.length) return { kind: 'partial', matched: 0, total: mine.length };
   const matches = mine.map((hex, i) => compareColors(hex, theirs[i]!));
   if (!matches.includes('different')) {
     return { kind: 'match', shade: matches.some((m) => m !== 'same'), far: matches.includes('far-shade') };
@@ -229,8 +247,10 @@ function compare(query: Query, entry: Entry): Finding | null {
           differences.push('The stripes have different widths.');
         }
       }
-      if (!differences.length && !symbols && distance > 0.2) differences.push('The parts have different sizes.');
-      if (relation?.kind === 'match' && relation.far) differences.push('The shades are far apart.');
+      // On a plain field a shade is all there is, so it counts for more there.
+      const plain = mine.ground.length === 1;
+      if (!plain && !differences.length && !symbols && distance > 0.2) differences.push('The parts have different sizes.');
+      if ((relation?.kind === 'match' && relation.far) || (plain && distance > 0.12)) differences.push('The shades are far apart.');
     }
     if (symbols) differences.push(symbols);
     const shade = relation?.kind === 'match' && relation.shade;
@@ -339,7 +359,11 @@ function relate(query: Query, entry: Entry): Relative | null {
   if (flag.simplified) {
     // The real flag has more on it than our drawing, so nothing drawn here can be its twin.
     if (band === 'Twin') band = 'Close cousin';
-    if (band === 'Close cousin') reasons.push(`Our drawing is simplified: ${lowerFirst(flag.simplificationNote)}`);
+    if (band === 'Close cousin') {
+      reasons.push(`Our drawing is simplified: ${lowerFirst(flag.simplificationNote)}`);
+      // Looking like a disc that stands in for a seal is not looking like the flag.
+      if (flag.standIn) band = 'Distant relative';
+    }
   }
   const sameRatio = Math.abs(Math.log(query.structure.aspect / entry.structure.aspect)) < 0.02;
   if (found.band === 'Twin' && !sameRatio) {
@@ -350,16 +374,32 @@ function relate(query: Query, entry: Entry): Relative | null {
   const picture = Math.max(0, 1 - found.distance / 0.35);
   const stretch = Math.min(0.1, Math.abs(Math.log(query.structure.aspect / entry.structure.aspect)) / 5);
   const closeness = Math.max(0, (found.structural + picture) / 2 - stretch);
+  const score = Math.max(low, low + (high - low) * closeness - HANDICAP[flag.kind]);
   // A pixel-for-pixel match comes first even when its band is held down.
-  return { id: flag.id, name: flag.name, band, reasons, score: identical ? 1 : low + (high - low) * closeness, doc: flag.doc };
+  return {
+    id: flag.id, name: flag.name, band, reasons, score: identical ? 1 : score, doc: flag.doc, kind: flag.kind, simplified: flag.simplified,
+    ...(flag.country ? { country: flag.country } : {}),
+    ...(flag.versionNote ? { versionNote: flag.versionNote } : {}),
+  };
 }
 
-const cache = new WeakMap<FlagDoc, readonly Relative[]>();
+const RANK: Record<ReferenceKind, number> = { national: 0, territory: 1, regional: 2, city: 3 };
+/** Better-known flags go first when it makes no visible difference. */
+const HANDICAP: Record<ReferenceKind, number> = { national: 0, territory: 0.004, regional: 0.012, city: 0.016 };
+const betterKnown = (a: Relative, b: Relative) => RANK[a.kind] - RANK[b.kind] || Number(a.simplified) - Number(b.simplified);
 
-function allRelatives(doc: FlagDoc): readonly Relative[] {
+const cache = new WeakMap<FlagDoc, { among: readonly Entry[]; found: readonly Relative[] }>();
+
+function allRelatives(doc: FlagDoc, kinds?: readonly ReferenceKind[]): readonly Relative[] {
+  const found = everyRelative(doc);
+  return kinds ? found.filter((r) => kinds.includes(r.kind)) : found;
+}
+
+function everyRelative(doc: FlagDoc): readonly Relative[] {
+  prepareReference();
   doc = withoutHidden(doc);
   const known = cache.get(doc);
-  if (known) return known;
+  if (known?.among === entries) return known.found;
   const own = look(doc);
   const query: Query = {
     ...own,
@@ -367,47 +407,116 @@ function allRelatives(doc: FlagDoc): readonly Relative[] {
     flipped: turned(own.signature.grid, 'flipped'),
     swapped: swappedGrid(doc, own.signature),
   };
-  prepareReference();
   const found = entries
     .map((entry) => relate(query, entry))
     .filter((r) => r !== null)
     // Flags that differ only by an emblem we do not draw tie at the top; the complete one goes first.
-    .sort((a, b) => b.score - a.score || Number(b.band === 'Twin') - Number(a.band === 'Twin'));
-  cache.set(doc, found);
+    .sort((a, b) => b.score - a.score || Number(b.band === 'Twin') - Number(a.band === 'Twin') || betterKnown(a, b));
+  cache.set(doc, { among: entries, found });
   return found;
 }
 
-/** Real flags that look like this one, the closest first. Results are remembered per document object. */
-export function findRelatives(doc: FlagDoc, { limit = 6 }: { limit?: number } = {}): Relative[] {
-  return allRelatives(doc).slice(0, limit);
+export interface RelativesOptions {
+  limit?: number;
+  /** Compare with these only. Everything that has been prepared by default. */
+  kinds?: readonly ReferenceKind[];
 }
+
+/** Real flags that look like this one, the closest first. Results are remembered per document object. */
+export function findRelatives(doc: FlagDoc, { limit = 6, kinds }: RelativesOptions = {}): Relative[] {
+  return allRelatives(doc, kinds).slice(0, limit);
+}
+
+// Look-alikes together
+
+/** Flags with this much between them are one design to the eye. */
+const ONE_DESIGN = 0.12;
+
+/** Whether two real flags are the same design, give or take a shade and the proportions. */
+function sameDesign(a: Entry, b: Entry): boolean {
+  const [p, q] = [a.structure, b.structure];
+  if (p.key !== q.key || p.outlines.length !== q.outlines.length) return false;
+  if (p.stripes && q.stripes) {
+    if (p.stripes.count !== q.stripes.count || p.stripes.edges.some((e, i) => Math.abs(e - q.stripes!.edges[i]!) > 0.04)) return false;
+  }
+  if (p.outlines.some((hex, i) => compareColors(hex, q.outlines[i]!) === 'different')) return false;
+  const colors = compareGround(p.ground, q.ground);
+  return colors.kind === 'match' && !colors.far && !symbolDifference(p, b) && gridDistance(a.signature.grid, b.signature.grid) < ONE_DESIGN;
+}
+
+export interface RelativeGroup {
+  band: Band;
+  /** Flags of one design, never empty: an exact match, then nations, territories, regions and cities. */
+  members: Relative[];
+  /** The reasons that hold for the whole group. A member's own reasons may say more. */
+  reasons: string[];
+}
+
+const isRomaniaAndChad = (flags: readonly Relative[]) => flags.length === 2 && flags.map((r) => r.id).sort().join() === 'chad,romania';
+
+function finish(band: Band, found: Relative[]): RelativeGroup {
+  const members = [...found].sort((a, b) => Number(b.score === 1) - Number(a.score === 1) || betterKnown(a, b) || b.score - a.score);
+  // That pair is always named in the same order, whichever of the two is a hair closer.
+  if (isRomaniaAndChad(members) && members[0]!.id === 'chad') members.reverse();
+  const first = members[0]!;
+  const reasons = first.reasons.filter((reason) => members.every((m) => m.reasons.includes(reason)));
+  if (!reasons.length) reasons.push(first.reasons[0]!);
+  if (members.length > 1 && !reasons.some((r) => r.startsWith('Our drawing')) && members.every((m) => m.reasons.some((r) => r.startsWith('Our drawing')))) {
+    reasons.push('Our drawings of these flags are simplified.');
+  }
+  return { band, members, reasons };
+}
+
+function gather(found: readonly Relative[], limit = Infinity): RelativeGroup[] {
+  const entryOf = new Map(entries.map((e) => [e.flag.id, e]));
+  const groups: Relative[][] = [];
+  for (const r of found) {
+    const entry = entryOf.get(r.id)!;
+    const group = groups.find(([first]) => first!.band === r.band && sameDesign(entryOf.get(first!.id)!, entry));
+    if (group) group.push(r);
+    else if (groups.length < limit) groups.push([r]);
+  }
+  return groups.map((g) => finish(g[0]!.band, g));
+}
+
+/** Like `findRelatives`, with flags of one design and one band gathered into one result. `limit` counts results. */
+export const groupRelatives = (doc: FlagDoc, { limit = 6, kinds }: RelativesOptions = {}): RelativeGroup[] =>
+  gather(allRelatives(doc, kinds), limit);
 
 export interface Verdict {
   /** The plain fact. Always shown. */
   fact: string;
   /** The dry remark that may follow it. */
   dryLine: string;
-  /** The flags the fact names, at most two. */
+  /** The first flags the fact names, at most two. */
   flags: Relative[];
+  /** For telling which of two verdicts is about a closer flag: 0 when there is no match, then by band and score. */
+  closeness: number;
 }
 
 /** The one-line answer under the flag. */
-export function verdict(doc: FlagDoc): Verdict {
-  const relatives = allRelatives(doc);
-  const twins = relatives.filter((r) => r.band === 'Twin').slice(0, 2);
+export function verdict(doc: FlagDoc, { kinds }: Pick<RelativesOptions, 'kinds'> = {}): Verdict {
+  const relatives = allRelatives(doc, kinds);
+  // Every twin counts, also one in a shade so different that it stands on its own in the list.
+  const twins = gather(relatives.filter((r) => r.band === 'Twin')).flatMap((g) => g.members);
   const [first, second] = twins;
-  if (first && second) {
-    const oldFriends = [first, second].map((r) => r.id).sort().join() === 'chad,romania';
-    // That pair is always named in the same order, whichever of the two is a hair closer.
-    const flags = oldFriends && first.id === 'chad' ? [second, first] : twins;
+  if (first) {
     return {
-      fact: `Very close to ${flags[0]!.name} and ${flags[1]!.name}.`,
-      dryLine: oldFriends ? 'They have already discussed this.' : 'It is a popular arrangement.',
-      flags,
+      fact: `Very close to ${nameSeveral(twins)}.`,
+      dryLine: !second ? `${capitalized(first.name)} got there first.` : isRomaniaAndChad(twins) ? 'They have already discussed this.' : 'It is a popular arrangement.',
+      flags: twins.slice(0, 2),
+      closeness: 2 + Math.max(...twins.map((r) => r.score)),
     };
   }
-  if (first) return { fact: `Very close to ${first.name}.`, dryLine: `${capitalized(first.name)} got there first.`, flags: [first] };
-  const cousin = relatives.find((r) => r.band === 'Close cousin');
-  if (cousin) return { fact: `No exact match. Closest: ${cousin.name}.`, dryLine: 'The family resemblance is noticeable.', flags: [cousin] };
-  return { fact: 'No close match in our set.', dryLine: 'You may have invented something.', flags: [] };
+  const [cousins] = gather(relatives.filter((r) => r.band === 'Close cousin'), 1);
+  if (cousins) {
+    const closest = cousins.members[0]!;
+    return {
+      fact: `No exact match. Closest: ${nameInFull(closest)}.`,
+      dryLine: 'The family resemblance is noticeable.',
+      flags: [closest],
+      closeness: 1 + Math.max(...cousins.members.map((r) => r.score)),
+    };
+  }
+  return { fact: 'No close match in our set.', dryLine: 'You may have invented something.', flags: [], closeness: 0 };
 }
