@@ -316,14 +316,14 @@ test('keeps a note off the flag at every width', DESKTOP, async (page) => {
   await (await layout(page, 'Chevron')).click();
   const note = page.locator('[data-card]');
   await note.waitFor();
-  for (const [width, height] of [[1440, 900], [1101, 800], [1100, 800], [1000, 700], [861, 700], [860, 900], [390, 844]]) {
+  for (const [width, height] of [[1440, 900], [1200, 800], [1199, 800], [1000, 700], [861, 700], [860, 900], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(100);
     const [a, b] = [await note.boundingBox(), await page.locator('#flag').boundingBox()];
     const apart = a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
     assert.ok(apart, `the note covers the flag at ${width}x${height}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the page scrolls sideways at ${width}`);
-    if (width <= 1100) assert.ok(a.y + a.height <= height, `the note is out of sight at ${width}`);
+    if (width <= 1199) assert.ok(a.y + a.height <= height, `the note is out of sight at ${width}`);
   }
 });
 
@@ -367,6 +367,83 @@ test('works by keyboard alone, with focus always visible', DESKTOP, async (page)
   await page.getByRole('tab', { name: 'Similar flags' }).focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getByRole('tab', { name: 'Tips' }).getAttribute('aria-selected'), 'true');
+});
+
+/** The first stop of Tab in each part of the page, in the order Tab reaches them. */
+const tabOrder = async (page) => {
+  const seen = [];
+  for (let i = 0; i < 70; i++) {
+    await page.keyboard.press('Tab');
+    const place = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el === document.body) return null;
+      const at = (selector) => Boolean(el.closest(selector));
+      return at('header') ? 'header'
+        : at('[aria-labelledby="step-layout"]') ? 'layout'
+        : at('[aria-label="View"]') ? 'views'
+        : at('[aria-label="Label"]') ? 'label'
+        : at('[aria-labelledby="step-part"]') ? 'part'
+        : at('[aria-labelledby="step-color"]') ? 'color'
+        : at('[aria-labelledby="in-words"]') ? 'words'
+        : at('[aria-label="Verdict"]') ? 'verdict'
+        : at('[aria-label="More about this flag"]') ? 'similar'
+        : 'other';
+    });
+    if (!place) break;
+    if (place !== 'other' && !seen.includes(place)) seen.push(place);
+  }
+  return seen;
+};
+test('goes through the steps, then the result, with Tab', DESKTOP, async (page) => {
+  await open(page);
+  assert.deepEqual(await tabOrder(page), ['header', 'layout', 'views', 'label', 'part', 'color', 'words', 'verdict', 'similar']);
+  // Between a phone and three columns the page reads downward.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.reload();
+  await open(page);
+  assert.deepEqual(await tabOrder(page), ['header', 'layout', 'views', 'label', 'verdict', 'part', 'color', 'words', 'similar']);
+});
+
+test('names the flag on its label', DESKTOP, async (page) => {
+  await open(page);
+  const label = page.locator('section[aria-label="Label"]');
+  await label.getByText('Vertical triband, 2:3').waitFor();
+  await label.getByText('Blue, yellow and red on screen').waitFor();
+  await label.getByText('Lent by the person at the keyboard.').waitFor();
+  const name = label.getByLabel('Flag name');
+  await name.fill('Two\nlines');
+  assert.equal(await name.inputValue(), 'Two lines');
+  await name.press('Enter');
+  assert.equal(await name.inputValue(), 'Two lines');
+  assert.match(await canvas(page).getAttribute('aria-label'), /^Two lines: /);
+  await button(page, 'Voice: Dry').click();
+  assert.equal(await label.getByText('Lent by').count(), 0);
+  await button(page, 'Waving').click();
+  assert.ok(await name.isVisible());
+});
+
+test('has every control on a phone', PHONE, async (page) => {
+  await open(page);
+  const label = page.locator('section[aria-label="Label"]');
+  await label.getByLabel('Flag name').fill('Pocket');
+  await label.getByLabel('Common ratios').selectOption('1:2');
+  assert.equal(await label.getByLabel('Length', { exact: true }).inputValue(), '2');
+  await button(page, 'Undo').click();
+  assert.equal(await label.getByLabel('Length', { exact: true }).inputValue(), '3');
+  await button(page, 'Redo').click();
+  await page.getByLabel('Color vision preview').selectOption('tritanopia');
+  await page.getByText('Seen as: Blue-blind (tritanopia)').waitFor();
+  for (const name of ['Lock', 'Add a charge (a symbol)', 'Show color codes and heraldic name']) assert.ok(await button(page, name).isVisible(), name);
+  assert.ok(await page.getByText('Size and place', { exact: true }).isVisible());
+  // The flag stays in sight while its colors are chosen.
+  await page.locator('#step-color').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 300));
+  const box = await page.locator('#flag').boundingBox();
+  assert.ok(box.y >= -1 && box.y < 5, `the flag is at ${box.y}`);
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the page scrolls sideways at ${width}`);
+  }
 });
 
 test('puts the flag and the verdict first on a phone', PHONE, async (page) => {
