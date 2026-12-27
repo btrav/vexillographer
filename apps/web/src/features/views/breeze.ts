@@ -4,11 +4,19 @@ import type { Moment } from './cloth';
  * How fast waves pass a point, in turns per second, at forces 0 to 11. Slower than real wind at the top end: light
  * that swings more than three times a second can harm, so only a strip at the fly may do so, and only in a gale.
  */
-const PACE = [0.05, 0.12, 0.5, 1, 1.4, 1.65, 1.85, 2.05, 2.2, 2.3, 2.4, 2.4];
+const PACE = [0.05, 0.12, 0.5, 1, 1.4, 1.65, 1.85, 2.05, 2.15, 2.2, 2.2, 2.2];
 const TAU = Math.PI * 2;
 
-/** The moment to show when nothing moves: one where the cloth hangs and flies well at every force. */
-export const pose = (wind: number): Moment => ({ wind, wave: 5.84, flutter: 12, sway: 3.1 });
+/**
+ * The moment to show when nothing moves: one where the cloth hangs and flies well at every force. Above force 7 it is
+ * a little later, because the shorter waves would fold the fly over itself.
+ */
+export const pose = (wind: number): Moment => ({
+  wind,
+  wave: 5.84 + 0.42 * Math.min(3, Math.max(0, wind - 7)),
+  flutter: 12,
+  sway: 3.1,
+});
 
 export interface Breeze {
   readonly now: Moment;
@@ -35,7 +43,7 @@ export function createBreeze(force: number): Breeze {
       const step = Math.floor(now.wind);
       const pace = PACE[step]! + (PACE[step + 1]! - PACE[step]!) * (now.wind - step);
       now.wave += TAU * pace * dt;
-      now.flutter += TAU * Math.min(2.5, 1.2 * pace) * dt;
+      now.flutter += TAU * 0.7 * pace * dt;
       now.sway += (TAU / 5) * dt;
     },
     settle(target) {

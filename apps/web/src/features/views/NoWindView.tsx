@@ -1,5 +1,5 @@
 import type { FlagDoc } from '@vexillographer/flag-core';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type CSSProperties } from 'react';
 import { pose } from './breeze';
 import { colorless, faded } from './fade';
 import { FlagPicture } from './FlagPicture';
@@ -24,13 +24,13 @@ export function NoWindView({ doc, dry, backdrop }: { doc: FlagDoc; dry: boolean;
       <div className={`${shared.mat} ${styles.mat}`} data-backdrop={backdrop}>
         <div className={styles.figures}>
           <Limp doc={doc} name={name} backdrop={backdrop} />
-          <div className={styles.others}>
+          <div className={styles.others} style={{ '--ratio': doc.ratio.w / doc.ratio.h } as CSSProperties}>
             <figure className={`${styles.figure} ${styles.far}`}>
               <div className={styles.strip} role="img" aria-label={`${name} as it looks from 50, 100 and 200 meters`}>
                 {FAR.map(([meters, height]) => (
                   <div key={meters} className={styles.spot}>
                     <div style={{ height }}>
-                      <FlagPicture doc={doc} className={`${styles.picture} ${height > 9 ? styles.edged : ''}`} />
+                      <FlagPicture doc={doc} className={`${styles.picture} ${height > 9 ? styles.edged : styles.faint}`} />
                     </div>
                     <span className={shared.mono}>{meters} m</span>
                   </div>
@@ -73,7 +73,7 @@ function Limp({ doc, name, backdrop }: { doc: FlagDoc; name: string; backdrop: B
     ref,
     (canvas) => {
       const { hem, pole, ...framing } = frameLimp(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight, FOOT);
-      drawStill(canvas, flag, pose(0), FRONT, framing, 3);
+      drawStill(canvas, flag, pose(0), FRONT, framing);
       const { style } = canvas.parentElement!;
       style.setProperty('--hem', `${hem}px`);
       style.setProperty('--clear', `${pole}px`);

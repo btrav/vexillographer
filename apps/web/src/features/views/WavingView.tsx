@@ -83,7 +83,7 @@ export function WavingView({ doc, dry, backdrop, wave, onWave }: WavingViewProps
     <div className={shared.view}>
       <div className={`${shared.mat} ${styles.scene}`} data-backdrop={backdrop} role="img" aria-label={label}>
         <div ref={holder} className={styles.layer} hidden={!in3d} />
-        {!in3d && <Still flag={flag} force={force} reverse={reverse} backdrop={backdrop} sharp={still ? 3 : 2} />}
+        {!in3d && <Still flag={flag} force={force} reverse={reverse} backdrop={backdrop} />}
       </div>
       <div className={shared.footer}>
         <div className={styles.controls}>
@@ -133,19 +133,18 @@ interface StillProps {
   force: number;
   reverse: boolean;
   backdrop: Backdrop;
-  sharp: number;
 }
 
 /** The scene without WebGL, drawn once. */
-function Still({ flag, force, reverse, backdrop, sharp }: StillProps) {
+function Still({ flag, force, reverse, backdrop }: StillProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   useStill(
     ref,
     (canvas) => {
       const framing = frameScene(flag.canvas.width / flag.canvas.height, canvas.clientWidth, canvas.clientHeight);
-      drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing, sharp);
+      drawStill(canvas, flag, pose(force), reverse ? BEHIND : FRONT, framing);
     },
-    [flag, force, reverse, backdrop, sharp],
+    [flag, force, reverse, backdrop],
   );
   return <canvas ref={ref} className={styles.layer} />;
 }

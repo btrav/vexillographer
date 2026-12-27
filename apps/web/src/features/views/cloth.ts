@@ -46,9 +46,9 @@ const TABLE: ReadonlyArray<readonly number[]> = [
   [ 2,      1.26, 1.42,  2.6,  0.36, 0.30, 0.60, 0.03, 0.40],
   [ 3,      0.88, 1.02,  2.1,  0.40, 0.24, 0.30, 0.05, 0.75],
   [ 4,      0.68, 0.74,  1.85, 0.38, 0.17, 0.10, 0.08, 1.30],
-  [ 6,      0.66, 0.70,  2.4,  0.30, 0.14, 0.00, 0.22, 1.40],
-  [ 8,      0.68, 0.70,  3.2,  0.24, 0.12, 0.00, 0.42, 1.40],
-  [11,      0.70, 0.72,  4.6,  0.18, 0.11, 0.00, 0.60, 1.60],
+  [ 6,      0.66, 0.70,  2.4,  0.30, 0.14, 0.00, 0.22, 1.30],
+  [ 8,      0.68, 0.70,  3.2,  0.24, 0.12, 0.00, 0.42, 1.30],
+  [11,      0.70, 0.72,  5.0,  0.18, 0.11, 0.00, 0.54, 1.42],
 ];
 
 const settings = (wind: number, column: number): number => {
@@ -99,6 +99,8 @@ export function shapeCloth(cloth: Cloth, { wind, wave, flutter, sway }: Moment):
   const swag = settings(wind, 6);
   const ripple = settings(wind, 7);
   const curl = settings(wind, 8);
+  // A long flag bends enough without it, and its upper corner would hook.
+  const belly = (0.45 + 0.2 * smooth(1.5, 1, aspect)) * smooth(2.2, 1.5, aspect);
   const ds = aspect / COLUMNS;
   const dv = 1 / ROWS;
 
@@ -118,10 +120,12 @@ export function shapeCloth(cloth: Cloth, { wind, wave, flutter, sway }: Moment):
         ramp * (top + (hem - top) * v) * (main * (1 - 0.18 * (1 - limp)) + (0.3 - 0.14 * limp) * second) +
         ripple * smooth(0.3, 1, q) * Math.sin(19 * s + 4 * v - flutter) +
         // The two free corners flick, the upper one a quarter of a wave ahead. As they come straight, the edge
-        // between them bends, so that it is never a ruled line.
-        curl * smooth(0.45, 1, q) * (corner * Math.sin(k * s - wave + 1.5 - 1.57 * v) + 0.5 * Math.sin(TAU * v) * Math.cos(k * s - wave + 0.7)) +
-        // Pulled hard, the cloth creases away from the corners it hangs by.
-        0.14 * ripple * (q < 0.6 ? Math.sin((TAU * q) / 0.6) : 0) * Math.cos(14 * (v - 0.5) * (1 - 0.6 * q)) +
+        // between them bends one way or both, so that it is never a ruled line for long.
+        curl *
+          smooth(0.45, 1, q) *
+          (corner * Math.sin(k * s - wave + 1.5 - 1.57 * v) +
+            0.5 * Math.sin(TAU * v) * Math.cos(k * s - wave + 0.7) +
+            belly * Math.sin(Math.PI * v) * Math.sin(k * s - wave + 0.7)) +
         limp * 0.14 * smooth(0, 0.3, q) * Math.sin(sway - 0.7 * v);
     }
   }
@@ -197,11 +201,15 @@ export function lightCloth({ position: p, heading, shade, aspect }: Cloth, turn:
         const value = 0.965 + (over > 0 ? 0.12 * over : 0.4 * (Math.exp(2.1 * over) - 1)) - 0.08 * Math.max(0, sign * hollow);
         shade[n * 2 + side] = Math.max(0.5, Math.min(1.03, value)) * (side === face ? 1 : 0.85);
       }
-      // Where the cloth is seen edge on, a sliver of its other side can show. Give both the same light there.
+      // Where the cloth is seen edge on, a sliver of its other side can show. Give both the same light there, and
+      // not too little of it, or the rim of a fold turns into a dark hairline.
       const toward = (z * cos - x * sin) / size;
       const near = toward >= 0 ? 0 : 1;
+      const open = smooth(0.05, 0.3, Math.abs(toward));
       const [seen, hidden] = [shade[n * 2 + near]!, shade[n * 2 + 1 - near]!];
-      shade[n * 2 + 1 - near] = seen + (hidden - seen) * smooth(0.1, 0.4, Math.abs(toward));
+      const rim = seen + (Math.max(seen, 0.74) - seen) * (1 - open);
+      shade[n * 2 + near] = rim;
+      shade[n * 2 + 1 - near] = rim + (hidden - rim) * open;
     }
   }
 }
